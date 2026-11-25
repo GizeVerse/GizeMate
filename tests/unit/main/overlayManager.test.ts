@@ -883,6 +883,34 @@ describe('overlay manager v1.2: hover dwell while clinging to a screen edge (T8)
     expect(takes(OVER)).toBe(true);
   });
 
+  // The other characters (1.7.0): flying, hanging from the screen top or a window, passing a portal
+  // or stuck to the screen's side, they cover things the user may be about to click.
+  it.each<[string, SimOutput['support']]>([
+    ['hovering', { kind: 'flight', mode: 'hover' }],
+    ['in a rocket burst', { kind: 'flight', mode: 'rocket' }],
+    ['on a screen side', { kind: 'hang', on: 'screenSide' }],
+    ['hanging from the screen top', { kind: 'hang', on: 'screenTop' }],
+    ['hanging under a window', { kind: 'hang', on: 'underside' }],
+    ['in a portal', { kind: 'portal' }],
+    ['stuck to a side', { kind: 'stuck' }],
+  ])('%s: click-through for a passing cursor, the mouse only after the same 300 ms rest', (_name, support) => {
+    show(support);
+    expect(takes(OVER)).toBe(false);
+    rig.advance(290);
+    expect(takes(OVER)).toBe(false);
+    rig.advance(20);
+    expect(takes(OVER)).toBe(true);
+  });
+
+  it('a click passing over a flyer stays click-through: it moved on before the rest was over', () => {
+    show({ kind: 'flight', mode: 'hover' });
+    expect(takes(OVER)).toBe(false);
+    rig.advance(200);
+    expect(takes({ x: 600, y: 470 })).toBe(false);
+    rig.advance(200);
+    expect(takes(OVER)).toBe(false);
+  });
+
   it('asks for the exclusions only with the cursor on the cat and interactions on, so the guard reads no windows otherwise (RES-5)', () => {
     let asked = 0;
     rig.mgr.dispose();

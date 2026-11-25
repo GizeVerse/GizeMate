@@ -43,7 +43,7 @@ import { DEFAULT_CHARACTER, getCharacter, type CharacterId } from '../shared/cha
 import type { Point, Rect } from '../shared/geometry';
 import type { Settings } from '../shared/settings';
 import type { CatSim, SimEnv, SimEvent, SimOutput, SimRequest } from '../shared/sim';
-import { SCREEN_EDGE_KIND, type ScreenEdgeBand, type Surface } from '../shared/surfaces';
+import { SCREEN_EDGE_KIND, type ScreenEdgeBand, type Surface, type Underside } from '../shared/surfaces';
 import type { WorldGeometry } from '../shared/world';
 import { simWorld } from '../core/display/simWorld';
 import type { ActivityMonitor, DisplayService, Logger, PerceptionService, SurfaceProvider, TaskbarTracker, Win32Api, WindowTracker } from './contracts';
@@ -311,6 +311,8 @@ export interface CatHost {
 export function perceptionPausedFor(h: Pick<CatHost, 'hidden' | 'locked' | 'unlockUnconfirmed'>): boolean {
   return h.hidden || h.locked || h.unlockUnconfirmed;
 }
+
+const NO_UNDERSIDES: readonly Underside[] = Object.freeze([]);
 
 /** No extra click-guard rects (the guard is not needed right now). */
 const NO_GUARD_RECTS: readonly Rect[] = Object.freeze([]);
@@ -702,6 +704,16 @@ export function createCatHost(opts: CatHostOptions): CatHost {
     return rects;
   }
 
+  /** The active character grips windows from below: only then are their bottom edges asked for. */
+  const gripsUndersides = bodyModule.movement?.hang?.undersides === true;
+  const getUnderside = (id: string): Underside | null => {
+    try {
+      return surfaces?.underside?.(id, clock()) ?? null;
+    } catch {
+      return null;
+    }
+  };
+
   /** Live geometry of one surface (the sim calls it for the surface it rides). */
   const getSurface = (id: string): Surface | null => {
     if (!surfaces) return null;
@@ -997,6 +1009,7 @@ export function createCatHost(opts: CatHostOptions): CatHost {
       foreground,
       surfaces: envSurfaces,
       getSurface,
+      ...(gripsUndersides && surfaces?.undersides ? { undersides: safe(() => surfaces.undersides?.() ?? NO_UNDERSIDES, NO_UNDERSIDES, 'undersides'), getUnderside } : {}),
       fullscreenDisplayIds: fullscreenIds,
       paused,
       hidden,

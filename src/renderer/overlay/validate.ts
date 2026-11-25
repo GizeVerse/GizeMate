@@ -1,7 +1,7 @@
 // Defensive shape check for render snapshots arriving over IPC. Main is trusted, but a
 // malformed snapshot must never crash the frame loop.
 import { resolveClip } from '../../shared/animationCatalog';
-import { ANIM_CLIPS, BEHAVIOR_STATES, CAT_REACTIONS, EMOTES, JUMP_KINDS, RENDER_STYLES, SKINS, SOUND_CUES, type CatReaction, type CatRenderState, type CatSoundCue } from '../../shared/cat';
+import { ANIM_CLIPS, BEHAVIOR_STATES, BODY_EFFECT_KINDS, BODY_STANCES, CAT_REACTIONS, EMOTES, JUMP_KINDS, MAX_BODY_EFFECTS, RENDER_STYLES, SKINS, SOUND_CUES, type BodyEffectMark, type BodyHop, type CatReaction, type CatRenderState, type CatSoundCue } from '../../shared/cat';
 import { characterOrDefault } from '../../shared/characters/registry';
 import { MOODS } from '../../shared/companion';
 import type { OverlayConfig } from '../../shared/ipc';
@@ -14,6 +14,8 @@ const STYLE_SET: ReadonlySet<string> = new Set(RENDER_STYLES);
 const REACTION_SET: ReadonlySet<string> = new Set(CAT_REACTIONS);
 const JUMP_KIND_SET: ReadonlySet<string> = new Set(JUMP_KINDS);
 const SOUND_SET: ReadonlySet<string> = new Set(SOUND_CUES);
+const STANCE_SET: ReadonlySet<string> = new Set(BODY_STANCES);
+const EFFECT_SET: ReadonlySet<string> = new Set(BODY_EFFECT_KINDS);
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
@@ -30,6 +32,18 @@ function isSoundCue(v: unknown): v is CatSoundCue {
 }
 
 const isUnit = (v: unknown): v is number => isNum(v) && v >= 0 && v <= 1;
+
+function isHop(v: unknown): v is BodyHop {
+  if (typeof v !== 'object' || v === null) return false;
+  const h = v as Record<string, unknown>;
+  return isUnit(h.phase) && isNum(h.height) && h.height >= 0 && h.height <= 200 && isNum(h.rate) && h.rate >= 0 && h.rate <= 20;
+}
+
+function isEffect(v: unknown): v is BodyEffectMark {
+  if (typeof v !== 'object' || v === null) return false;
+  const e = v as Record<string, unknown>;
+  return typeof e.kind === 'string' && EFFECT_SET.has(e.kind) && isNum(e.x) && isNum(e.y) && isNum(e.size) && e.size > 0 && e.size <= 400 && isUnit(e.alpha);
+}
 
 const MOOD_SET: ReadonlySet<string> = new Set(MOODS);
 
@@ -83,6 +97,15 @@ export function isRenderState(v: unknown): v is CatRenderState {
   }
   if (s.reducedMotion !== undefined && typeof s.reducedMotion !== 'boolean') delete s.reducedMotion;
   if (s.accessory !== undefined && s.accessory !== 'heartPendant') delete s.accessory;
+  // Per-character movement hints: a bad one is dropped, never the frame.
+  if (s.bodyScale !== undefined && !(isNum(s.bodyScale) && s.bodyScale > 0 && s.bodyScale <= 3)) delete s.bodyScale;
+  if (s.bodyAlpha !== undefined && !isUnit(s.bodyAlpha)) delete s.bodyAlpha;
+  if (s.stance !== undefined && !(typeof s.stance === 'string' && STANCE_SET.has(s.stance))) delete s.stance;
+  if (s.hop !== undefined && !isHop(s.hop)) delete s.hop;
+  if (s.effects !== undefined) {
+    if (Array.isArray(s.effects)) s.effects = s.effects.slice(0, MAX_BODY_EFFECTS).filter(isEffect);
+    else delete s.effects;
+  }
   return true;
 }
 

@@ -3,7 +3,8 @@
 // frame-rate policy inputs, and draws in smooth or pixel style. Character-agnostic: anatomy (pose,
 // geometry, tracked points, drawing) lives behind the renderer seam (character/types.ts); the cat is
 // wrapped by character/catRenderer.ts. Uses only the Canvas 2D context it is given (no DOM).
-import type { CatAccessory, CatRenderState, Emote, RenderStyle } from '../../shared/cat';
+import type { BodyEffectMark, CatAccessory, CatRenderState, Emote, RenderStyle } from '../../shared/cat';
+import { drawEffects, effectBounds } from './effects';
 import { characterOrDefault, DEFAULT_CHARACTER, type CharacterId } from '../../shared/characters/registry';
 import type { Rect } from '../../shared/geometry';
 import type { Ctx2D } from './cat/draw';
@@ -15,9 +16,12 @@ import { CatRenderer } from './character/catRenderer';
 import { hardenAlpha } from './character/paint';
 import { MAX_HIT_RECTS, type CharacterRenderer, type EmoteAnchor, type GeometryCollector } from './character/types';
 import { createCharacterRenderer } from './characters/registry';
-import { frameIntervalMs, isFastMotion, type FrameMotion } from './frameRate';
+import { CALM_FRAME_MS, frameIntervalMs, isFastMotion, type FrameMotion } from './frameRate';
 
 const TURN_MS = 170;
+/** A body fainter than this (a portal passage) is not there to be clicked. */
+const GONE_ALPHA = 0.15;
+const NO_EFFECTS: readonly BodyEffectMark[] = Object.freeze([]);
 /** Extra margin around the drawn cat for outline, halo and anti-aliasing (cat-local DIP). */
 const DRAW_MARGIN = 5;
 /** Pixel style: device pixels per low-res pixel at scale 1 and DPR 1. */
@@ -90,6 +94,13 @@ export class CatScene {
   private shadow = true;
   private accessory: CatAccessory | undefined = undefined;
   private opacity = 1;
+  /** The user's opacity, and the body's own on top of it (partial invisibility). */
+  private userOpacity = 1;
+  private bodyAlpha = 1;
+  private baseScale = 1;
+  private effects: readonly BodyEffectMark[] = NO_EFFECTS;
+  private readonly effectBox: Rect = { x: 0, y: 0, width: 0, height: 0 };
+  private hasEffects = false;
   private visible = false;
   private emote: Emote | null = null;
   private emoteVisible = false;
@@ -168,7 +179,7 @@ export class CatScene {
   }
 
   get isVisible(): boolean {
-    return this.visible && this.opacity > 0.001;
+    return this.visible && (this.opacity > 0.001 || this.hasEffects);
   }
 
   /** True when the cat is asleep and nothing visibly moves except breathing (frame-rate can drop). */
@@ -204,7 +215,10 @@ export class CatScene {
     m.poseSpeed = this.poseSpeed;
     m.quiet = this.isQuiet && next.state === 'sleeping';
     m.sleepDepth = next.sleepDepth;
-    return frameIntervalMs(m, this.clock - this.lastFastAt);
+    const interval = frameIntervalMs(m, this.clock - this.lastFastAt);
+    // A hop in progress animates at the display rate; fading marks keep at least a calm one.
+    if (next.hop !== undefined) return 0;
+    return next.effects !== undefined && next.effects.length > 0 ? Math.min(interval, CALM_FRAME_MS) : interval;
   }
 
   update(input: SceneInput): void {
@@ -212,7 +226,9 @@ export class CatScene {
     const wanted = characterOrDefault(s.character);
     if (wanted !== this.character) this.setCharacter(wanted);
     this.visible = s.visible;
-    this.opacity = clamp(Number.isFinite(s.opacity) ? s.opacity : 1, 0, 1);
+    this.userOpacity = clamp(Number.isFinite(s.opacity) ? s.opacity : 1, 0, 1);
+    this.bodyAlpha = s.bodyAlpha !== undefined && Number.isFinite(s.bodyAlpha) ? clamp(s.bodyAlpha, 0, 1) : 1;
+    this.opacity = this.userOpacity * this.bodyAlpha;
     this.skin = typeof s.skin === 'string' ? s.skin : 'ginger';
     this.style = s.style === 'pixel' ? 'pixel' : 'smooth';
     this.shadow = s.shadow;
@@ -223,7 +239,12 @@ export class CatScene {
     this.clipStart = s.clipStartedAt;
     const reaction = s.reaction ?? null;
     if (reaction) this.reactionAt = reaction.at;
-    const scale = clamp(Number.isFinite(s.scale) && s.scale > 0 ? s.scale : 1, 0.2, 4);
+    this.baseScale = clamp(Number.isFinite(s.scale) && s.scale > 0 ? s.scale : 1, 0.2, 4);
+    // The body's own size (grown, shrunk, swallowed by a portal) scales the whole drawing about its anchor.
+    const own = s.bodyScale !== undefined && Number.isFinite(s.bodyScale) && s.bodyScale > 0 ? clamp(s.bodyScale, 0.1, 3) : 1;
+    const scale = this.baseScale * own;
+    this.effects = s.effects ?? NO_EFFECTS;
+    this.hasEffects = effectBounds(this.effects, this.baseScale, this.effectBox);
     const dt = Number.isFinite(input.dtMs) ? Math.max(0, input.dtMs) : 0;
     this.clock += dt;
 
@@ -279,6 +300,9 @@ export class CatScene {
         mood: s.mood,
         sleepDepth: s.sleepDepth,
         reducedMotion: s.reducedMotion === true,
+        ...(s.stance !== undefined ? { stance: s.stance } : {}),
+        // The hop goes on between snapshots at its own pace.
+        ...(s.hop !== undefined ? { hop: { phase: clamp(s.hop.phase + (s.hop.rate * clamp(input.simTime - s.t, -50, 80)) / 1000, 0, 1), height: s.hop.height } } : {}),
       },
       input.simTime,
       dt,
@@ -435,7 +459,7 @@ export class CatScene {
       r.height = hh;
       k++;
     }
-    this.hitCount = k;
+    this.hitCount = this.bodyAlpha < GONE_ALPHA ? 0 : k;
   }
 
   /**
@@ -456,6 +480,13 @@ export class CatScene {
       y0 = Math.min(y0, g.oy);
       x1 = Math.max(x1, g.ox + g.lw * g.block);
       y1 = Math.max(y1, g.oy + g.lh * g.block);
+    }
+    if (this.hasEffects) {
+      const e = this.effectBox;
+      x0 = Math.min(x0, Math.floor(e.x * dpr) - 2);
+      y0 = Math.min(y0, Math.floor(e.y * dpr) - 2);
+      x1 = Math.max(x1, Math.ceil((e.x + e.width) * dpr) + 2);
+      y1 = Math.max(y1, Math.ceil((e.y + e.height) * dpr) + 2);
     }
     out.x = x0;
     out.y = y0;
@@ -490,6 +521,8 @@ export class CatScene {
   /** Draws the character into `ctx` (whose canvas pixels are overlay DIP * dpr). */
   draw(ctx: Ctx2D, dpr: number, layers: LayerProvider | null): void {
     if (!this.isVisible) return;
+    if (this.hasEffects) drawEffects(ctx, this.effects, dpr, this.baseScale, this.skin, this.userOpacity);
+    if (this.opacity <= 0.001) return;
     if (this.needsLayer && layers) {
       this.drawLayered(ctx, dpr, layers, this.style === 'pixel');
       return;

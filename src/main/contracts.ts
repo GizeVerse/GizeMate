@@ -5,7 +5,7 @@ import type { VisualSummary, SceneReport, PerceptionStatus } from '../shared/per
 import type { Settings } from '../shared/settings';
 import type { SimEvent } from '../shared/sim';
 import type { ProviderDiagnostics } from '../shared/surfaceDiagnostics';
-import type { LedgeSurface, Surface, SurfaceStatus, TaskbarEdge } from '../shared/surfaces';
+import type { LedgeSurface, Surface, SurfaceStatus, TaskbarEdge, Underside } from '../shared/surfaces';
 import type { Platform, WindowInfo, WorldGeometry } from '../shared/world';
 
 export type Unsubscribe = () => void;
@@ -218,6 +218,12 @@ export interface SurfaceProvider {
   getSurfaces(now: number, maxAgeMs: number): readonly Surface[];
   /** Fresh geometry of one surface (live OS read). */
   getSurface(id: string, now: number): Surface | null;
+  /**
+   * Open window bottom edges with room under them, and a live read of one: only asked while the
+   * active character can grip them. Absent: none are offered.
+   */
+  undersides?(): readonly Underside[];
+  underside?(id: string, now: number): Underside | null;
   drainEvents(): SimEvent[];
   updateSettings(settings: Settings): void;
   debugInfo(): Record<string, unknown>;

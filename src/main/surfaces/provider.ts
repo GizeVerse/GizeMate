@@ -54,7 +54,7 @@ import { disabledBehaviorSet, type Settings } from '../../shared/settings';
 import type { SimEvent } from '../../shared/sim';
 import type { ProviderDiagnostics, ProviderSkipReason } from '../../shared/surfaceDiagnostics';
 import { emptySurfaceCounts } from '../../shared/surfaceDiagnostics';
-import type { LedgeSurface, ScreenEdgeBand, Surface, SurfacePhase, SurfaceStatus } from '../../shared/surfaces';
+import type { LedgeSurface, ScreenEdgeBand, Surface, SurfacePhase, SurfaceStatus, Underside } from '../../shared/surfaces';
 import type { DisplayGeometry, WindowInfo } from '../../shared/world';
 import type { DisplayService, Logger, SurfaceProvider, TabStripService, TaskbarTracker, Unsubscribe, Win32Api, WindowTracker } from '../contracts';
 import { BODY_MARGIN_SIDE_DIP } from '../overlay/renderMapping';
@@ -76,6 +76,7 @@ import {
   defaultCornerRadiusDip,
   EMPTY_WINDOW_SURFACES,
   offersSurfaces,
+  openUnderside,
   parseSurfaceId,
   scaleForRect,
   STRIP_MIN_BODY_FRACTION,
@@ -329,6 +330,10 @@ function sameStrips(a: readonly LedgeSurface[], b: readonly LedgeSurface[]): boo
   }
   return true;
 }
+
+const NO_UNDERSIDES: readonly Underside[] = Object.freeze([]);
+/** Most window bottom edges offered at once. */
+const MAX_UNDERSIDES = 64;
 
 export function createSurfaceProvider(deps: SurfaceProviderDeps): SurfaceProviderHandle {
   const log = deps.logger.child('surfaces');
@@ -918,6 +923,48 @@ export function createSurfaceProvider(deps: SurfaceProviderDeps): SurfaceProvide
     }
   }
 
+  let undersideCache: { windows: number; order: number; climb: boolean; list: readonly Underside[] } | null = null;
+
+  function undersideFor(e: Entry, displays: readonly DisplayGeometry[], now: number): Underside | null {
+    if (!climbWindows || e.info.excluded || !allowedWindow(e.id) || !offersSurfaces(e.info, e.rect, displays)) return null;
+    return openUnderside(e.id, e.rect, aboveRects(e.id), displays, opts, meta(e, now));
+  }
+
+  /** Every listed window's open bottom edge, front first; recomputed only when windows or their order changed. */
+  function listUndersides(now: number): readonly Underside[] {
+    if (!windowTracking() || injected) return NO_UNDERSIDES;
+    const c = undersideCache;
+    if (c && c.windows === windowVersion && c.order === orderVersion && c.climb === climbWindows) return c.list;
+    const displays = display.world.displays;
+    const list: Underside[] = [];
+    for (const o of order) {
+      const e = entries.get(o.id);
+      const u = e ? undersideFor(e, displays, now) : null;
+      if (u) list.push(u);
+      if (list.length >= MAX_UNDERSIDES) break;
+    }
+    undersideCache = { windows: windowVersion, order: orderVersion, climb: climbWindows, list };
+    return list;
+  }
+
+  /** One window's bottom edge from its live frame (the grip rides it), or null when gone or covered. */
+  function liveUnderside(id: string, now: number): Underside | null {
+    if (!windowTracking() || injected || !id.startsWith('windowBottom:')) return null;
+    const e = entries.get(id.slice('windowBottom:'.length));
+    if (!e) return null;
+    const r = liveRect(e, now);
+    if (r === null) {
+      dirtyIds.add(e.id);
+      return null;
+    }
+    if (!sameRect(r, e.rect)) {
+      moveEntry(e, r, now);
+      computeEntry(e, now);
+      recompute.delete(e.id);
+    }
+    return undersideFor(e, display.world.displays, now);
+  }
+
   function compose(): readonly Surface[] {
     const windows = windowSurfacesList();
     const bars = taskbarSurfaces();
@@ -1176,6 +1223,26 @@ export function createSurfaceProvider(deps: SurfaceProviderDeps): SurfaceProvide
       } catch (e) {
         report('getSurfaces', e);
         return composed?.list ?? [];
+      }
+    },
+
+    undersides(): readonly Underside[] {
+      if (disposed) return NO_UNDERSIDES;
+      try {
+        return listUndersides(clock());
+      } catch (e) {
+        report('undersides', e);
+        return NO_UNDERSIDES;
+      }
+    },
+
+    underside(id: string, now: number): Underside | null {
+      if (disposed) return null;
+      try {
+        return liveUnderside(id, now);
+      } catch (e) {
+        report('underside', e);
+        return null;
       }
     },
 

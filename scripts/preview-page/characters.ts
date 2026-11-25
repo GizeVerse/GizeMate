@@ -41,6 +41,10 @@ interface Spec {
   at: number;
   /** 'start': the first leg starts on the ground line (jumps); 'capture': the capture frame sits on it. */
   yRef?: 'start' | 'capture';
+  /** Per-character movement hints added to every snapshot (stance, size, opacity, hop). */
+  extra?: Partial<Pick<CatRenderState, 'stance' | 'bodyScale' | 'bodyAlpha' | 'hop' | 'shadow'>>;
+  /** World marks, relative to the anchor (DIP). */
+  marks?: Array<{ kind: 'trail' | 'portal'; dx: number; dy: number; size: number; alpha: number }>;
 }
 
 interface Cell {
@@ -139,6 +143,8 @@ function simulate(spec: Spec, cx: number, gy: number): { scene: CatScene; worldX
       animSpeed: 1,
       character: spec.id,
       ...(spec.accessory ? { accessory: spec.accessory } : {}),
+      ...(spec.extra ?? {}),
+      ...(spec.marks ? { effects: spec.marks.map((m) => ({ kind: m.kind, x: cx + m.dx, y: gy + m.dy, size: m.size, alpha: m.alpha })) } : {}),
     };
     scene.update({ x, y, state: st, simTime: T0 + t, dtMs: i === 0 ? 0 : t - times[i - 1]!, snapped: i === 0 });
   }
@@ -458,7 +464,54 @@ function accessorySheet(id: CharacterId): Record<string, SheetDef> {
   return { accessory: { title: `${id}: accessory heartPendant (stand, sit, sleep, walk; light then dark; scale 2)`, cols: 8, cellW: 230, cellH: 220, ground: 0.85, rows: [{ cells }] } };
 }
 
-const KINDS = ['clips', 'skins', 'pixel', 'motion', 'poses', 'focus', 'accessory'] as const;
+/** The movement poses and effects of a character (what only the movement layer sends). */
+function movementSheet(id: CharacterId): Record<string, SheetDef> {
+  const cell = (label: string, clip: AnimClip, t: number, o: Partial<Spec> = {}, bg: Bg = 'light'): Cell => ({ label, bg, spec: one(id, clip, t, { scale: 1.5, ...o }) });
+  const hang = (label: string, stance: 'hang' | 'hang-one' | 'hang-flip' | 'hang-still', t: number, speed = 0): Cell => ({
+    label,
+    bg: 'light',
+    // The anchor is the held line (drawn as the ground line): the body hangs under it.
+    spec: { ...one(id, 'swing', t, { scale: 1.5, extra: { stance, shadow: false } }), segs: [{ clip: 'swing', ms: 1e9, speed }] },
+  });
+  const cells: Cell[] = [];
+  let ground = 0.82;
+  if (id === 'monkey') {
+    ground = 0.2;
+    cells.push(hang('hang', 'hang', 1.4), hang('hang moving a', 'hang', 1.5, 1.3), hang('hang moving b', 'hang', 1.9, 1.3), hang('hang moving c', 'hang', 2.3, 1.3));
+    cells.push(hang('hang-one', 'hang-one', 1.6), hang('hang-flip', 'hang-flip', 1.6), hang('hang-flip later', 'hang-flip', 2.4), hang('hang-still', 'hang-still', 1.6));
+  } else if (id === 'ghost') {
+    for (const bg of ['light', 'dark'] as Bg[]) {
+      cells.push(cell('solid', 'float', 1.2, { extra: { bodyAlpha: 1, shadow: false } }, bg));
+      cells.push(cell('faded 0.34', 'peek', 1.2, { extra: { bodyAlpha: 0.34, shadow: false } }, bg));
+      cells.push(cell('boo (scare 1.45)', 'beam', 0.6, { extra: { bodyScale: 1.45, stance: 'scare', shadow: false } }, bg));
+      cells.push(cell('small 0.72', 'sit', 1.2, { extra: { bodyScale: 0.72, shadow: false } }, bg));
+    }
+  } else if (id === 'slime') {
+    const trail = [0, 1, 2, 3, 4].map((i) => ({ kind: 'trail' as const, dx: -26 - 30 * i, dy: 0, size: 22, alpha: 1 - i * 0.2 }));
+    for (const bg of ['light', 'dark'] as Bg[]) {
+      cells.push(cell('crawl a', 'bounce', 0.8, { extra: { stance: 'crawl' }, marks: trail }, bg));
+      cells.push(cell('crawl b', 'bounce', 1.25, { extra: { stance: 'crawl' }, marks: trail }, bg));
+      cells.push(cell('stuck to a side', 'squish', 1.4, { extra: { stance: 'stick', shadow: false } }, bg));
+      cells.push(cell('recovery puddle', 'hide', 1.2, { marks: trail }, bg));
+    }
+  } else if (id === 'rabbit') {
+    for (const [h, ph] of [[8, 0.6], [20, 0.6], [34, 0.6], [34, 0.1]] as const) cells.push(cell(`hop h=${h} phase=${ph}`, 'hop', 1, { extra: { hop: { phase: ph, height: h, rate: 0 } } }));
+    cells.push(cell('sniff a', 'stand', 1.1, { extra: { stance: 'sniff' } }), cell('sniff b', 'stand', 1.3, { extra: { stance: 'sniff' } }), cell('stand (compare)', 'stand', 1.1), cell('nuzzle flop', 'loaf', 1.4));
+  } else if (id === 'fox') {
+    cells.push(cell('sniff a', 'stand', 1.1, { extra: { stance: 'sniff' } }), cell('sniff b', 'stand', 1.3, { extra: { stance: 'sniff' } }), cell('stand (compare)', 'stand', 1.1), cell('stalk (circling)', 'stalk', 1.2));
+  } else if (id === 'alien') {
+    const portal = (open: number) => [{ kind: 'portal' as const, dx: 48, dy: -40, size: 44, alpha: open }];
+    for (const bg of ['light', 'dark'] as Bg[]) {
+      cells.push(cell('portal opening', 'stand', 1, { marks: portal(0.4) }, bg));
+      cells.push(cell('stepping in', 'vanish', 0.3, { marks: portal(1), extra: { bodyScale: 0.65, bodyAlpha: 0.6, shadow: false } }, bg));
+      cells.push(cell('observe', 'sit', 1.4, { extra: { stance: 'observe' } }, bg));
+      cells.push(cell('sit (compare)', 'sit', 1.4, {}, bg));
+    }
+  }
+  return cells.length === 0 ? {} : { movement: { title: `${id}: movement poses and effects (scale 1.5)`, cols: 4, cellW: 300, cellH: 230, ground, rows: chunk(cells, 4).map((c) => ({ cells: c })) } };
+}
+
+const KINDS = ['clips', 'skins', 'pixel', 'motion', 'poses', 'focus', 'accessory', 'movement'] as const;
 
 const built = new Map<string, SheetDef>();
 
@@ -482,6 +535,7 @@ window.__cp = {
       if (k === 'poses') Object.assign(all, posesSheet(cid));
       if (k === 'focus') Object.assign(all, focusSheets(cid));
       if (k === 'accessory') Object.assign(all, accessorySheet(cid));
+      if (k === 'movement') Object.assign(all, movementSheet(cid));
     }
     for (const [n, s] of Object.entries(all)) built.set(n, s);
     return [...built.keys()];

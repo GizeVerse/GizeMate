@@ -21,6 +21,8 @@ export interface RClipCtx {
   stride?: number;
   /** Reduced-motion amount 0..1 (absent = 0). */
   reduce?: number;
+  /** The height of the hop in progress (local DIP), when the sim draws each hop's own; absent = from the pace. */
+  hopHeight?: number | undefined;
 }
 
 /** Piecewise smooth interpolation through [x0, v0, x1, v1, ...]. */
@@ -640,7 +642,7 @@ const hop: ClipFn = (p, c) => {
   const k = clamp01((v - 30) / 260);
   const creep = 1 - smooth(clamp01((v - 26) / 36));
   const dash = smooth(clamp01((v - 190) / 130));
-  const H = lerp(7, 15, k) * (1 - 0.4 * creep) * (1 - 0.15 * dash);
+  const H = c.hopHeight ?? lerp(7, 15, k) * (1 - 0.4 * creep) * (1 - 0.15 * dash);
   const air = clamp01((ph - 0.4) / 0.4);
   p.offY = -H * 4 * air * (1 - air);
   const sy = kf(ph, [0, 0.92, 0.3, 0.84, 0.42, 1.1, 0.58, 1.07, 0.78, 1.02, 0.82, 0.82, 0.93, 0.92, 1, 0.92]);

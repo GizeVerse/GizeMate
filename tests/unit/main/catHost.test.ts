@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createCatHost, type HostOverlays, type HostSurfaceProvider } from '../../../src/main/catHost';
 import type { ActivityMonitor, DisplayService, PerceptionService, TaskbarState, TaskbarTracker, Win32Api, WindowTracker } from '../../../src/main/contracts';
 import type { CatPosition } from '../../../src/main/surfaces';
+import type { CharacterId } from '../../../src/shared/characters/types';
 import type { OverlayRenderExtras } from '../../../src/main/overlay/overlayManager';
 import { emptyBehaviorProfile } from '../../../src/shared/behaviorProfile';
 import type { Point } from '../../../src/shared/geometry';
@@ -61,6 +62,7 @@ interface HarnessOptions {
   surfaces?: HostSurfaceProvider | null;
   reducedMotion?: () => boolean;
   taskbars?: TaskbarTracker | null;
+  character?: CharacterId;
 }
 
 function harness(opts: HarnessOptions = {}) {
@@ -161,6 +163,7 @@ function harness(opts: HarnessOptions = {}) {
     surfaces: opts.surfaces,
     taskbars: opts.taskbars,
     getReducedMotion: opts.reducedMotion,
+    ...(opts.character ? { character: opts.character } : {}),
   });
   return {
     host,
@@ -186,6 +189,58 @@ function harness(opts: HarnessOptions = {}) {
     throwNext: () => (throwNext = true),
   };
 }
+
+// 1.7.0: window bottom edges reach the sim only while the active character can grip them.
+describe('cat host window undersides', () => {
+  const underside = { id: 'windowBottom:5', ownerId: '5', y: 400, x0: 100, x1: 500, confidence: 1, excluded: false };
+  const provider = () => {
+    const asked = { list: 0, live: 0 };
+    const surfaces = {
+      status: { taskbar: 'unavailable', taskbars: 0, windowSurfaces: 'tracked', tabStrips: 'unavailable', tabStripReason: null },
+      getSurfaces: () => [],
+      getSurface: () => null,
+      undersides: () => {
+        asked.list++;
+        return [underside];
+      },
+      underside: (id: string) => {
+        asked.live++;
+        return id === underside.id ? underside : null;
+      },
+      drainEvents: () => [],
+      updateSettings: () => undefined,
+      debugInfo: () => ({}),
+      diagnostics: () => {
+        throw new Error('not used');
+      },
+      dispose: () => Promise.resolve(),
+    } as unknown as HostSurfaceProvider;
+    return { surfaces, asked };
+  };
+
+  it('offers them (with the live lookup) to the monkey', () => {
+    const p = provider();
+    const h = harness({ surfaces: p.surfaces, character: 'monkey' });
+    h.host.start();
+    h.timers.advance(0);
+    const env = h.ticks[0]!.env;
+    expect(env.undersides).toEqual([underside]);
+    expect(env.getUnderside?.('windowBottom:5')).toEqual(underside);
+    expect(env.getUnderside?.('windowBottom:6')).toBeNull();
+    h.host.stop();
+  });
+
+  it.each(['cat', 'fox', 'ghost'] as const)('never asks for them for the %s', (character) => {
+    const p = provider();
+    const h = harness({ surfaces: p.surfaces, character });
+    h.host.start();
+    h.timers.advance(100);
+    expect(h.ticks[0]!.env.undersides).toBeUndefined();
+    expect(h.ticks[0]!.env.getUnderside).toBeUndefined();
+    expect(p.asked).toEqual({ list: 0, live: 0 });
+    h.host.stop();
+  });
+});
 
 describe('cat host loop', () => {
   it('ticks immediately on start and then follows nextTickMs within [16, 1000]', () => {

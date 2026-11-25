@@ -69,6 +69,7 @@ export class AlienAnimator {
   private pendV = 0;
   private heldW = 0;
   private sleepD = 0;
+  private watchW = 0;
   /** Reduced-motion weight 0..1 (eased). */
   calm = 0;
   private glowL = 0.55;
@@ -372,6 +373,20 @@ export class AlienAnimator {
         out.shim *= 1 - cm;
       }
       out.offY = out.offY * (1 - 0.5 * cm);
+    }
+
+    // ---- watching: leaning in, eyes wide, antennae pricked, tips brighter ------------------------
+    this.watchW = damp(this.watchW, input.stance === 'observe' ? 1 : 0, 5, dt);
+    const w = this.watchW;
+    if (w > 0.002) {
+      out.lean += 0.16 * w;
+      out.headX += 2.2 * w;
+      out.headRot += 0.07 * Math.sin(this.clock * 1.3) * w * (1 - cm);
+      out.eyeSize *= 1 + 0.12 * w;
+      out.antDroop *= 1 - 0.7 * w;
+      out.antBend += 0.18 * w;
+      this.glowL = clamp01(this.glowL + 0.25 * w);
+      this.glowR = clamp01(this.glowR + 0.25 * w);
     }
 
     sanitizePose(out, this.neutral);

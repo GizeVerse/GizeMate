@@ -2,7 +2,7 @@
 // clip changes, and procedural layers (breathing, blinks, ear twitches, glances,
 // look-at, one-off reactions, mood on tail/ears/pupils, purr vibration, pendulum
 // swing while held).
-import type { AnimClip, CatReaction, CatReactionKind, JumpKind } from '../../../shared/cat';
+import type { AnimClip, BodyStance, CatReaction, CatReactionKind, JumpKind } from '../../../shared/cat';
 import { CLIP_META } from '../../../shared/animationCatalog';
 import { MOODS, type Mood } from '../../../shared/companion';
 import { climbEngagement, crossFadeMs, gaitHz, isGait, isWallManoeuvre, sampleClip, wallTimeScale, type ClipContext } from './clips';
@@ -43,6 +43,9 @@ export interface AnimInput {
   mood?: Mood;
   sleepDepth?: number;
   reducedMotion?: boolean;
+  /** Per-character movement (the cat is sent neither): how the body carries itself, and the hop in progress. */
+  stance?: BodyStance;
+  hop?: { phase: number; height: number };
 }
 
 /** Length (s at animation speed 1) of each reaction layer. */

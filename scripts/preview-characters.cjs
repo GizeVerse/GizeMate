@@ -2,7 +2,7 @@
 // stays the cat's tool and is untouched).
 //
 //   node scripts/with-lock.mjs preview-chars -- npx electron scripts/preview-characters.cjs --character=<id|all>
-//        [--sheet=clips|skins|pixel|motion|poses|focus|accessory|all  (comma list ok)] [--dpr=1|1.25|2]
+//        [--sheet=clips|skins|pixel|motion|poses|focus|accessory|movement|all  (comma list ok)] [--dpr=1|1.25|2]
 //        [--out=<base dir>] [--stride=<ticks between motion frames, default 4>]
 //
 // Sheets are rendered through createCharacterRenderer(id, seeded random) and the real CatScene, with the

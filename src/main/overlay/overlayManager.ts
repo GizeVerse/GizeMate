@@ -14,8 +14,7 @@ import type { DisplayGeometry, WorldGeometry } from '../../shared/world';
 import type { DisplayService, Logger, Unsubscribe } from '../contracts';
 import type { WindowRegistry } from '../security';
 import { crashBackoff, boundsDiffer, planOverlaySync } from './displayDiff';
-import { cursorInHitZone, decideInteractive, DEFAULT_CLICK_THROUGH, EVERYWHERE } from '../../core/interaction/clickThrough';
-import { SCREEN_EDGE_KIND } from '../../shared/surfaces';
+import { cursorInHitZone, decideInteractive, DEFAULT_CLICK_THROUGH, EVERYWHERE, needsHoverDwell } from '../../core/interaction/clickThrough';
 import type { GesturePointerEvent, GestureRecognizer } from '../../core/interaction/gestures';
 import { WIN32_OVERLAY_PROFILE, type OverlayProfile } from './overlayProfile';
 import { createOverlayShell, createOverlayWindow, overlayUrl, type OverlayShell } from './overlayWindow';
@@ -1143,9 +1142,9 @@ export function createOverlayManager(opts: OverlayManagerOptions): OverlayManage
     // anywhere else it cannot change the decision, and the host's guard would read the windows for it.
     let excluded: readonly Rect[] | null = null;
     let failedClosed = false;
-    // v1.2: clinging to a screen edge, the cat takes the mouse only after the hover dwell.
-    const support = lastOutput?.support;
-    const clinging = support?.kind === 'surface' && support.surfaceKind === SCREEN_EDGE_KIND;
+    // v1.2: clinging to a screen edge (and, for the other characters, flying, hanging, stuck or in a
+    // portal) it takes the mouse only after the hover dwell: never a click meant for what is under it.
+    const clinging = needsHoverDwell(lastOutput?.support);
     for (const e of entries.values()) {
       if (!alive(e)) continue;
       if (e.pressed) {

@@ -1376,3 +1376,48 @@ describe('surface provider v1.2: the screen-edge opt-out reaches the bands (RES-
     expect(s.provider.edgeBands()?.length).toBe(2);
   });
 });
+
+// 1.7.0: window bottom edges, only asked for while the active character can grip them.
+describe('window undersides', () => {
+  it('lists each shown window bottom edge, inset for the corners and cut by the windows above it', () => {
+    const api = new SurfaceApi().add(win('1', rect(100, 500, 400, 300)));
+    api.add(win('2', rect(300, 200, 800, 400)));
+    const s = setup({ api });
+    s.tick();
+    const list = s.provider.undersides!();
+    const front = api.listOccluders()[0]!.id;
+    const other = front === '1' ? '2' : '1';
+    const of = (id: string) => list.find((u) => u.ownerId === id);
+    const r = (id: string) => api.windows.find((w) => w.id === id)!.rect;
+    // The front window's whole edge; the one behind only where the front one does not cover it.
+    expect(of(front)).toMatchObject({ id: `windowBottom:${front}`, y: r(front).y + r(front).height, x0: r(front).x + 8, x1: r(front).x + r(front).width - 8, excluded: false });
+    const behind = of(other)!;
+    expect(behind.y).toBe(r(other).y + r(other).height);
+    expect(behind.x1 - behind.x0).toBeGreaterThanOrEqual(80);
+    // Surfaces are listed as before: undersides are never among them.
+    expect(s.tick().some((x) => x.id.startsWith('windowBottom:'))).toBe(false);
+  });
+
+  it('follows a live read of a moving window, and offers nothing once it is gone, private or climbing is off', () => {
+    const api = new SurfaceApi().add(win('7', rect(300, 300, 600, 400)));
+    const s = setup({ api });
+    s.tick();
+    expect(s.provider.underside!('windowBottom:7', s.now())?.y).toBe(700);
+    api.windows[0]!.rect = rect(340, 340, 600, 400);
+    s.tick(200);
+    expect(s.provider.underside!('windowBottom:7', s.now())).toMatchObject({ y: 740, x0: 348 });
+    api.windows.length = 0;
+    s.tick(200);
+    s.provider.getSurfaces(s.now(), 0);
+    expect(s.provider.underside!('windowBottom:7', s.now())).toBeNull();
+    expect(s.provider.undersides!()).toEqual([]);
+
+    const off = defaultSettings();
+    off.behavior.disabledBehaviors = ['climbWindows'];
+    const t = setup({ api: new SurfaceApi().add(win('8', rect(300, 300, 600, 400))), settings: off });
+    t.tick();
+    expect(t.provider.undersides!()).toEqual([]);
+    expect(t.provider.underside!('windowBottom:8', t.now())).toBeNull();
+    expect(t.provider.underside!('windowTop:8', t.now())).toBeNull();
+  });
+});

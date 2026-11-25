@@ -119,6 +119,12 @@ export class MonkeyRenderer implements CharacterRenderer {
   private reduceK = 0;
   private swA = 0;
   private swV = 0;
+  /** The grip stances (weights 0..1) and the hand-over-hand cycle. */
+  private reachK = 0;
+  private oneK = 0;
+  private flipK = 0;
+  private stillK = 0;
+  private reach = 0;
   private lx = 0;
   private ly = 0;
   private lookMoving = false;
@@ -255,6 +261,7 @@ export class MonkeyRenderer implements CharacterRenderer {
     // Author the clip.
     const base = this.base;
     (CLIP_FNS[native] ?? CLIP_FNS.stand!)(base, c);
+    this.grip(base, native === 'swing', input.stance, adt, speed, k);
 
     // Cross-fade.
     const out = this.pose;
@@ -289,6 +296,83 @@ export class MonkeyRenderer implements CharacterRenderer {
     const groundY = airborne || turned || out.offY < -2 ? Number.NaN : -2.6;
     const rig = this.rig;
     this.tail.step(rig.tailRootX, rig.tailRootY, tp as unknown as Parameters<TailChain['step']>[2], dt * 1000, -mx, -my, groundY);
+  }
+
+  /**
+   * The grips of a line held from below (the screen's top edge, a window's underside): hand over
+   * hand while it moves, dangling from one hand, head down by feet and tail, or simply holding still.
+   */
+  private grip(p: Pose, swinging: boolean, stance: AnimInput['stance'], dt: number, speed: number, k: number): void {
+    const moving = swinging && stance === 'hang' && speed > 0.12;
+    this.reachK = damp(this.reachK, moving ? 1 : 0, 8, dt);
+    this.oneK = damp(this.oneK, swinging && stance === 'hang-one' ? 1 : 0, 7, dt);
+    this.flipK = damp(this.flipK, swinging && stance === 'hang-flip' ? 1 : 0, 5, dt);
+    this.stillK = damp(this.stillK, swinging && stance === 'hang-still' ? 1 : 0, 6, dt);
+    if (!swinging) return;
+    // Gripping a line, it hangs at full stretch: the raised arms show above the head.
+    const hung = stance !== undefined ? 1 : 0;
+    p.hipY += 11 * hung;
+    p.footNy += 8 * hung;
+    p.footFy += 8 * hung;
+    p.handNx += 7 * hung;
+    p.handFx -= 7 * hung;
+    const still = this.stillK;
+    if (still > 0.001) {
+      p.rot *= 1 - 0.85 * still;
+      p.footNx = lerp(p.footNx, 5, still);
+      p.footFx = lerp(p.footFx, -3, still);
+      p.tailBase = lerp(p.tailBase, -1.5, still);
+    }
+    const r = this.reachK;
+    if (r > 0.001) {
+      this.reach += dt * clamp(speed * 1.2, 0.9, 2.2);
+      if (this.reach > 1e4) this.reach -= Math.trunc(this.reach);
+      const s = Math.sin(TAU * this.reach * 0.5) * k;
+      const near = Math.max(0, s) * r;
+      const far = Math.max(0, -s) * r;
+      // One hand lets go, swings through and catches ahead while the other holds.
+      p.handNx += 13 * Math.cos(TAU * this.reach * 0.5) * r;
+      p.handNy += 24 * near;
+      p.gripN = 1 - 0.8 * near;
+      p.handFx -= 13 * Math.cos(TAU * this.reach * 0.5) * r;
+      p.handFy += 24 * far;
+      p.gripF = 1 - 0.8 * far;
+      p.rot += 0.14 * s * r;
+      p.footNx -= 8 * s * r;
+      p.footFx -= 10 * s * r;
+      p.footNy -= 5 * Math.abs(s) * r;
+    }
+    const one = this.oneK;
+    if (one > 0.001) {
+      const idle = Math.sin(TAU * 0.35 * this.time) * k;
+      p.handFx = lerp(p.handFx, -17 - 4 * idle, one);
+      p.handFy = lerp(p.handFy, 44 + 3 * idle, one);
+      p.bendF = lerp(p.bendF, -0.9, one);
+      p.gripF = lerp(p.gripF, 0.2, one);
+      p.rot += (0.2 + 0.12 * idle) * one;
+      p.headRot -= 0.18 * one;
+      p.smile = lerp(p.smile, 1, one);
+      p.footFy -= 9 * one;
+    }
+    const flip = this.flipK;
+    if (flip > 0.001) {
+      // Turned over about the middle of the body: the feet take the line, the arms dangle.
+      p.pivX = 0;
+      p.pivY = 38 * flip;
+      p.rot = p.rot * (1 - 0.5 * flip) + Math.PI * flip;
+      p.footNy = lerp(p.footNy, 76, flip);
+      p.footFy = lerp(p.footFy, 76, flip);
+      p.handNx = lerp(p.handNx, 14, flip);
+      p.handNy = lerp(p.handNy, 16, flip);
+      p.handFx = lerp(p.handFx, -12, flip);
+      p.handFy = lerp(p.handFy, 18, flip);
+      p.gripN = lerp(p.gripN, 0.1, flip);
+      p.gripF = lerp(p.gripF, 0.1, flip);
+      p.tailBase = lerp(p.tailBase, 1.5, flip);
+      p.tailCurl = lerp(p.tailCurl, 1.2, flip);
+      p.mouth = lerp(p.mouth, 0.3, flip);
+      p.smile = lerp(p.smile, 1, flip);
+    }
   }
 
   /** Spring-damper angle: ambient swing plus a kick from the body's motion. */

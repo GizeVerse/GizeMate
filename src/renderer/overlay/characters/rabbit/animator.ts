@@ -62,6 +62,7 @@ export class RabbitAnimator {
   private readonly base: RPose = createPose();
   private readonly clipPose: RPose = createPose();
   private readonly fromPose: RPose = createPose();
+  private sniffK = 0;
   private readonly ctx: RClipCtx = { t: 0, cycle: 0, speed: 0, vy: 0, impact: 0.5, arousal: 0, stride: 0, reduce: 0 };
 
   private clip: AnimClip | null = null;
@@ -185,6 +186,10 @@ export class RabbitAnimator {
       c.stride = v / Math.max(0.2, hz * animSpeed);
     }
     c.reduce = this.reduceK;
+    // The sim's hop leads the cycle while it hops: each one as high as it was drawn.
+    const led = clip === 'hop' && input.hop !== undefined;
+    if (led) this.cycle = Math.floor(this.cycle) + clamp01(finiteOr(input.hop!.phase, 0));
+    c.hopHeight = led ? clamp(finiteOr(input.hop!.height, 10), 0, 60) : undefined;
     c.cycle = this.cycle;
     c.speed = speed;
     c.vy = finiteOr(input.vy, 0);
@@ -200,8 +205,27 @@ export class RabbitAnimator {
     }
     copyPose(this.pose, this.base);
     this.layers(input, clip, dt, animSpeed, finiteOr(motionX, 0));
+    this.sniff(input.stance === 'sniff', dt);
     sanitizePose(this.pose);
     return this.pose;
+  }
+
+  /** Nose to the ground, whiskers busy, ears forward. */
+  private sniff(on: boolean, dt: number): void {
+    this.sniffK = damp(this.sniffK, on ? 1 : 0, 9, dt);
+    const k = this.sniffK;
+    if (k < 0.002) return;
+    const p = this.pose;
+    const twitch = Math.sin(this.time * 17) * (1 - 0.6 * this.reduceK);
+    p.headX += 5 * k;
+    p.headY += (17 + 1.2 * twitch) * k;
+    p.headRot -= 0.32 * k;
+    p.tilt -= 0.2 * k;
+    p.bodyY += 2 * k;
+    p.eNA = lerp(p.eNA, 0.15, k);
+    p.eFA = lerp(p.eFA, 0.25, k);
+    p.noseAmp = lerp(p.noseAmp, 1, k);
+    p.tailLift += 2 * k;
   }
 
   private fadeSeconds(from: AnimClip | null, to: AnimClip): number {

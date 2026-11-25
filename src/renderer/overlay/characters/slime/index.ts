@@ -369,6 +369,30 @@ export class SlimeRenderer implements CharacterRenderer {
         T.tip += 0.3 * e;
       } else T.tilt += 0.4 * e;
     }
+    if (input.stance === 'crawl') {
+      // Low and long, inching along in waves.
+      const wave = Math.sin(this.clock * 6.5) * (1 - 0.7 * rm);
+      T.s = -0.36 + 0.13 * wave;
+      T.flat = Math.max(T.flat, 0.5 - 0.2 * wave);
+      T.lift = 0;
+      T.lean = 0.1 + 0.09 * wave;
+      T.faceX = Math.max(T.faceX, 0.4);
+      T.faceH = 0.46;
+      T.puddle = Math.max(T.puddle, 0.4);
+      T.smile += 0.2;
+    } else if (input.stance === 'stick') {
+      // Splatted upright against the side it hit, creeping down it, a little surprised.
+      T.s = 0.34;
+      T.flat = 0;
+      T.lift = 0;
+      T.lean = -0.12;
+      T.ox = -14;
+      T.faceX = 0.3;
+      T.eyeScale *= 1.12;
+      T.mouthOpen = Math.max(T.mouthOpen, 0.22);
+      T.jig += 0.025;
+      T.puddle = 0;
+    }
     // Reduced motion: smaller amplitudes, no shimmer.
     if (rm > 0) {
       const k = 1 - rm;
