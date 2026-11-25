@@ -910,11 +910,14 @@ test.describe('interaction soak: the real app under random gestures and perturba
             const rect = { x: Math.round(b.x - 60), y: Math.round(b.y - 60), width: Math.round(b.width + 120), height: Math.round(b.height + 120) };
             const before = (await stats(true))?.overlay?.routingRepairs ?? null;
             const cover = openOwnWindow({ layout: 'floating', rect });
-            let shown = false;
+            let shown: boolean;
             try {
-              await cover.next();
-              shown = true;
-              for (let i = 0; i < 14; i++) {
+              // A window that never answers is a harness incident, not a covered character.
+              shown = await cover.next().then(
+                () => true,
+                () => false,
+              );
+              for (let i = 0; shown && i < 14; i++) {
                 const cur = await hook(a, 'getSimOutput');
                 if (cur) await hook(a, 'injectCursor', center(cur.boundsPx));
                 await sleep(250);
