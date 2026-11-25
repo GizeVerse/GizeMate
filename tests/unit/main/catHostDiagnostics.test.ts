@@ -22,6 +22,7 @@ const OVERLAY_STATS: OverlayInteractionStats = {
   ignoreToggles: 250,
   recreates: 0,
   staleRegionDenials: 5,
+  routingRepairs: 1,
 };
 
 const GUARD_STATS: ClickGuardStats = {

@@ -3,8 +3,8 @@
 // callback left the heartbeat re-certifying an old (or empty) region for ever, and pointer moves left only
 // on a frame. MOCKED: window, canvas and frame callbacks are stubs.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CatRenderState } from '../../../src/shared/cat';
-import type { HitRegion, OverlayApi, OverlayPointerEvent } from '../../../src/shared/ipc';
+import type { CatRenderState, HitRegion } from '../../../src/shared/cat';
+import type { OverlayApi, OverlayPointerEvent } from '../../../src/shared/ipc';
 import { HitRegionReporter } from '../../../src/renderer/overlay/hitRegion';
 import { attachPointerInput, MOVE_STALL_FLUSH_MS } from '../../../src/renderer/overlay/input';
 import { FRAME_STALL_MS, OverlayRuntime } from '../../../src/renderer/overlay/runtime';
