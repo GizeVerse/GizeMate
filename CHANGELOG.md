@@ -9,6 +9,7 @@ GizeCat (formerly Desktop Cat). Versions follow semantic versioning. 1.3.0 is th
 - **Each character moves in its own way** (monkey grips, fox personal space, rabbit hops, ghost free flight, slime trails and sticking, alien portals); see the character pages.
 
 ### Changed
+- Livelier faces and bodies: larger eyes with highlights that follow the pointer (monkey, fox, rabbit, ghost, slime, alien), wide and cross expressions, an arched half-lid and an occasional slow blink for the cat, resting games for the slime, no more see-through fox leg in mid-jump, and a snooze bubble clear of the slime's eyes.
 - A flying character that hovers still is clickable at once; while it moves, and while it hangs or clings, the 300 ms hover rest still applies.
 - The world-event system and the Cat Journal were removed.
 

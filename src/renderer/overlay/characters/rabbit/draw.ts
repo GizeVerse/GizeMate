@@ -200,10 +200,24 @@ function drawTail(ctx: Ctx2D, rig: RabbitRig, pal: RabbitPalette, ol: number): v
 
 function drawEye(ctx: Ctx2D, an: RabbitAnimator, p: RPose, pal: RabbitPalette, ol: number, x: number, y: number, r: number, fine: boolean, pixel: boolean): void {
   const open = clamp01(p.eyeOpen) * an.lids;
+  const brow = clamp01(p.brow);
+  if (brow > 0.05 && !pixel) {
+    // A brow drawn down toward the nose.
+    const top = y - r * 1.55;
+    const keep = ctx.globalAlpha;
+    ctx.globalAlpha = keep * brow;
+    ctx.strokeStyle = pal.outline;
+    ctx.lineWidth = Math.max(1.2, ol * 0.9);
+    ctx.beginPath();
+    ctx.moveTo(x - r - 0.6, top - 0.8);
+    ctx.lineTo(x + r + 0.4, top + 0.3 + 1.5 * brow);
+    ctx.stroke();
+    ctx.globalAlpha = keep;
+  }
   if (open > 0.17) {
-    const rr = pixel ? r * 1.2 : r;
-    const ex = x + p.pupilX * 0.9;
-    const ey = y + p.pupilY * 0.8;
+    const rr = (pixel ? r * 1.2 : r) * (1 + 0.22 * clamp01(p.eyeWide));
+    const ex = x + p.pupilX * 1.3;
+    const ey = y + p.pupilY * 1.1;
     ellipse(ctx, ex, ey, rr, rr * 1.14 * open, 0);
     ctx.fillStyle = pal.eye;
     ctx.fill();
@@ -264,8 +278,8 @@ function drawHead(ctx: Ctx2D, an: RabbitAnimator, rig: RabbitRig, p: RPose, pal:
     ctx.globalAlpha /= clamp01(p.blush) * 0.7;
   }
   // Eyes: the far eye shrinks and disappears as the face turns away.
-  if (rig.eyeFVis > 0.05) drawEye(ctx, an, p, pal, ol, 11.4 + sh * 1.2, -4.5, 2.25 * (0.55 + 0.45 * rig.eyeFVis), fine, pixel);
-  drawEye(ctx, an, p, pal, ol, 3.6 + sh, -3.1, 3.1, fine, pixel);
+  if (rig.eyeFVis > 0.05) drawEye(ctx, an, p, pal, ol, 10.1 + sh * 0.8, -4.9, 2.15 * (0.55 + 0.45 * rig.eyeFVis), fine, pixel);
+  drawEye(ctx, an, p, pal, ol, 2.7 + sh, -2.9, 3.5, fine, pixel);
 
   // Nose (twitching) and mouth.
   const tw = an.noseWave;

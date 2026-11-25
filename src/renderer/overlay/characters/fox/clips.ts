@@ -641,7 +641,8 @@ function clipStartle(p: Pose, c: ClipContext): void {
   setFoot(p, LEG_FF, 6.5 - 2 * k, -3 * hop, 0);
   setFoot(p, LEG_BN, -18.5 + 2 * k, -2 * hop, 0);
   setFoot(p, LEG_BF, -23 + 2 * k, -2 * hop, 0);
-  ears(p, 0.7 * k, 0.75 * k, 0.8 * k, 0.8 * k);
+  ears(p, 0.35 * k, 0.4 * k, 0.25 * k, 0.25 * k);
+  p.eyeWide = k;
   p.tailPuff = k;
   p.tailBase = 0.4 * k + 0.12;
   p.tailCurl = -0.45 + 0.9 * k;
@@ -660,7 +661,7 @@ function clipAnnoyed(p: Pose, c: ClipContext): void {
   p.headY += 2;
   p.headRot -= 0.12;
   p.headX -= 1;
-  p.tailCurl = -2.1 + 0.4 * Math.sin(TAU * 1.3 * t);
+  p.tailCurl = -1.35 + 0.35 * Math.sin(TAU * 1.3 * t);
   p.tailBase = -1.15 + 0.2 * Math.sin(TAU * 1.3 * t + 0.4);
   p.pupilX = -0.3;
   p.mouthOpen = 0;

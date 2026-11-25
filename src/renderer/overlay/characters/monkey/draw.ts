@@ -287,17 +287,47 @@ function paintHead(rig: Rig, p: Pose): void {
 
 function paintEyes(p: Pose, turn: number, fx: number): void {
   const open = clamp01(p.eyeOpen);
-  const spacing = 7.1 - 2.4 * Math.max(0, turn);
-  const ey = -1.4;
-  const px = clamp(p.pupilX, -1, 1) * 1.1;
-  const py = clamp(p.pupilY, -1, 1) * 0.9;
+  const spacing = 7.5 - 1.7 * Math.max(0, turn);
+  const ey = -1.3;
+  const px = clamp(p.pupilX, -1, 1) * 1.7;
+  const py = clamp(p.pupilY, -1, 1) * 1.3;
+  const brow = clamp(p.brow, -1, 1);
+  // Raised brows open the eyes wide (surprise); lowered ones slant the lids (annoyance).
+  const wide = 1 + 0.2 * clamp01((brow - 0.35) / 0.5);
+  const cross = clamp01((-brow - 0.25) / 0.5);
   for (let i = 0; i < 2; i++) {
     const ex = fx + 1.4 + (i === 0 ? -spacing / 2 : spacing / 2);
-    const brow = clamp(p.brow, -1, 1);
     if (open > 0.2) {
-      const ry = (pixel ? 3.6 : 3.2) * (0.35 + 0.65 * open);
-      fillEll(ex + px, ey + py, pixel ? 2.8 : 2.5, ry, 0, sk.eye);
-      if (!pixel) fillEll(ex + px + 0.8, ey + py - ry * 0.38, 0.95, 0.95, 0, sk.eyeHi);
+      const rx = (pixel ? 3.1 : 2.95) * wide;
+      const full = (pixel ? 4.1 : 3.9) * wide;
+      // The lids do the closing; the eye itself keeps most of its shape.
+      const ry = full * (0.75 + 0.25 * open);
+      const cx = ex + px;
+      const cy = ey + py;
+      fillEll(cx, cy, rx, ry, 0, sk.eye);
+      if (!pixel) {
+        fillEll(cx + 0.85, cy - ry * 0.36, 1.2, 1.25, 0, sk.eyeHi);
+        if (fine) fillEll(cx - 1.05, cy + ry * 0.42, 0.55, 0.55, 0, sk.eyeHi);
+        if (open < 0.82 || cross > 0.05) {
+          const top = cy - ry - 0.7;
+          const lid = cy - ry + (1 - open) * 1.7 * ry;
+          const inner = lid + 2.6 * cross;
+          const left = i === 0 ? lid : inner;
+          const right = i === 0 ? inner : lid;
+          ctx.beginPath();
+          ctx.moveTo(cx - rx - 0.7, top);
+          ctx.lineTo(cx + rx + 0.7, top);
+          ctx.lineTo(cx + rx + 0.7, right);
+          ctx.quadraticCurveTo(cx, (left + right) / 2 - 1.1 * (1 - cross), cx - rx - 0.7, left);
+          ctx.closePath();
+          ctx.fillStyle = sk.face;
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(cx - rx - 0.3, left);
+          ctx.quadraticCurveTo(cx, (left + right) / 2 - 1.1 * (1 - cross), cx + rx + 0.3, right);
+          stroke(sk.eye, 1.1);
+        }
+      }
     } else {
       const lw = Math.max(1.1, unit * 1.2);
       ctx.beginPath();
@@ -313,8 +343,8 @@ function paintEyes(p: Pose, turn: number, fx: number): void {
       const x0 = ex - inner * 2.8;
       const x1 = ex + inner * 2.8;
       ctx.beginPath();
-      ctx.moveTo(x0, ey - 5.6 - lift * 1.6);
-      ctx.lineTo(x1, ey - 5.6 - brow * 2 - lift * 0.4);
+      ctx.moveTo(x0, ey - 6.3 - lift * 1.6);
+      ctx.lineTo(x1, ey - 6.3 - brow * 2 - lift * 0.4);
       stroke(sk.furDark, 1.5);
     }
   }

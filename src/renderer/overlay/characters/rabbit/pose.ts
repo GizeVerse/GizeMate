@@ -35,6 +35,9 @@ export const POSE_KEYS = [
   // whisker lift, blush 0..1, nose twitch amplitude 0..1.
   'eyeOpen',
   'eyeHappy',
+  // Surprise widens the eyes; a cross face draws brows down over them.
+  'eyeWide',
+  'brow',
   'pupilX',
   'pupilY',
   'mouth',
@@ -93,6 +96,8 @@ const BASE: RPose = {
   eFB: 0.1,
   eFL: 1,
   eyeOpen: 1,
+  eyeWide: 0,
+  brow: 0,
   eyeHappy: 0,
   pupilX: 0.1,
   pupilY: 0,

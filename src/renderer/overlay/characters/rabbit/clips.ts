@@ -387,6 +387,7 @@ const startle: ClipFn = (p, c) => {
   p.headX = 19 + 5 * bolt;
   p.headRot = 0.18 * freeze - 0.15 * bolt;
   p.eyeOpen = 1;
+  p.eyeWide = 1 - bolt;
   p.pupilX = 0.3;
   p.eNA = lerp(lerp(0.12, -0.04, freeze), 1.2, bolt);
   p.eFA = lerp(lerp(0.22, 0.02, freeze), 1.35, bolt);
@@ -415,6 +416,7 @@ const annoyed: ClipFn = (p, c) => {
   p.eFB = 0.2;
   p.eNL = 0.92;
   p.eyeOpen = 0.66;
+  p.brow = 1;
   p.pupilX = 0.35;
   p.blush = 0;
   thump(c.t, 1.5, thumpOut);

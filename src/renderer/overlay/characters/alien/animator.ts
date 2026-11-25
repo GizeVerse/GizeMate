@@ -418,8 +418,8 @@ export class AlienAnimator {
         p.headRot += 0.06 * Math.sin(u * TAU) * w;
         break;
       case 3: // inspect a hand
-        p.armRa += (1.9 - p.armRa) * env;
-        p.armRb += (0.9 + 0.2 * Math.sin(ft * TAU * 2.5) - p.armRb) * env;
+        p.armRa += (1.15 - p.armRa) * env;
+        p.armRb += (1.15 + 0.2 * Math.sin(ft * TAU * 2.5) - p.armRb) * env;
         p.headRot += 0.12 * env;
         p.turn += 0.6 * env;
         p.eye *= 1 - 0.15 * env;
@@ -437,6 +437,15 @@ export class AlienAnimator {
         p.antR += -0.15 * env;
         break;
     }
+  }
+
+  /** Where the eyes are drawn toward, -1..1 on each axis (0 without a pointer to look at). */
+  get gazeX(): number {
+    return clamp(this.lookX / 90, -1, 1) * this.lookW;
+  }
+
+  get gazeY(): number {
+    return clamp(this.lookY / 90, -1, 1) * this.lookW;
   }
 
   get glowLeft(): number {

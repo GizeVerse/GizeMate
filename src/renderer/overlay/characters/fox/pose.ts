@@ -35,6 +35,7 @@ export const POSE_KEYS = [
   // Eyes: open 0..1, squint 0..1, happy-closed arc 0..1, pupil offset -1..1 (set by the look-at layer).
   'eyeOpen',
   'eyeSquint',
+  'eyeWide',
   'eyeHappy',
   'pupilX',
   'pupilY',
@@ -122,6 +123,7 @@ const BASE: Pose = {
   earFF: 0,
   eyeOpen: 1,
   eyeSquint: 0,
+  eyeWide: 0,
   eyeHappy: 0,
   pupilX: 0.2,
   pupilY: 0,

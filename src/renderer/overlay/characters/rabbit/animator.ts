@@ -269,6 +269,7 @@ export class RabbitAnimator {
       p.eFA += -0.16 * startled - 0.1 * curious - 0.06 * excited + 0.38 * scared + 0.16 * sleepy + 0.1 * relaxed - 0.04 * happy + 0.3 * confused;
       p.eNB += 0.18 * scared + 0.1 * sleepy;
       p.eyeOpen = clamp01(p.eyeOpen * (1 - 0.4 * sleepy - 0.1 * relaxed));
+      p.eyeWide = clamp01(p.eyeWide + 0.9 * startled + 0.5 * scared + 0.3 * curious + 0.25 * excited);
       p.noseAmp = clamp01(p.noseAmp + 0.35 * excited + 0.3 * curious + 0.3 * scared - 0.2 * sleepy);
       p.headY += 1.5 * scared + 0.8 * sleepy;
       p.pupilX += 0.1 * curious;

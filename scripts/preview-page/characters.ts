@@ -532,18 +532,18 @@ function movementSheet(id: CharacterId): Record<string, SheetDef> {
 function facesSheet(id: CharacterId): Record<string, SheetDef> {
   const cell = (label: string, clip: AnimClip, t: number, o: Partial<Spec> = {}, bg: Bg = 'light'): Cell => ({ label, bg, bare: true, spec: one(id, clip, t, { scale: 2.6, ...o }) });
   const cells: Cell[] = [
-    cell('neutral', 'sit', 1.2),
-    cell('look ahead-up', 'sit', 1.6, { look: { dx: 140, dy: -150 } }),
-    cell('look behind-low', 'sit', 1.6, { look: { dx: -150, dy: -5 } }),
+    cell('neutral', 'stand', 3.1),
+    cell('look ahead-up', 'stand', 3.1, { look: { dx: 150, dy: -170 } }),
+    cell('look ahead-low', 'stand', 3.1, { look: { dx: 160, dy: 10 } }),
     cell('happy (petted)', 'petted', 1.2, { mood: 'happy' }),
-    cell('sleepy mood', 'sit', 2.4, { mood: 'sleepy' }),
+    cell('sleepy mood', 'sit', 3.3, { mood: 'sleepy' }),
     cell('asleep', 'sleep', 2.4),
     cell('surprised', 'startle', 0.28, { mood: 'startled' }),
     cell('annoyed', 'annoyed', 1.1),
-    cell('curious', 'stand', 2.2, { mood: 'curious' }),
+    cell('curious', 'sit', 2.9, { mood: 'curious' }),
     cell('confused', 'confused', 1.4, { mood: 'confused' }),
     cell('held', 'held', 1.1),
-    cell('dark neutral', 'stand', 1.2, {}, 'dark'),
+    cell('dark neutral', 'sit', 3.1, {}, 'dark'),
   ];
   return { faces: { title: `${id}: expressions at 2.6x (no outlines)`, cols: 4, cellW: 330, cellH: 290, ground: 0.88, rows: chunk(cells, 4).map((c) => ({ cells: c })) } };
 }

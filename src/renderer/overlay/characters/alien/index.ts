@@ -27,7 +27,7 @@ export class AlienRenderer implements CharacterRenderer {
 
   constructor(random: () => number) {
     this.animator = new AlienAnimator(random);
-    this.st = { pose: this.animator.pose, clock: 0, calm: 0, glowL: 0.55, glowR: 0.55 };
+    this.st = { pose: this.animator.pose, clock: 0, calm: 0, glowL: 0.55, glowR: 0.55, gazeX: 0, gazeY: 0 };
     // First solve so measure/draw work before the first advance.
     this.rig.solve(this.animator.pose, 0, 0, 0, 0.55, 0.55);
   }
@@ -147,6 +147,8 @@ export class AlienRenderer implements CharacterRenderer {
     st.calm = this.animator.calm;
     st.glowL = this.animator.glowLeft;
     st.glowR = this.animator.glowRight;
+    st.gazeX = this.animator.gazeX;
+    st.gazeY = this.animator.gazeY;
     drawAlien(ctx, this.rig, st, this.pal, { outline, shadow: o.shadow, pixelsPerUnit: ppu, accessory: o.accessory });
   }
 

@@ -352,6 +352,7 @@ export class FoxAnimator {
     if (curious > 0) {
       p.earNR -= 0.15 * curious;
       p.earFR -= 0.12 * curious;
+      p.eyeWide += 0.25 * curious;
       p.headRot += 0.06 * curious * Math.sin(TAU * 0.13 * t);
     }
     const sleepy = this.mood('sleepy');
@@ -364,8 +365,9 @@ export class FoxAnimator {
     }
     const startled = this.mood('startled');
     if (startled > 0) {
-      p.earNF += 0.4 * startled;
-      p.earFF += 0.4 * startled;
+      p.eyeWide += 0.8 * startled;
+      p.earNF += 0.15 * startled;
+      p.earFF += 0.15 * startled;
       p.earNR += 0.2 * startled;
       p.earFR += 0.2 * startled;
     }
@@ -404,6 +406,7 @@ export class FoxAnimator {
     p.earNF = clamp01(p.earNF);
     p.earFF = clamp01(p.earFF);
     p.eyeSquint = clamp01(p.eyeSquint);
+    p.eyeWide = clamp01(p.eyeWide);
     p.eyeOpen = clamp01(p.eyeOpen);
   }
 
