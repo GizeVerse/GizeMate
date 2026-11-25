@@ -44,6 +44,7 @@ import path from 'node:path';
 import type { CDPSession, ElectronApplication, Page, TestInfo } from '@playwright/test';
 import type { BehaviorProfileSnapshot } from '../../src/shared/behaviorProfile';
 import type { Counters } from '../../src/shared/catState';
+import { CHARACTER_IDS } from '../../src/shared/characters/types';
 import type { Point, Rect } from '../../src/shared/geometry';
 import type { SimOutput } from '../../src/shared/sim';
 import type { InteractionStatsReport } from '../../src/main/testHooks';
@@ -87,7 +88,7 @@ const ONLY: readonly Gesture[] = (process.env.DESKTOP_CAT_SOAK_ONLY ?? '')
   .map((x) => x.trim())
   .filter((x): x is Gesture => (GESTURES as readonly string[]).includes(x));
 const LOOP_GESTURES: readonly Gesture[] = ONLY.length > 0 ? ONLY : GESTURES;
-const PERTURBATIONS = ['maxWindow', 'hideShow', 'pauseResume', 'freeze', 'cpuHog', 'suspendResume', 'lockUnlock', 'nap'] as const;
+const PERTURBATIONS = ['maxWindow', 'hideShow', 'pauseResume', 'freeze', 'cpuHog', 'suspendResume', 'lockUnlock', 'nap', 'swap', 'cover'] as const;
 type Perturbation = (typeof PERTURBATIONS)[number];
 const PERTURB_ONLY: readonly Perturbation[] = PERTURB_ENV.split(',')
   .map((x) => x.trim())
@@ -811,6 +812,9 @@ test.describe('interaction soak: the real app under random gestures and perturba
       };
       const helperGone = (why: string): string => `${why}${own.closedFromOutside() ? ' (its window was closed from outside the test)' : ''}`;
 
+      const swaps: string[] = [];
+      const covers: Array<{ shown: boolean; before: number | null; after: number | null; state: string; support: string }> = [];
+
       const perturb = async (k: Perturbation): Promise<void> => {
         perturbations[k] = (perturbations[k] ?? 0) + 1;
         switch (k) {
@@ -885,6 +889,47 @@ test.describe('interaction soak: the real app under random gestures and perturba
             await sleep(2500);
             await runGesture(pick(GESTURES));
             break;
+          case 'swap': {
+            // 1.7.0: every character in turn; the gestures that follow (here and in the loop) use whichever is active.
+            const id = CHARACTER_IDS[(swaps.length + 1) % CHARACTER_IDS.length] as (typeof CHARACTER_IDS)[number];
+            expect((await hook(a, 'patchSettings', { general: { activeCharacter: id } })).ok).toBe(true);
+            swaps.push(id);
+            await sleep(2500);
+            await runGesture(pick(['drag', 'throw', 'slowDrag'] as const));
+            await runGesture('tap');
+            break;
+          }
+          case 'cover': {
+            // 1.7.0: our own always-on-top window appears above the overlay where the cursor rests on the character
+            // (the reported "clicks stop working" shape): the app must notice and raise the overlay again.
+            await hook(a, 'injectEvent', { type: 'command.sleep' });
+            await sleep(2500);
+            const o = await hook(a, 'getSimOutput');
+            if (!o) break;
+            const b = o.boundsPx;
+            const rect = { x: Math.round(b.x - 60), y: Math.round(b.y - 60), width: Math.round(b.width + 120), height: Math.round(b.height + 120) };
+            const before = (await stats(true))?.overlay?.routingRepairs ?? null;
+            const cover = openOwnWindow({ layout: 'floating', rect });
+            let shown = false;
+            try {
+              await cover.next();
+              shown = true;
+              for (let i = 0; i < 14; i++) {
+                const cur = await hook(a, 'getSimOutput');
+                if (cur) await hook(a, 'injectCursor', center(cur.boundsPx));
+                await sleep(250);
+              }
+            } finally {
+              await hook(a, 'injectCursor', null);
+              await cover.close();
+            }
+            const after = (await stats(true))?.overlay?.routingRepairs ?? null;
+            covers.push({ shown, before, after, state: o.state, support: o.support.kind });
+            await hook(a, 'injectEvent', { type: 'command.wake' });
+            await sleep(800);
+            await runGesture(pick(['drag', 'tap'] as const));
+            break;
+          }
         }
       };
 
@@ -983,6 +1028,9 @@ test.describe('interaction soak: the real app under random gestures and perturba
       // judge most of each kind, or it says little about that kind.
       for (const g of GESTURES) expect(results[g].harness, `${g}: at most a quarter set aside as harness input (${results[g].attempts} attempts)`).toBeLessThanOrEqual(Math.max(3, Math.floor(results[g].attempts / 4)));
       expect(stuck, 'no press, drag or hold left behind after a gesture').toEqual([]);
+      record(info, 'swaps', swaps);
+      record(info, 'covers', covers);
+      if (covers.some((c) => c.shown && c.before !== null)) expect(covers.some((c) => c.shown && (c.after ?? 0) > (c.before ?? 0)), 'a window above the overlay was noticed and repaired at least once').toBe(true);
       expect(clickThrough.offCatBlocking, 'T8: the overlay never takes the mouse off the cat').toEqual([]);
       expect(clickThrough.onCatDenied, 'the cat takes the mouse when no designed guard says otherwise').toEqual([]);
       for (const f of freezes) expect(f.recoveredMs, `renderer freeze (${String(f.how)}) recovered`).not.toBeNull();
