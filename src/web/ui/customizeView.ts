@@ -10,7 +10,7 @@
 import { SKINS, RENDER_STYLES, type RenderStyle, type SkinId } from '../../shared/cat';
 import { DEFAULT_CHARACTER, getCharacter, type CharacterId } from '../../shared/characters/registry';
 import { PERSONALITY_IDS, type PersonalityChoice } from '../../shared/companion';
-import { PERSONALITY_TEXT } from '../../shared/personalityText';
+import { PERSONALITY } from '../../shared/personalityText';
 import { disabledBehaviorSet, type BehaviorId, type Settings } from '../../shared/settings';
 import { ACTIVITY_PRESET_IDS, type ActivityPresetId } from '../../shared/settingsPresets';
 import { h, uid } from '../../renderer/settings/dom';
@@ -119,7 +119,7 @@ export function createCustomizeView(deps: CustomizeDeps): CustomizeView {
     (p) =>
       p === 'auto'
         ? [h('span', { class: 'title', text: WS.panel.personality.auto }), h('span', { class: 'desc', text: WS.panel.personality.autoDesc })]
-        : [h('span', { class: 'title', text: PERSONALITY_TEXT[p].name }), h('span', { class: 'desc', text: PERSONALITY_TEXT[p].summary })],
+        : [h('span', { class: 'title', text: PERSONALITY[p].name }), h('span', { class: 'desc', text: PERSONALITY[p].summary })],
     (p) => change({ field: 'personality', value: p }),
     true,
   );

@@ -1,7 +1,7 @@
 import type { CatSummary, Counters, Preferences, Stats, Traits } from '../../../shared/catState';
 import { PERSONALITY_IDS, type PersonalityChoice } from '../../../shared/companion';
 import type { SettingsAction } from '../../../shared/ipc';
-import { PERSONALITY_TEXT } from '../../../shared/personalityText';
+import { PERSONALITY } from '../../../shared/personalityText';
 import type { PageContext, PageView } from '../context';
 import { bullets, button, group, meter, page, radioGroup, row, runAction, setNote, statusLine, type RadioItem, type RowParts } from '../controls';
 import { confirmDanger } from '../dialog';
@@ -103,7 +103,7 @@ function personalityChoice(ctx: PageContext): HTMLElement {
   });
   const items: Array<RadioItem<Choice>> = [
     card('auto', P.autoTitle, P.autoSummary, P.autoBehaves),
-    ...PERSONALITY_IDS.map((id) => card(id, PERSONALITY_TEXT[id].name, PERSONALITY_TEXT[id].summary, PERSONALITY_TEXT[id].behaves)),
+    ...PERSONALITY_IDS.map((id) => card(id, PERSONALITY[id].name, PERSONALITY[id].summary, PERSONALITY[id].behaves)),
   ];
   container.append(...items.map((i) => i.el));
   const status = statusLine();
@@ -116,7 +116,7 @@ function personalityChoice(ctx: PageContext): HTMLElement {
   };
   const handle = radioGroup<Choice>(container, items, (choice) => {
     handle.set(choice);
-    setNote(status, P.choiceSaved(choice === 'auto' ? P.autoTitle : PERSONALITY_TEXT[choice].name), 'ok');
+    setNote(status, P.choiceSaved(choice === 'auto' ? P.autoTitle : PERSONALITY[choice].name), 'ok');
     ctx.store.set('companion', 'personality', choice, { origin: binding });
   });
   ctx.store.bind(binding);

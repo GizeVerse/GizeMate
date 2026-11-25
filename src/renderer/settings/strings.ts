@@ -6,6 +6,7 @@
 // shared/brand.ts inside those files.
 import { createLocaleFacade } from '../../shared/i18n/facade';
 import type { Locale } from '../../shared/i18n/locale';
+import { setPersonalityLocale } from '../../shared/personalityText';
 import type { AppStatus } from '../../shared/ipc';
 import { S_EN } from './strings.en';
 import { S_TR_A } from './strings.tr.a';
@@ -25,6 +26,7 @@ export const S: Strings = handle.facade;
 /** Switches the whole settings window's text; call before (re)building the UI. */
 export const setLocale = (locale: Locale): void => {
   handle.setLocale(locale);
+  setPersonalityLocale(locale);
 };
 export const getLocale = (): Locale => handle.getLocale();
 /** Both catalogues, for tests (parity, length) and tools; the UI reads `S`. */

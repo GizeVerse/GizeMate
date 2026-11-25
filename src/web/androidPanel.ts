@@ -27,7 +27,7 @@ import { BRAND } from '../shared/brand';
 import type { CharacterId } from '../shared/characters/registry';
 import { type BehaviorState } from '../shared/cat';
 import type { Mood, PersonalityId } from '../shared/companion';
-import { PERSONALITY_TEXT } from '../shared/personalityText';
+import { PERSONALITY } from '../shared/personalityText';
 import { disabledBehaviorSet, type BehaviorId, type Settings } from '../shared/settings';
 import type { FloatingElements } from './floatingUi';
 import type { FloatingState } from './floatingProtocol';
@@ -267,9 +267,9 @@ export function createAndroidPanel(deps: AndroidPanelDeps): AndroidPanel {
     personalityChip.value.textContent =
       choice === 'auto'
         ? status && status.personalityIsAuto
-          ? WS.panel.companion.personalityAuto(PERSONALITY_TEXT[status.nearestPersonality]?.name ?? '')
+          ? WS.panel.companion.personalityAuto(PERSONALITY[status.nearestPersonality]?.name ?? '')
           : WS.panel.personality.auto
-        : PERSONALITY_TEXT[choice].name;
+        : PERSONALITY[choice].name;
   }
 
   function refresh(): void {

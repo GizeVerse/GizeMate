@@ -12,6 +12,7 @@ import { resolveLocale, type LanguagePreference, type Locale } from '../shared/i
 import type { InstallHint } from './hostMode';
 import { WS_EN } from './strings.en';
 import { WS_TR } from './strings.tr';
+import { setPersonalityLocale } from '../shared/personalityText';
 
 export type { Place } from './strings.en';
 export type WebStrings = typeof WS_EN;
@@ -32,6 +33,7 @@ export function createStrings(locale: Locale): WebStrings {
 /** Switches the whole web host's text; call before re-rendering. */
 export function setLocale(locale: Locale): void {
   handle.setLocale(locale);
+  setPersonalityLocale(locale);
 }
 export const getLocale = (): Locale => handle.getLocale();
 

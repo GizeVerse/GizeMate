@@ -1,7 +1,7 @@
 // DOM-free view logic of the Living Companion pages: the live status sentences. Everything here is
 // total: a view state from an older build (no `companion`) or a missing field never throws.
 import type { CompanionStatus } from '../../shared/ipc';
-import { PERSONALITY_TEXT } from '../../shared/personalityText';
+import { PERSONALITY } from '../../shared/personalityText';
 import type { FieldId } from './fields';
 import { S } from './strings';
 
@@ -25,7 +25,7 @@ export function moodLabel(mood: string): string {
 
 /** "Calm", or "Calm (nearest profile)" for a cat that keeps its born traits. */
 export function personalityLine(status: Pick<CompanionStatus, 'personality' | 'personalityIsAuto'>): string {
-  const known = Object.prototype.hasOwnProperty.call(PERSONALITY_TEXT, status.personality);
-  const name = known ? PERSONALITY_TEXT[status.personality].name : String(status.personality);
+  const known = Object.prototype.hasOwnProperty.call(PERSONALITY, status.personality);
+  const name = known ? PERSONALITY[status.personality].name : String(status.personality);
   return status.personalityIsAuto ? C.personalityAuto(name) : C.personalityChosen(name);
 }
