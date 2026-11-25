@@ -1,8 +1,8 @@
 {
   "name": "desktop-cat",
   "productName": "Desktop Cat",
-  "version": "1.6.0",
-  "description": "A living desktop companion: one animated, persistent cat that lives on your Windows desktop.",
+  "version": "1.7.0",
+  "description": "GizeMate: independent animated companions that live on your screen.",
   "author": "enesiltas",
   "license": "MIT",
   "private": true,

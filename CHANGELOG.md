@@ -1,17 +1,26 @@
 # Changelog
 
-GizeCat (formerly Desktop Cat). Versions follow semantic versioning. 1.3.0 is the first public release; earlier versions were built and tested locally but not published.
+GizeMate. Versions follow semantic versioning. 1.3.0 is the first public release; earlier versions were built and tested locally but not published.
 
-## 1.7.0 (unreleased; the package version is still 1.6.0; not run in the real app)
+## 1.7.0 (unreleased)
+
+**Not released.** Version 1.7.0 in `package.json`; Android 1.7.0, versionCode 10700 (`android/version.properties`). The application identity, install folder, data folder, executable names and Android `applicationId` are unchanged, so it is designed to update an existing install in place (no upgrade has been run). **Not verified:** the new movement and behaviour in the real app, an install or upgrade with these installers, ARM64, Android devices, macOS and Linux.
 
 ### Added
-- **Robot**, the eighth character: walks in even lines, runs scanning patrols, flies to window tops and tab strips on rocket boosters, charges, and has its own visor face, four palettes and its own synthesized voice cue. [docs/characters/robot.md](docs/characters/robot.md).
-- **Each character moves in its own way** (monkey grips, fox personal space, rabbit hops, ghost free flight, slime trails and sticking, alien portals); see the character pages.
+- **Robot**, the eighth companion: walks in even lines, runs scanning patrols, flies to window tops and tab strips on rocket boosters, charges, and has its own visor face, four palettes, English and Turkish text and its own synthesized voice cue. [docs/characters/robot.md](docs/characters/robot.md).
+- **Each character moves and behaves in its own way:** the monkey climbs hand over hand along the screen top and the undersides of windows, the fox keeps its distance and approaches indirectly (it can no longer climb), the rabbit varies its hops, sniffs and nuzzles, the ghost flies freely and changes size and transparency, the slime crawls, leaves a trail and sticks, the alien uses portals and watches the pointer. See the character pages.
 
 ### Changed
-- Livelier faces and bodies: larger eyes with highlights that follow the pointer (monkey, fox, rabbit, ghost, slime, alien), wide and cross expressions, an arched half-lid and an occasional slow blink for the cat, resting games for the slime, no more see-through fox leg in mid-jump, and a snooze bubble clear of the slime's eyes.
+- **Livelier, cuter faces and bodies:** larger eyes with a clearer gaze (monkey, fox, rabbit, ghost, slime, alien), wide and cross expressions, an arched half-lid and an occasional slow blink for the cat, resting games for the slime, no more see-through fox leg in mid-jump, and a snooze bubble clear of the slime's eyes.
+- **One product name, GizeMate**, in the app, the installer and its file properties, the helper program's description, suggested file names (`gizemate-<name>-<date>.json`, `gizemate-diagnostics-<stamp>.json`; profiles saved earlier still import), the release file names on every platform and the documentation. Technical identifiers and storage paths are unchanged.
+
+### Removed
+- **The world-event system and the Cat Journal:** events and their props, rare events, event history, the journal, and their settings, menus and sound cues. Behaviour, interaction reactions, Laser Mode, mood, personality, memory, voices and reduced motion stay.
+- **Existing data:** settings, companions and profiles saved by 1.6.0 keep loading; the removed keys are ignored, and the journal history is dropped at the next save. It cannot be recovered by this version.
+
+### Fixed
 - A flying character that hovers still is clickable at once; while it moves, and while it hangs or clings, the 300 ms hover rest still applies.
-- The world-event system and the Cat Journal were removed.
+- **Clicks and drags (interaction reliability).** The owner reported that clicks and drags can stop working after a long uptime. **No root cause has been proven for that failure.** Fixed along the way: the hit-region reporter compared two different clocks; stalled frames could leave an old region in force and delay a drag until release; another window above the overlay under the resting pointer went unnoticed (the overlay is now raised, rate-limited and logged); a press on an overlay closed from outside was never ended. Interaction counters, with no content, are now logged periodically for the next occurrence.
 
 ## 1.6.0 (GizeMate; GitHub release v1.6.0)
 
@@ -74,7 +83,7 @@ GizeCat (formerly Desktop Cat). Versions follow semantic versioning. 1.3.0 is th
 - **None new.** Screen analysis and cloud egress are still off by default; no telemetry, no keyboard hook, no clipboard capture. The laser pointer position is used only to draw the dot and is never stored, logged or sent. The journal never leaves the device. **Android still declares exactly four permissions** (`SYSTEM_ALERT_WINDOW`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE`, `POST_NOTIFICATIONS`) and no network permission.
 
 ### Platform limitations
-- **Android Laser Mode** follows only touches and mouse or trackpad hover that Android delivers to the cat's small touch window, plus position hints from GizeCat's own app window. No global tracking; over other apps it cannot follow a finger. It needs Hunt and pounce on.
+- **Android Laser Mode** follows only touches and mouse or trackpad hover that Android delivers to the cat's small touch window, plus position hints from GizeMate's own app window. No global tracking; over other apps it cannot follow a finger. It needs Hunt and pounce on.
 - The Android touch-window limit from 1.4.2 remains (a small area around the cat consumes touches).
 - Windows: the 1.4.0 limits remain (exclusive-fullscreen games, the lock screen and administrator windows).
 - Signing: the Windows installers are unsigned (SmartScreen warns, Smart App Control may block). The Android trial APK is signed with the Android **Debug** certificate and is not a Google Play package; the release APK and AAB are unsigned. No verified publisher, Play approval or malware-free claim is made.
@@ -100,7 +109,7 @@ Prompted by the owner's real-phone report on 1.4.1 (overlay, landscape, rotation
 
 ### Added
 - **Screen-edge walking**: the cat climbs the left and right edges and meets the corners, using the shared v1.2 screen-edge engine through a new surface provider (`src/web/screenEdgeSurfaces.ts`); new optional host fields are inert on Windows. No ceiling pose; other apps' windows are not surfaces.
-- **Interaction hunting from legitimate sources only**: touches on the cat, mouse/trackpad hover over it, and position hints from GizeCat's own app window. Android does not allow observing other apps' touches or pointer; no AccessibilityService, capture or listener was added.
+- **Interaction hunting from legitimate sources only**: touches on the cat, mouse/trackpad hover over it, and position hints from GizeMate's own app window. Android does not allow observing other apps' touches or pointer; no AccessibilityService, capture or listener was added.
 - **A new Android home panel** (`src/web/androidPanel.ts`): status, start/stop, pause, hide, permission checklist, cat name and size, movement and behavior settings, interaction and edge switches; two columns from 720 px; the floating cat is independent of it.
 - **Play Protect review** ([report](docs/platforms/android-play-protect.md)): static findings, appeal evidence and a distribution recommendation. No appeal was filed.
 
@@ -136,10 +145,10 @@ Prompted by the owner's real-phone report on 1.4.1 (overlay, landscape, rotation
 - **Windows on Arm.** One installer per architecture: `Desktop-Cat-Setup-1.4.0-x64.exe` and `Desktop-Cat-Setup-1.4.0-arm64.exe`. Each carries only its own native library. The ARM64 installer stops with a clear message on a PC that is not Windows on Arm. A static payload check (`scripts/check-win-payload.mjs`) reads both builds without running them, and fails on any file outside the app's allow-list. Both installers are unsigned. The ARM64 build is cross-built on x64 and has never run (THEORETICALLY_COMPATIBLE_NOT_EXECUTED).
 - **macOS as a desktop target** for Intel and Apple Silicon ([guide](docs/platforms/macos.md)):
   - a template menu-bar icon whose click opens the menu;
-  - a Dock icon, on by default, with a "Show GizeCat in the Dock" switch;
+  - a Dock icon, on by default, with a "Show GizeMate in the Dock" switch;
   - an opt-in "Open at login" through macOS's login-item service, off by default;
   - an application menu without Hide, and a quick save at logout or shutdown;
-  - no permission prompts: Electron's camera, microphone and Bluetooth reasons now say GizeCat never uses them;
+  - no permission prompts: Electron's camera, microphone and Bluetooth reasons now say GizeMate never uses them;
   - Settings in macOS terms: "this Mac", "menu bar", "Open at login", Option and Command, the macOS Keychain in the API-key messages, and a note that the fullscreen setting has no effect;
   - the shortcut field accepts Command and Cmd;
   - plain Unicode icons in Settings, because the Windows icon font does not exist on a Mac;
@@ -183,13 +192,13 @@ Prompted by the owner's real-phone report on 1.4.1 (overlay, landscape, rotation
   - Owner steps: [release-owner-actions.md](docs/platforms/release-owner-actions.md).
 
 ### Changed
-- **Windows installer file names** gain the architecture: `-x64` / `-arm64`. Shortcuts, the Apps entry and the install folder still say "Desktop Cat". The same appId means installing over 1.3.0 is an upgrade that keeps your cat (the upgrade to 1.4.0 has not been run).
+- **Windows installer file names** gain the architecture: `-x64` / `-arm64`. Shortcuts, the Apps entry and the install folder keep the internal technical name (`Desktop Cat`, `DesktopCat`). The same appId means installing over 1.3.0 is an upgrade that keeps your cat (the upgrade to 1.4.0 has not been run).
 - **macOS overlay level** is `floating` instead of `screen-saver`, so menus, the menu bar, the Dock and system alerts draw over the cat.
 - **Web host CSP:** no `data:` images; `manifest-src` and `worker-src 'self'` added. The 1.3.0 wording "no network after load" is replaced by a precise one: the page itself can make no requests, and the only traffic is the browser loading the app's own files.
 - The untrusted-text helpers moved to `src/shared/text.ts` (the old path re-exports them).
 - The [capability matrix](docs/gizeverse/capability-matrix.md) marks the macOS login item as implemented and never run on a Mac, and notes which web and Android evidence is from 1.3.0.
 - **Android configuration:** the Activity also handles `touchscreen` and `colorMode`, so a move to another display keeps the live page. Changes of dark mode, language, layout direction and text size still rebuild the page on purpose. The release build no longer writes version-control info into the APK.
-- `THIRD_PARTY_NOTICES.md` names the product GizeCat, adds rcodesign as a build tool, and no longer says the Android app does not show the notices.
+- `THIRD_PARTY_NOTICES.md` names the product GizeMate, adds rcodesign as a build tool, and no longer says the Android app does not show the notices.
 
 ### Security
 - New threat-model entries for the profile file as untrusted input, the service worker, static hosting with a meta-tag CSP and the shared `github.io` origin, the Android WebView file bridge, the static licences page, and the signing secrets of the release automation ([THREAT_MODEL.md](docs/THREAT_MODEL.md), T17–T22).
@@ -221,7 +230,7 @@ Prompted by the owner's real-phone report on 1.4.1 (overlay, landscape, rotation
 - **Open-source files:** contributing guide, code of conduct, security policy, issue and pull-request templates, CI and release workflows, roadmap.
 
 ### Changed
-- **The product is now called GizeCat**, "a GizeVerse character". Persistent identifiers are unchanged, so that existing installs keep their cat, settings, API keys and startup entry: the app ID, the `%APPDATA%\Desktop Cat` data folder, the executable name and the `DESKTOP_CAT_*` environment variables. The installer, shortcuts and Apps entry keep the name "Desktop Cat" for now.
+- **GizeVerse branding:** the product reads as "a GizeVerse character". Persistent identifiers are unchanged, so that existing installs keep their cat, settings, API keys and startup entry: the app ID, the `%APPDATA%\Desktop Cat` data folder, the executable name and the `DESKTOP_CAT_*` environment variables. The installer, shortcuts and Apps entry keep the internal technical name (`Desktop Cat`) in this version.
 - **Your data folder is pinned explicitly** to `%APPDATA%\Desktop Cat`, so a future product rename can never move it.
 
 ### Security
