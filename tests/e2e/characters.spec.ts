@@ -345,7 +345,8 @@ async function holdStill(app: ElectronApplication, awayFromX?: number): Promise<
       const o = await hook(app, 'getSimOutput');
       // With awayFromX the character must rest at another place (>160 px from it; >60 px after 60 s of waiting).
       const far = awayFromX === undefined || Math.abs((o?.x ?? awayFromX) - awayFromX) > (Date.now() - t0 < 60_000 ? 160 : 60);
-      if (o && far && resting.has(o.clip) && !PHYSICAL.has(o.state) && o.support.kind === 'floor') break;
+      // A hover flyer (the ghost) rests in the air: it has no floor to come to.
+      if (o && far && resting.has(o.clip) && !PHYSICAL.has(o.state) && (o.support.kind === 'floor' || (o.support.kind === 'flight' && o.support.mode === 'hover'))) break;
       await sleep(100);
     }
     await hook(app, 'setTimeScale', 0.1);
@@ -611,7 +612,7 @@ test.describe('GizeMate characters in the real overlay (app REAL, pointer input 
         const stable = async (): Promise<SimOutput> => {
           for (let i = 0; i < 100; i++) {
             const o = await hook(app, 'getSimOutput');
-            if (o && o.visible && o.state !== 'sleeping' && o.state !== 'wakingUp' && !PHYSICAL.has(o.state) && (o.support.kind === 'floor' || (o.support.kind === 'surface' && o.support.orientation !== 'wall'))) return o;
+            if (o && o.visible && o.state !== 'sleeping' && o.state !== 'wakingUp' && !PHYSICAL.has(o.state) && (o.support.kind === 'floor' || o.support.kind === 'flight' || (o.support.kind === 'surface' && o.support.orientation !== 'wall'))) return o;
             await sleep(200);
           }
           const o = await hook(app, 'getSimOutput');
