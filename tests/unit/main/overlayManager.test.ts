@@ -883,6 +883,35 @@ describe('overlay manager v1.2: hover dwell while clinging to a screen edge (T8)
     expect(takes(OVER)).toBe(true);
   });
 
+  it('a flyer hovering still takes the mouse at once, like a sitting cat (and only over its body)', () => {
+    show({ kind: 'flight', mode: 'hover', still: true });
+    expect(takes({ x: 600, y: 470 })).toBe(false);
+    expect(takes(OVER)).toBe(true);
+    expect(takes({ x: 600, y: 470 })).toBe(false);
+  });
+
+  it('a flyer that sets off needs the rest again from a pointer that was not on it; one that stops needs none', () => {
+    show({ kind: 'flight', mode: 'hover' });
+    expect(takes(OVER)).toBe(false);
+    show({ kind: 'flight', mode: 'hover', still: true });
+    rig.advance(16);
+    expect(takes(OVER)).toBe(true);
+    expect(takes({ x: 600, y: 470 })).toBe(false);
+    show({ kind: 'flight', mode: 'hover' });
+    rig.advance(16);
+    expect(takes(OVER)).toBe(false);
+    rig.advance(290);
+    expect(takes(OVER)).toBe(false);
+    rig.advance(20);
+    expect(takes(OVER)).toBe(true);
+  });
+
+  it('a still flyer stays click-through when its renderer is silent', () => {
+    show({ kind: 'flight', mode: 'hover', still: true });
+    rig.advance(60_000);
+    expect(takes(OVER)).toBe(false);
+  });
+
   // The other characters (1.7.0): flying, hanging from the screen top or a window, passing a portal
   // or stuck to the screen's side, they cover things the user may be about to click.
   it.each<[string, SimOutput['support']]>([

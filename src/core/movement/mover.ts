@@ -19,7 +19,7 @@ import type { JumpPlan } from './jump';
 import { ballistic, clearanceFor, descendingCrossing, jumpAt, sampleArc, solveJump } from './jump';
 import { impactClass } from './landing';
 import type { HangRelease, HangRun, HangTarget, PortalPose, PortalRun, PortalTimes, RocketRun, StickRun } from './modes';
-import { CALM_FLIGHT_FACTOR, HANG_LEAP_CATCH, HANG_LEAP_MS, HOVER_PACE, planRocket, portalAt, rocketAt, stepHang, stepHover, stickSlide, varyDraw } from './modes';
+import { CALM_FLIGHT_FACTOR, HANG_LEAP_CATCH, HANG_LEAP_MS, HOVER_PACE, HOVER_SETTLE_MS, HOVER_STILL_SPEED_DIP, planRocket, portalAt, rocketAt, stepHang, stepHover, stickSlide, varyDraw } from './modes';
 import { clampedClimbDip, clampedPaceDip, classifyJump, descentClearancePx, dropImpact, dropRisk, HARD_DROP_DIP, jumpDownLimits, leaveLimits, takeoffRisk } from './limits';
 import type { GraphNode, Route, RouteParams } from './surfaceGraph';
 import { edgeId, isWindowHop, SurfaceGraph } from './surfaceGraph';
@@ -568,6 +568,8 @@ export class Mover {
   private clinging: StickRun | null = null;
   /** The altitude a flyer takes for goals that only name a spot on the floor. */
   private cruiseY: number | null = null;
+  /** Since when a hover flyer has rested in one place (null: it is moving, or not hovering). */
+  private restingSince: number | null = null;
   /** Speeds of the running grip (DIP/s at size 1). */
   private gripDip = { climbDip: 0, traverseDip: 0 };
   /** The body's own draws so far (jump heights). */
@@ -622,6 +624,10 @@ export class Mover {
   /** A hover flyer in free flight. */
   get hovering(): boolean {
     return this.modeValue === 'fly' && this.rocket === null;
+  }
+  /** A hover flyer that has rested in one place for HOVER_SETTLE_MS (with nowhere left to go). */
+  get hoverStill(): boolean {
+    return this.hovering && this.restingSince !== null && this.clock - this.restingSince >= HOVER_SETTLE_MS;
   }
   /** In the middle of a manoeuvre the behaviour waits out: a rocket burst, a grip, a portal, a stick. */
   get busy(): boolean {
@@ -711,7 +717,8 @@ export class Mover {
   get support(): SimSupport {
     switch (this.modeValue) {
       case 'fly':
-        return { kind: 'flight', mode: this.rocket ? 'rocket' : 'hover' };
+        if (this.rocket) return { kind: 'flight', mode: 'rocket' };
+        return this.hoverStill ? { kind: 'flight', mode: 'hover', still: true } : { kind: 'flight', mode: 'hover' };
       case 'hang': {
         const h = this.grip;
         if (!h) return { kind: 'air' };
@@ -4135,6 +4142,7 @@ export class Mover {
 
   private hoverFrom(vx: number, vy: number): void {
     this.endModes();
+    this.restingSince = null;
     this.modeValue = 'fly';
     this.vx = Number.isFinite(vx) ? vx : 0;
     this.vy = Number.isFinite(vy) ? vy : 0;
@@ -4226,6 +4234,11 @@ export class Mover {
       dt: Math.max(0, input.dtMs) / 1000,
       clampPoint: (p) => this.flightClamp(p),
     });
+    // At rest: slow, not displaced (a bump off the screen edge counts as moving) and nowhere left to go.
+    const rest = HOVER_STILL_SPEED_DIP * scale;
+    const drift = rest * Math.max(0.001, input.dtMs / 1000) + 0.01;
+    const resting = (target === null || r.arrived) && Math.hypot(r.vx, r.vy) <= rest && Math.hypot(r.x - this.x, r.y - this.y) <= drift;
+    this.restingSince = resting ? (this.restingSince ?? input.now) : null;
     this.x = r.x;
     this.y = r.y;
     this.vx = r.vx;

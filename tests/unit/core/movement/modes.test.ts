@@ -4,6 +4,7 @@
 // the host (which gives these the click-through hover dwell). Deterministic; no random draws.
 import { describe, expect, it } from 'vitest';
 import { needsHoverDwell } from '../../../../src/core/interaction/clickThrough';
+import { HOVER_SETTLE_MS } from '../../../../src/core/movement/modes';
 import { Mover, STICK_MIN_IMPACT_DIP, type MoverConfig, type MoverInput, type MoverStep } from '../../../../src/core/movement';
 import type { Rect } from '../../../../src/shared/geometry';
 import type { Underside } from '../../../../src/shared/surfaces';
@@ -94,6 +95,48 @@ describe('hover flight', () => {
         expect(m.y).toBeLessThanOrEqual(FLOOR);
       }
     }
+  });
+
+  it('counts as still only after resting a moment: not while flying, not on arrival, not after a throw', () => {
+    const { m, d } = make(HOVER);
+    d.goal({ x: 1500, y: 300, literal: true });
+    for (let i = 0; i < 12; i++) {
+      d.step();
+      expect(m.support).toEqual({ kind: 'flight', mode: 'hover' });
+      expect(needsHoverDwell(m.support)).toBe(true);
+    }
+    expect(d.until((r) => r.goal === 'arrived', 30_000)).toBe(true);
+    const arrived = d.now;
+    // Just arrived: still guarded.
+    expect(needsHoverDwell(m.support)).toBe(true);
+    expect(d.until(() => m.hoverStill, 2000)).toBe(true);
+    expect(d.now - arrived).toBeGreaterThanOrEqual(HOVER_SETTLE_MS - 60);
+    expect(m.support).toEqual({ kind: 'flight', mode: 'hover', still: true });
+    expect(needsHoverDwell(m.support)).toBe(false);
+    // A new leg: guarded again from the first step.
+    d.goal({ x: 400, y: 600, literal: true });
+    d.step();
+    expect(needsHoverDwell(m.support)).toBe(true);
+    // Thrown: guarded while it coasts, still again once it has come to rest.
+    m.startDrag({ x: m.x, y: m.y - 40 });
+    d.dragCursor = { x: 600, y: 400 };
+    d.step();
+    d.goal(null);
+    m.endDrag(d.dragCursor, { x: 2000, y: -900 }, d.now, true);
+    d.dragCursor = null;
+    d.step();
+    expect(needsHoverDwell(m.support)).toBe(true);
+    expect(d.until(() => m.hoverStill, 15_000)).toBe(true);
+    expect(m.groundSpeed).toBeLessThan(7);
+  });
+
+  it('needs the dwell for every moving, hanging and clinging support, still or not', () => {
+    expect(needsHoverDwell({ kind: 'flight', mode: 'rocket', still: true })).toBe(true);
+    expect(needsHoverDwell({ kind: 'flight', mode: 'hover', still: false })).toBe(true);
+    expect(needsHoverDwell({ kind: 'hang', on: 'screenTop' })).toBe(true);
+    expect(needsHoverDwell({ kind: 'hang', on: 'underside' })).toBe(true);
+    expect(needsHoverDwell({ kind: 'stuck' })).toBe(true);
+    expect(needsHoverDwell({ kind: 'portal' })).toBe(true);
   });
 
   it('a grab interrupts it; a hard throw does not drop it: it coasts, slows and hovers again, inside the screen', () => {

@@ -26,6 +26,13 @@ export function varyDraw(seed: number, n: number): number {
 
 /** A flyer's pace speeds, as factors of its hover speed (walk 1). */
 export const HOVER_PACE: Readonly<Record<'stalk' | 'slow' | 'walk' | 'run' | 'chase' | 'sprint', number>> = { stalk: 0.45, slow: 0.65, walk: 1, run: 1.9, chase: 1.75, sprint: 2.2 };
+/** A hover flyer drifting slower than this (DIP/s at size 1) with nowhere left to go is at rest. */
+export const HOVER_STILL_SPEED_DIP = 6;
+/**
+ * It counts as still only after resting this long: a flyer that has only just arrived under a resting
+ * pointer must not take a click that was aimed at what lay there a moment ago.
+ */
+export const HOVER_SETTLE_MS = 300;
 /** Under reduced motion a flyer is this much slower. */
 export const CALM_FLIGHT_FACTOR = 0.6;
 /** Faster than this (x the pace speed) counts as thrown: it is damped, not steered. */

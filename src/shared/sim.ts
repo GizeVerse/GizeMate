@@ -156,8 +156,12 @@ export type SimSupport =
   | { kind: 'air' }
   | { kind: 'held' }
   // ---- per-character movement. The host gives these the screen-edge hover dwell (never a click in passing).
-  /** Flying: hovering anywhere, or a rocket burst. */
-  | { kind: 'flight'; mode: 'hover' | 'rocket' }
+  /**
+   * Flying: hovering anywhere, or a rocket burst. `still` is set only for a hover flyer that has been
+   * resting in one place for a while: the host then treats it like a sitting cat (no hover dwell).
+   * Absent means moving, or only just arrived.
+   */
+  | { kind: 'flight'; mode: 'hover' | 'rocket'; still?: boolean }
   /** Gripping: a screen side on the way up or down, the top of the screen, or a window's underside. */
   | { kind: 'hang'; on: 'screenSide' | 'screenTop' | 'underside' }
   /** Passing through a portal pair. */

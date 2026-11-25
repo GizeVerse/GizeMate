@@ -104,14 +104,17 @@ const overlaps = (a: Rect, b: Rect): boolean => a.x < b.x + b.width && b.x < a.x
 
 /**
  * Supports on which the character covers things the user may be about to click, only passing by or
- * hanging over them: an outer screen edge, free or rocket flight, a grip on a screen side, the top
- * of the screen or under a window, a portal passage and a stick against the screen's border. There
- * it takes the mouse only after the pointer rested on it (the hover dwell), never in passing.
+ * hanging over them: an outer screen edge, free flight while it moves (or has only just arrived), a
+ * rocket burst, a grip on a screen side, the top of the screen or under a window, a portal passage and
+ * a stick against the screen's border. There it takes the mouse only after the pointer rested on it
+ * (the hover dwell), never in passing. A flyer hovering still stays where the user sees it, like a
+ * sitting cat, and takes the mouse at once; anything not reported as still counts as moving.
  */
 export function needsHoverDwell(support: SimSupport | null | undefined): boolean {
   if (!support) return false;
   switch (support.kind) {
     case 'flight':
+      return !(support.mode === 'hover' && support.still === true);
     case 'hang':
     case 'portal':
     case 'stuck':
