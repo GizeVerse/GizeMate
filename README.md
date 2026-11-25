@@ -4,9 +4,9 @@
 
 GizeMate (formerly GizeCat, and before that Desktop Cat) is a desktop and Android companion from **GizeVerse**, a small, open-source home for playful digital characters that share your screen. It is free, MIT-licensed, and honest about where it has actually been tested.
 
-Pick one of seven companions: the original **cat**, a **monkey**, a **fox**, a **rabbit**, a **ghost**, a **slime** and an **alien**. One companion lives on your screen at a time. Each has its own look, way of moving (walk, hop, float, bounce, glide), personality, memory, voice and special behaviours, and each keeps its own memory and journal. The interface comes in **English and Turkish** (Automatic follows your system language).
+Pick one of seven companions: the original **cat**, a **monkey**, a **fox**, a **rabbit**, a **ghost**, a **slime** and an **alien**. One companion lives on your screen at a time. Each has its own look, way of moving (walk, hop, float, bounce, glide), personality, memory, voice and special behaviours, and each keeps its own memory. The interface comes in **English and Turkish** (Automatic follows your system language).
 
-On a desktop, everything except the companion's own body stays clickable. On Windows it climbs the sides of windows, walks along their tops and browser tab strips, rides an auto-hiding taskbar and chases your cursor. On Android it floats over your launcher and other apps. If you already have a cat from an earlier version, it is kept: name, coat, personality, memory and journal carry over.
+On a desktop, everything except the companion's own body stays clickable. On Windows it climbs the sides of windows, walks along their tops and browser tab strips, rides an auto-hiding taskbar and chases your cursor. On Android it floats over your launcher and other apps. If you already have a cat from an earlier version, it is kept: name, coat, personality and memory carry over.
 
 ![The cat's coats and poses, rendered by the app's own renderer](docs/images/skins.png)
 
@@ -26,7 +26,7 @@ Check each file against `SHA256SUMS.txt` on the release page before running it. 
 ## Features
 
 - **A living companion.** A 24-state behaviour simulation with needs, moods, a personality and a small memory. It explores on its own, stays on windows for minutes, hunts the pointer and reacts to throws in varied ways.
-- **Living Companion (since 1.5.0).** Seven selectable personalities plus Auto, a mood and sleep depth derived from what the cat is doing, bounded local memory, and a quiet **world** around it: 20 everyday and 6 rare events, one every 5 to 30 minutes by default, each a short, harmless visit drawn on the overlay (never clickable). **Laser Mode** (a red dot the cat chases and never catches, off at every start), a **Cat Journal** kept only on your device, reduced motion, new scratch, shake and confused animations, and optional world and cat sound cues (audio stays off by default). Everything can be switched off. [Details](docs/living-companion/README.md).
+- **Living Companion (since 1.5.0).** Seven selectable personalities plus Auto, a mood and sleep depth derived from what the cat is doing, bounded local memory, **Laser Mode** (a red dot the cat chases and never catches, off at every start), reduced motion, scratch, shake and confused animations, and optional sound cues (audio stays off by default). [Details](docs/living-companion/README.md).
 - **Original procedural art.** A vector rig drawn in code: 36 animation clips, 7 coats, an optional pixel style, and no third-party assets.
 - **Click-through by design.** Only the cat's body catches the pointer. There are no global mouse or keyboard hooks.
 - **Works offline; no AI required.** Screen perception is optional and **off by default**; see [Privacy and AI vision](#privacy-and-ai-vision).
@@ -139,7 +139,7 @@ Design and review: [ADR 0004](docs/adr/0004-gizeverse-platform.md). Reports: [do
 ## Not implemented / future possibilities
 
 - Top, left and right taskbars as surfaces (they are tracked, but only bottom auto-hide taskbars are ledges); Firefox and vertical-tab layouts for tab strips.
-- Recorded sounds: not implemented. The optional meows, purrs and (1.5.0 candidate) world sound cues are synthesized on your device and off by default.
+- Recorded sounds: not implemented. The optional meows, purrs and other cues are synthesized on your device and off by default.
 - Several characters on the desktop at the same time (one at a time only), localisation beyond English and Turkish, and carrying a non-cat companion in a saved profile.
 - Auto-update: not implemented.
 - Code signing: no build is signed with a publisher's key yet. For 1.4.0, the signing paths for Windows, macOS (Developer ID and notarization) and Android exist in manual workflows that have never been started, and they need the owner's credentials ([release automation](docs/platforms/release-automation.md)). Google Play and public web hosting also need the owner.

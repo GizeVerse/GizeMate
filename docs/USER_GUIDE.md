@@ -53,13 +53,12 @@ Left-click the tray icon to show/hide your companion. The tooltip always shows t
 
 | Page | What you can change |
 |---|---|
-| Companion (1.5.0 candidate) | Live status (mood, activity, personality, current or next world event), **Start/Stop laser mode**, **Pause events** for this session |
-| Audio (1.5.0 candidate) | Sound on/off (off by default), **Cat sounds**, **World sounds**, volume |
-| Accessibility & Focus (1.5.0 candidate) | Reduced motion, pause all autonomous activity, disable all world events, full-screen quiet mode |
-| Journal (1.5.0 candidate) | Keep a journal on/off, the entries, clear journal |
+| Companion (1.5.0 candidate) | Live status (mood, activity, personality), **Start/Stop laser mode** |
+| Audio (1.5.0 candidate) | Sound on/off (off by default), **Companion sounds**, volume |
+| Accessibility & Focus (1.5.0 candidate) | Reduced motion, pause all autonomous activity, full-screen quiet mode |
 | General | Name, launch at Windows sign-in (on by default; shows whether Windows will really start it, e.g. "Disabled in Startup apps"), how it starts (visible, hidden, paused, or as you left it), shortcut, pause/show/call |
 | Appearance | Coat (ginger, gray, black, tuxedo, calico, siamese, cream), smooth or pixel style, size, opacity, animation speed, shadow, emotes, hide from screenshots/screen sharing; **Sound** (v1.2): cat sounds on/off (off by default) and volume |
-| Behavior | (1.5.0 candidate, called Behaviour in Settings) **World events**, **Rare events**, **How often**, and a switch per event. **Personality** (v1.2, see below): a Calm / Playful / Mischievous preset or your own Custom mix; *Activity*, *Cursor hunting* and *Play near my work* up front; *Fine-tune* for exploring, heights and climbing, mischief, stays on windows and tabs, reactions to rough handling, and the newer behaviours one by one. **Habits**: movement speed, chase length, attention seeking, sensitivity to window/activity events, minutes of inactivity before it sleeps. Multi-monitor roaming, reactions to typing/windows, fullscreen behaviour, individual behaviours on/off (incl. v1.1: *Play with the taskbar*, *Climb windows*, *Walk on browser tabs*) |
+| Behavior | (called Behaviour in Settings) **Personality** (v1.2, see below): a Calm / Playful / Mischievous preset or your own Custom mix; *Activity*, *Cursor hunting* and *Play near my work* up front; *Fine-tune* for exploring, heights and climbing, mischief, stays on windows and tabs, reactions to rough handling, and the newer behaviours one by one. **Habits**: movement speed, chase length, attention seeking, sensitivity to window/activity events, minutes of inactivity before it sleeps. Multi-monitor roaming, reactions to typing/windows, fullscreen behaviour, individual behaviours on/off (incl. v1.1: *Play with the taskbar*, *Climb windows*, *Walk on browser tabs*) |
 | Interaction | Interactions on/off, petting, dragging, throwing, patience (how quickly repeated clicks annoy it); (1.5.0 candidate) an explanation of Laser mode |
 | Privacy & Vision | Screen analysis mode and consent, privacy pause, capture region, interval, excluded apps and window titles, "Preview what the cat sees" |
 | AI | Optional AI provider (Ollama, OpenAI-compatible server, Anthropic), model, API key, limits, connection test — see [AI_SETUP.md](AI_SETUP.md) |
@@ -86,15 +85,7 @@ Settings → Behavior → **Personality** sets how lively the cat is.
 
 Settings → **Personality** → **Choose a personality** shows seven profiles and **Auto**: Curious, Playful, Energetic, Lazy, Shy, Mischievous and Calm. Each card says in a sentence how that cat behaves and gives a few lines of "How it behaves". **Auto** (the default) keeps the traits the cat was born with, and Settings elsewhere shows its nearest profile. The choice is yours alone: the cat never changes it. Over weeks small habits can form (a cat that is petted a lot grows a little fonder), but never enough to turn it into a different personality. Choosing a profile does not rewrite the traits listed lower on the page. The Calm, Playful and Mischievous activity presets under Behaviour are a separate, older control.
 
-### World events
-
-Now and then something small happens around the cat: a little mouse, a butterfly, a falling leaf, a cardboard box, a small thunderstorm. There are 20 everyday events and 6 rare ones. They are only pictures drawn on the overlay: **they never take clicks**, and each is a short, harmless visit. The cat reacts according to its personality and mood and may not react at all.
-
-- **Pace.** After an event ends, the next one comes after a random wait of 5 to 30 minutes (counted from the end of the previous one). Settings → **Behaviour** → **How often** moves this between half as often and twice as often; events are never less than 2 minutes apart. Several of the recent events are not repeated.
-- **Rare events.** Settings → Behaviour → **Rare events** (a golden butterfly, a treasure chest, a tiny dragon, a meteor shower and others). Both world events and rare events are on by default. When rare events are on, a due event comes from the rare pool only about 6 times in 100. The Midnight Visitor appears only between 22:00 and 05:00.
-- **Switch individual events off** under Behaviour → **Everyday events** and **Rare events**.
-- **Turn all world events off:** Settings → Behaviour → **World events**, or Settings → Accessibility & Focus → **Disable all world events** (the same switch). Off: the cat lives on its own, as before.
-- **Hold events for this session only:** Settings → **Companion** → **Pause events**. Events return when GizeCat restarts. A pause, a hidden cat, a full-screen app in front, Laser Mode or sustained typing also stop events from starting, and one that is running winds down. A sleeping cat is not woken for a gentle event; events that need an awake cat wait for it.
+World events and the Cat Journal of 1.5.0 and 1.6.0 were removed in 1.7.0. Settings saved by those versions still load; the event settings and the stored journal are dropped at the next save, and everything else is kept.
 
 ### Laser Mode
 
@@ -103,21 +94,17 @@ A small red dot follows your pointer and the cat chases it, and **never catches 
 - **Windows.** Start it with Settings → Companion → **Start laser mode**, the tray menu's **Laser mode**, or the cat's right-click menu. The dot is drawn on the overlay at your real pointer position; your system cursor is untouched, the dot never takes clicks, and the position is never saved or sent. A pressed button, typing, dragging, a pause, a hidden cat or a full-screen app make the cat let go of the light. **To stop:** right-click the cat or use the tray menu (**Stop laser mode**), or press **Stop laser mode** on the Companion page.
 - **Android.** Start it with **Laser mode** in the home panel's Interactions section. It needs **Hunt and pounce** (Behavior) to be on. Android lets GizeCat see only touches and a mouse or trackpad pointer on the cat's own small touch window, plus position hints from GizeCat's own app window, so over other apps the dot follows only those and goes away when they stop; it cannot follow your finger over other apps. Inside the GizeCat app the dot follows your finger or mouse on the page. No global tracking, no new permission. **To stop:** turn the switch off in the panel. It is also off every time you open the app.
 
-### The Journal
-
-Settings → **Journal** (Android: the panel's Journal section) holds a short note for each event worth remembering, such as "A little mouse ran across the floor. The cat watched it go." It is kept only on your device, never sent anywhere, and has no streaks, scores or reminders. The newest 60 entries are kept. **Keep a journal** turns writing off (existing lines stay until you clear them). **Clear journal** deletes the entries, the short event history and the event counters the cat uses to tell familiar events from new ones, after a confirmation. The cat, its settings and its other memories stay. The journal is not part of a saved profile; a copied cat starts a new one. If it is empty, see [Troubleshooting](platforms/troubleshooting.md#the-journal-is-empty).
-
 ### Reduced motion and quiet settings
 
-Settings → **Accessibility & Focus**: **Reduced motion** (no sudden pounces or big jumps, gentler effects; it is also on automatically when the system setting that reduces animations is on, and Android's "Remove animations" is honoured too), **Pause all autonomous activity** (the cat settles and a running event winds down; it still answers when you pet or call it), **Disable all world events** and **Full-screen quiet mode** (Hide, Stay quiet or Carry on). The cat and its pictures never block your desktop.
+Settings → **Accessibility & Focus**: **Reduced motion** (no sudden pounces or big jumps, gentler effects; it is also on automatically when the system setting that reduces animations is on, and Android's "Remove animations" is honoured too), **Pause all autonomous activity** (the cat settles; it still answers when you pet or call it) and **Full-screen quiet mode** (Hide, Stay quiet or Carry on). The cat never blocks your desktop.
 
-### Sound categories
+### Sound
 
-Settings → **Audio**: sound is **off by default**. Turn on **Sound**, then choose **Cat sounds** (meows, chirps, purrs, the odd hiss) and **World sounds** (soft chimes, a rumble of thunder, a splash) separately, and the volume. Every sound is synthesized on your device: no recordings, never the microphone. Windows' volume and mute apply.
+Settings → **Audio**: sound is **off by default**. Turn on **Sound**, then choose whether you hear **Companion sounds** (meows, chirps, purrs, the odd hiss), and set the volume. Every sound is synthesized on your device: no recordings, never the microphone. Windows' volume and mute apply.
 
 ### What the cat shows
 
-Its **mood** (Happy, Curious, Sleepy, Startled, Scared, Excited, Relaxed or Confused) is derived from what it is doing and how it is, and shows in its expression. A cat that sleeps for a while sleeps deeper. There are new scratch, shake and confused animations. Settings → **Companion** shows the mood, activity, personality and the current or next world event ("Next in about ...").
+Its **mood** (Happy, Curious, Sleepy, Startled, Scared, Excited, Relaxed or Confused) is derived from what it is doing and how it is, and shows in its expression. A cat that sleeps for a while sleeps deeper. There are new scratch, shake and confused animations. Settings → **Companion** shows the mood, activity and personality.
 ## Characters and language (UNRELEASED 1.6.0)
 
 **Status.** Part of the unreleased GizeMate work (provisional name). Everything here is implemented and has **not been run in the real app**. The rest of this guide still describes the cat. Character pages: [characters/README.md](characters/README.md).
@@ -128,9 +115,9 @@ Settings opens on four areas: **Home** (the active character, its live status an
 
 - **Characters** shows the cat, Monkey, Fox, Rabbit, Ghost, Slime and Alien, each drawn small. Pick one to read about it and press its select button. **One character lives on the desktop at a time**; switching saves the current one and starts the other from its own saved state (a character you have never chosen starts fresh).
 - **Customize** (tabs Appearance, Personality, Behavior, Animation, Interaction) changes the **active** character: its palette, its name and the usual personality and behaviour choices.
-- **Settings** (tabs Language, Sound, Privacy, Data & memory, Performance, Accessibility, Desktop, Advanced, About) holds everything that belongs to the whole app. The older pages (General, Appearance, Journal and so on) are now tabs of these areas, and their old links still open the right tab.
-- Each character has its **own memory and journal**, so Fox does not remember what the cat did. Names: the cat keeps the name it had; for the other characters you may set a name, and clearing the field returns the default.
-- The seven named personalities, the world-event settings, Laser mode and the sound switches are shared settings that apply to whichever character is active.
+- **Settings** (tabs Language, Sound, Privacy, Data & memory, Performance, Accessibility, Desktop, Advanced, About) holds everything that belongs to the whole app. The older pages (General, Appearance, Privacy and so on) are now tabs of these areas, and their old links still open the right tab.
+- Each character has its **own memory**, so Fox does not remember what the cat did. Names: the cat keeps the name it had; for the other characters you may set a name, and clearing the field returns the default.
+- The seven named personalities, Laser mode and the sound switches are shared settings that apply to whichever character is active.
 
 ### Language
 

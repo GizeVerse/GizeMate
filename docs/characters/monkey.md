@@ -28,7 +28,7 @@ Nine, chosen by the shared weighted engine, each with its own cooldown (60 to 15
 
 ## What it reacts to
 
-Most keen on: butterflies (2.2), toy springs (1.8), yarn, tiny treasures (1.7), boxes (1.6), mysterious balls, bubble parties, curious birds (1.5). Cooler about spooky or stormy things: little ghost (0.55), shadow visitor (0.5), thunderstorm (0.45), mini tsunami (0.5). Reactions are written for petting (heart, trill), being held (startled), the laser (crouches, chatters, excited), yarn, boxes (peeks), butterflies (hops), a mouse (startles), a ghost or dragon (hides), rain (annoyed), treasure and sparkles (dances) and more.
+Reactions are written for petting (heart, trill), being held (startled, squeak), being startled, a cursor that comes near (reaches for it) and the laser (crouches, chatters, excited).
 
 ## Palettes
 

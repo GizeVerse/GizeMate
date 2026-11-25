@@ -1,37 +1,18 @@
-# Living Companion in the sim: events, Laser Mode, reduced motion, body care
+# Living Companion in the sim: mood, Laser Mode, reduced motion, body care
 
 Status: implemented and type-checked; **UNVERIFIED at runtime** (the unit tests below were written and not run
 in this session; nothing here has been seen on a desktop or a phone).
 
-The sim (`src/core/behavior`) stays the source of truth for behaviour. These layers sit at the top of the
+The sim (`src/core/behavior`) stays the source of truth for behaviour. World events, which 1.5.0 and 1.6.0 also drove from this part of the sim, were removed in 1.7.0.
+
+These layers sit at the top of the
 class chain (`simCore -> simDrives -> simStay -> simHunt -> simReactions -> simSalience -> simUtility ->
-simActivities -> simCompanion -> simLaser -> sim`). Everything is pure TypeScript with an injected clock and
+simActivities -> simCompanion -> simLaser -> simCharacter -> sim`). Everything is pure TypeScript with an injected clock and
 random source; there is no DOM, Node or Electron in `src/core`.
 
-## 1. How world events drive the body (`simCompanion.ts`)
+## 1. Mood, sleep depth and personality (`simCompanion.ts`)
 
-The world-event engine (`src/core/events`) is ticked every sim tick with the cat's situation
-(`eventInput`). It returns props (world px, passed through to the renderer unchanged) and, after the cat has
-had time to notice, an *intent* (watch, approach, sneak, chase, flee, play, inspect, hop, settle, shake...).
-
-- The body of an event is an ordinary activity (idle, walking, playing, resting or hiding) with the variant
-  `event`; the existing Mover, clips and transition table do the work. Nothing was added to `BehaviorState`.
-- The user and the physics always win: drag, throw, tap, petting and every physical state interrupt the
-  event (`events.interrupt('user' | 'drag')`); a sleeping cat only wakes for an urgent intent (>= 0.5); a
-  busy cat ignores gentle invitations.
-- Props are never prey: no pounce at a prop, no 'caught', no hunt counters. The hold-still zone and the cursor
-  clearance of `goTo()` apply to every event walk.
-- `intent.sound` and `intent.emote` are one-shots (present only on the tick a beat begins); everything else is
-  re-emitted every tick, so the body is released when no intent arrives for `BODY_STALE_MS`.
-- Personality reaches the engine as an event temperament (`temperamentFor`), including two flags: a shy cat
-  (`watchFirst`) only watches a calm beat for 6 to 12 s before performing it and then keeps a 1.5 times wider
-  stand-off; a lazy cat (`ignoreMinor`) lets a minor event (leaf, paper plane, sparkles, bubbles, falling star)
-  pass 60 % of the time: props play, no intent is sent, the outcome is 'unnoticed' (never journalled). Urgent
-  beats are never delayed and forced events are never ignored.
-- Novelty: `SimCompanion` hands `cat.world.counts` to the engine at construction, on `onCatReplaced` and in
-  `forgetWorld` (so Clear journal and Clear history reset it). Rarely met events are chosen up to 1/0.6 times
-  more often than very familiar ones and noticed about 0.85x to 1.2x as fast (never for urgent events).
-- While Laser Mode is on, `eventsAllowed()` is false: a running event winds down, none starts.
+Once per tick the layer rechecks the chosen personality (every 3 minutes), derives the sleep depth from the time asleep, and the mood from the stats, drives and state (`mood.ts`). It draws no random number and never takes the cat's body.
 
 ## 2. Laser Mode (`laser.ts`, `simLaser.ts`)
 
@@ -99,7 +80,7 @@ full screen-edge climb toward a dot within 2.5 body widths of a side edge and ab
 | --- | --- |
 | no sprint, no running by choice | `goTo` maps run/chase/sprint to walk (`calmPace`); the laser decision never picks run |
 | only hops for voluntary jumps | the opt-outs `pounce`, `surfaceHops`, `slips`, `zoomies`, `tailChase` are added on top of the user's own (`withMotionOptOuts`; the very same set object when off); the Mover's `surfaceHops` and `wallJumps` follow |
-| calmer reactions | decorative overlays (ear/tail flick, head tilt) are dropped; event intents are already softened by the engine |
+| calmer reactions | decorative overlays (ear/tail flick, head tilt) are dropped |
 | slower cadence | `dwellFor` x 1.35 |
 | user physics unchanged | drag, throw, fall and landing are not touched |
 
@@ -115,14 +96,14 @@ Switching the preference on or off recomputes the opt-outs from the settings, so
 - **Flourishes** are one-shots over a calm body, chosen through `resolveClip` and `canSwitch` (a clip that is
   not interruptible finishes first): `shake` after an annoyed reaction (25 %) or a hard landing (35 %),
   `confused` when a laser dot vanishes after a chase, after a refused hop, and when a hunt's prey cursor is gone
-  (50 %). The wet-cat `shake` after the tsunami is the event engine's intent (see section 1).
+  (50 %).
 - The animation catalogue's `CLIP_META` priorities are honoured by `careClip`; phases map to clips in `CLIP_MAP`.
 
 ## 5. Determinism
 
-- The event engine and this layer draw only from streams derived from the cat id, the session counter (and, for
-  events, the wall clock): `companionRandom`, `laserRandom`, `careRandom`. The main stream is never drawn from by
-  them, so a seeded run with no event, no Laser Mode and no body-care variant reached keeps the sequence it had.
+- These layers draw only from streams derived from the cat id and the session counter: `laserRandom`,
+  `careRandom`. The main stream is never drawn from by them, so a seeded run with no Laser Mode and no
+  body-care variant reached keeps the sequence it had.
 - Body-care picks do draw from `careRandom` at every grooming or falling-asleep entry, but never from the main
   stream; phase timings of the existing sequences are unchanged (the settle lead is cut out of the yawn).
 - The main-stream draws made during Laser Mode are those of the machinery it starts (an idle pose, an edge

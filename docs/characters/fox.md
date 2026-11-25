@@ -27,7 +27,7 @@ Eight, each with a cooldown of 70 seconds to 4.5 minutes:
 
 ## What it reacts to
 
-Most keen on: a mouse (2.4), butterflies (2.0), boxes (1.8), curious birds (1.6), falling leaves (1.5), tiny treasures (1.4). Cooler about: thunderstorm and mini tsunami (0.5), little ghost (0.6), shadow visitor (0.7), flying fish (0.8). Reactions include: crouching at a butterfly, pouncing at a mouse, batting at yarn, a leaf or a paper plane, peeking at a box, hiding from a lightning bolt, and a growl when startled.
+Reactions include: chirping when petted, yipping when held, a growl when startled, a long look at a cursor that comes near and crouching at the laser dot.
 
 ## Palettes
 

@@ -27,7 +27,7 @@ Eight, with cooldowns of 35 to 100 seconds:
 
 ## What it reacts to
 
-Most keen on: bubble parties (2.2), toy springs (1.8), butterflies (1.6), mini tsunami (1.5, it likes water), magic sparkles (1.5), yarn (1.4). Cooler about: thunderstorm (0.6), shadow visitor (0.6), mouse encounter and wind gust (0.8). Reactions: squishes at yarn and a wave, bounces after a ball or a butterfly, splashes, hides in a box, peeks at a mouse or ghost, dances at a leaf or sparkles.
+Reactions: squelches when petted, boings when held, squeaks when startled, stretches toward a cursor that comes near and bounces after the laser dot.
 
 ## Palettes
 
@@ -35,7 +35,7 @@ lime (default), berry, ocean, sunset. Each has a darker core, a brighter highlig
 
 ## Voice
 
-Squelchy voice, pitch 1, gain 0.8, at least 2.5 s between sounds. Cues: squelch (voice), boing (happy), squeak (startled), boing (move); it also uses splash for water. Off by default; not heard in a real run.
+Squelchy voice, pitch 1, gain 0.8, at least 2.5 s between sounds. Cues: squelch (voice), boing (happy), squeak (startled), boing (move). Off by default; not heard in a real run.
 
 ## Capabilities
 

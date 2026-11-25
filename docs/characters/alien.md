@@ -27,7 +27,7 @@ Eight, with cooldowns of 45 seconds to 3 minutes:
 
 ## What it reacts to
 
-Most keen on: the tiny UFO (3.0, it dances), falling stars (2.2), paper planes and mysterious balls (1.8), magic sparkles (1.6), boxes (1.6), little ghost (1.5). Cooler about: thunderstorm (0.6), mini tsunami (0.5), wind gust (0.7). The laser is "the most fascinating thing there is": it tracks and scans it for up to six seconds. It scans a box, leaf, ball or paper plane, beams at a golden butterfly or a star, and startles at a lightning bolt or the tiny dragon.
+The laser is "the most fascinating thing there is": it tracks and scans it for up to six seconds. It studies a cursor that comes near, chimes when petted and bleeps when held or startled.
 
 ## Palettes
 

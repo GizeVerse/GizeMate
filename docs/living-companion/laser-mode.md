@@ -48,7 +48,6 @@ Following costs stamina. The chase budget is 45 seconds, scaled by the personali
 
 ### Everything else yields to it, and it yields to you
 
-- No world event starts or continues beside it. Starting Laser Mode ends a running event at once.
 - A sleeping cat is woken by the light only after the dot has been around for 2.5 seconds, never at once, and never when you put it to sleep yourself.
 - The cat does not follow the dot across a gap onto another display or onto a fullscreen display; on Windows no dot is drawn over a display with a fullscreen app in front unless the cat is set to ignore fullscreen apps.
 - If the dot has been missing for 0.7 seconds, the cat gives it up and sits.
@@ -62,7 +61,7 @@ Following costs stamina. The chase budget is 45 seconds, scaled by the personali
 
 ## Android details
 
-- The stage window: the cat's visual window is normally just the cat and its margins. While the dot (or event props) exist it widens into one wide, short strip holding the cat and the dot, and it shrinks back 1.5 seconds after they are gone. It never takes touches, and it is capped at 4096 x 900 dp (`stageWindow.ts`, `floatingProtocol.ts`).
+- The stage window: the cat's visual window is normally just the cat and its margins. While the dot exists it widens into one wide, short strip holding the cat and the dot, and it shrinks back 1.5 seconds after they are gone. It never takes touches, and it is capped at 4096 x 900 dp (`stageWindow.ts`, `floatingProtocol.ts`).
 - In the app screen and the browser the dot follows the page's own pointer anywhere on the page.
 - With the floating cat, Android delivers to GizeCat only a press or a mouse hover on the cat's small touch window, and a touch inside GizeCat's own app window. The dot follows just those and goes away when they stop. A finger that lifted is not treated as a pointer left standing there.
 - The session switch is held by the app page and handed to the floating page through a small record and native's "settings changed" message. It is not part of the settings or the profile.
@@ -79,4 +78,4 @@ Following costs stamina. The chase budget is 45 seconds, scaled by the personali
 
 ## Where it is pinned
 
-Written and NOT RUN: `tests/unit/core/behavior/laser.test.ts` (the pure stand-off and decision rules), `tests/unit/core/behavior/sim-laser.test.ts` (the sim layer), `tests/unit/main/catHost.test.ts` and `renderMapping.test.ts` (the host and the mapping), `tests/unit/main/companionMenus.test.ts` and `companionIpc.test.ts` (menus and actions), `tests/unit/renderer/props.test.ts` (the dot), `tests/unit/web/sessionFlags.test.ts`, `stageWindow.test.ts` and `overlaySurface.test.ts` (Android).
+Tests: `tests/unit/core/behavior/laser.test.ts` (the pure stand-off and decision rules), `tests/unit/core/behavior/sim-laser.test.ts` (the sim layer), `tests/unit/main/catHost.test.ts` and `renderMapping.test.ts` (the host and the mapping), `tests/unit/main/companionMenus.test.ts` and `companionIpc.test.ts` (menus and actions), `tests/unit/renderer/props.test.ts` (the dot), `tests/unit/web/sessionFlags.test.ts`, `stageWindow.test.ts` and `overlaySurface.test.ts` (Android).

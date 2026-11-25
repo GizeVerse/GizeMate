@@ -29,7 +29,7 @@ The module's own comment says every trick is meant to be harmless; that intent i
 
 ## What it reacts to
 
-Most keen on: the little ghost event (3.0), magic sparkles (2.0), shadow visitor (1.8), bubble parties and boxes (1.6), falling stars and leaves (1.5). Cooler about: thunderstorm (0.5), mini tsunami (0.4), mouse encounter (0.7). It dances with a visiting little ghost, floats along with a leaf or a cloud, hides in a box and peeks at a shadow or a visitor.
+It chimes when petted, lets itself be held with a sparkle, says a soft whoo when startled, peeks at a cursor that comes near and crouches at the laser dot.
 
 ## Palettes
 

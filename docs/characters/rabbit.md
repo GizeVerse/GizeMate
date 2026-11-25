@@ -27,7 +27,7 @@ Eight, with cooldowns of 60 seconds to 4 minutes:
 
 ## What it reacts to
 
-Most keen on: butterflies (2.2), falling leaves (1.8), boxes and bubble parties (1.5), magic sparkles (1.4). Cooler about: a tiny UFO (0.6), a little ghost and shadow visitor (0.5), thunderstorm (0.4), mouse encounter (0.7). Reactions: hops after a butterfly or the laser, nibbles at a leaf, hides in a box, freezes and thumps at a ghost or lightning bolt, shakes at a raindrop, hides from a shadow.
+Reactions: a trill when petted, a squeak when held, a freeze and thump when startled, a look at a cursor that comes near and a hop after the laser dot.
 
 ## Palettes
 
