@@ -1,10 +1,10 @@
-# Building and packaging GizeCat (1.4.0, with the 1.5.0 release candidate)
+# Building and packaging GizeMate (1.4.0, with the 1.5.0 release candidate)
 
 How to set up a development environment for each platform, and the exact commands that produce each artifact (the 1.5.0 release candidate section comes first; the step lists below were written for 1.4.0). The commands come from `package.json` and the scripts in `scripts/`. **A build is not a test**: an artifact that builds is COMPILED_OR_PACKAGED, nothing more ([status vocabulary](README.md#status-vocabulary-for-140)).
 
 ## 1.5.0 release candidate
 
-GizeCat 1.5.0 ("Living Companion") is a **release candidate**: `package.json` says 1.5.0, `android/version.properties` says `versionName` 1.5.0 and `versionCode` 10500. Nothing is published or tagged; the owner reviews and publishes. The rest of this page was written for 1.4.0 and its commands still apply; the 1.4.0 macOS and iPad material is unchanged and is not part of this release candidate (Windows and Android only).
+GizeMate 1.5.0 ("Living Companion") is a **release candidate**: `package.json` says 1.5.0, `android/version.properties` says `versionName` 1.5.0 and `versionCode` 10500. Nothing is published or tagged; the owner reviews and publishes. The rest of this page was written for 1.4.0 and its commands still apply; the 1.4.0 macOS and iPad material is unchanged and is not part of this release candidate (Windows and Android only).
 
 **Status of the artifacts.** They are COMPILED_OR_PACKAGED. No test, emulator, simulator or application launch was performed for any 1.5.0 code, so everything new is IMPLEMENTED and statically verified only. The Android 1.4.2 floating cat was OWNER-VERIFIED on one physical phone; tablets and other phones are not individually verified. The Windows 1.3.0 baseline ran on Windows 11 hardware; the 1.4.0 Preview and 1.5.0 were never run by the build tooling.
 
@@ -26,7 +26,7 @@ Two differences from the 1.4.0 step list below: this run packaged with `npm run 
 
 ### Test-free commands (safe when tests are prohibited)
 
-These type-check, lint, bundle or package. They launch no GizeCat window and run no test runner:
+These type-check, lint, bundle or package. They launch no GizeMate window and run no test runner:
 
 - `npm run typecheck` (two `tsc` projects), `npm run lint` (ESLint).
 - `npm run build`, `npm run build:web`, `npm run android:web` (esbuild bundles; `build` also compiles the UIA helper with `csc.exe` when present, without running it).
@@ -77,9 +77,9 @@ npm run lint
 
 | Command | Output (in `release/`) |
 |---|---|
-| `npm run package` | `Desktop-Cat-Setup-<version>-x64.exe` and `win-unpacked/` (x64 only) |
-| `npm run package:win` | Both installers: `Desktop-Cat-Setup-<version>-x64.exe`, `Desktop-Cat-Setup-<version>-arm64.exe`, `win-unpacked/`, `win-arm64-unpacked/` |
-| `npm run package:win:arm64` | `Desktop-Cat-Setup-<version>-arm64.exe` and `win-arm64-unpacked/` only |
+| `npm run package` | `GizeMate-Setup-<version>-x64.exe` and `win-unpacked/` (x64 only) |
+| `npm run package:win` | Both installers: `GizeMate-Setup-<version>-x64.exe`, `GizeMate-Setup-<version>-arm64.exe`, `win-unpacked/`, `win-arm64-unpacked/` |
+| `npm run package:win:arm64` | `GizeMate-Setup-<version>-arm64.exe` and `win-arm64-unpacked/` only |
 | `npm run package:dir` | `win-unpacked/` only (x64, no installer) |
 
 `package:win` and `package:win:arm64` first run `node scripts/stage-koffi-arch.mjs --arch arm64`. It downloads `@koromix/koffi-win32-arm64` from the npm registry at the exact version and sha512 locked in `package-lock.json`, checks the binary's machine type, and puts it into `node_modules` without changing `package.json` or the lockfile. Do not run `npm ci` between staging and packaging, because that removes the staged package; if you do, stage again. The first ARM64 package also downloads Electron's win32-arm64 build (about 150 MB).
@@ -98,7 +98,7 @@ A release run into a versioned folder, step by step:
 6. The packaged smoke test takes the exe explicitly: `node scripts/with-lock.mjs smoke -- node scripts/smoke-packaged.mjs release/<version>/windows/win-unpacked/DesktopCat.exe`. With no argument it uses `release/win-unpacked/DesktopCat.exe` (the `npm run package` output). It refuses, before launching anything, a build whose `app.asar` version differs from the repository's.
 7. Once every platform's packages are in `release/<version>/`, run `npm run release:sums` (see [Release checksums](#release-checksums)).
 
-`scripts/install-test.ps1` and `scripts/upgrade-test.ps1` take `-Arch x64|arm64` (default: the PC's own arch) and `-Installer <path>`. Without `-Installer` they look for exactly `Desktop-Cat-Setup-<version>-<arch>.exe` in `release\`, `release\<version>\` and `release\<version>\windows\`, and refuse when there is none or more than one copy. They install the app and touch the startup entry: **run them only on a disposable Windows user or VM, never on a PC where GizeCat is really used.** The ARM64 installer can only be install-tested on a Windows on Arm PC or VM.
+`scripts/install-test.ps1` and `scripts/upgrade-test.ps1` take `-Arch x64|arm64` (default: the PC's own arch) and `-Installer <path>`. Without `-Installer` they look for exactly `GizeMate-Setup-<version>-<arch>.exe` in `release\`, `release\<version>\` and `release\<version>\windows\`, and refuse when there is none or more than one copy. They install the app and touch the startup entry: **run them only on a disposable Windows user or VM, never on a PC where GizeMate is really used.** The ARM64 installer can only be install-tested on a Windows on Arm PC or VM.
 
 Code signing needs the owner's credentials: REQUIRES_OWNER_CREDENTIALS.
 - In CI, the manual `release.yml` workflow signs through SignPath (`windows_signing: signpath`, `windows-signing` environment).
@@ -114,8 +114,8 @@ electron-builder refuses to build macOS apps on Windows, but allows them on Linu
 
 | Command | Output (in `release/`) |
 |---|---|
-| `npm run package:mac` | `GizeCat-<version>-mac-x64.dmg` / `.zip` and `GizeCat-<version>-mac-arm64.dmg` / `.zip` |
-| `npm run package:mac:universal` | `GizeCat-<version>-mac-universal.dmg` / `.zip` |
+| `npm run package:mac` | `GizeMate-<version>-mac-x64.dmg` / `.zip` and `GizeMate-<version>-mac-arm64.dmg` / `.zip` |
+| `npm run package:mac:universal` | `GizeMate-<version>-mac-universal.dmg` / `.zip` |
 | `npx electron-builder --mac dmg zip --x64 --arm64 --universal --publish never` (after `npm run build`) | All three |
 
 The configuration sets the hardened runtime and one entitlement (`com.apple.security.cs.allow-jit`, in `build/entitlements.mac.plist`). Notarization is deliberately not configured in `electron-builder.yml`; the signed workflow does it. Without a Developer ID identity in the Keychain the output is not notarized, and macOS blocks it like the ad-hoc zips. Only a Mac can build the universal app.
@@ -131,14 +131,14 @@ npm run package:mac:adhoc-wsl
 - It imports its own uniquely named distro from the official Ubuntu 24.04 WSL root filesystem (sha256-checked against Ubuntu's `SHA256SUMS`), and installs a pinned Node there (sha256-checked).
 - Inside the distro it runs `scripts/docker/mac-adhoc-build.sh`: `electron-builder --mac dir` for x64 and arm64, then ad-hoc signing with rcodesign 0.29.0 (sha256-checked), then zips that keep their symbolic links.
 - It unregisters its own distro when the build finishes or fails, but not if the process itself is killed: then remove it with `wsl --unregister <name>` (the name is in the log and in `distro-name.txt` in the kept stage folder). It never touches another WSL distro or the Docker engine.
-- Output in `release/<version>/mac/`: `GizeCat-<version>-mac-x64-adhoc.zip`, `GizeCat-<version>-mac-arm64-adhoc.zip`, `README-adhoc.txt` and `SHA256SUMS.txt`. The script checks each zip against that `SHA256SUMS.txt`, a build by-product that is not attached to the release ([Release checksums](#release-checksums)).
+- Output in `release/<version>/mac/`: `GizeMate-<version>-mac-x64-adhoc.zip`, `GizeMate-<version>-mac-arm64-adhoc.zip`, `README-adhoc.txt` and `SHA256SUMS.txt`. The script checks each zip against that `SHA256SUMS.txt`, a build by-product that is not attached to the release ([Release checksums](#release-checksums)).
 - It takes a while. On a shared machine, start it as a detached process.
 
 Then inspect each zip. The checker reads the zip's bytes and never runs anything; it is inspection, not a test:
 
 ```sh
-node scripts/check-mac-payload.mjs --arch x64 --zip release/<version>/mac/GizeCat-<version>-mac-x64-adhoc.zip
-node scripts/check-mac-payload.mjs --arch arm64 --zip release/<version>/mac/GizeCat-<version>-mac-arm64-adhoc.zip
+node scripts/check-mac-payload.mjs --arch x64 --zip release/<version>/mac/GizeMate-<version>-mac-x64-adhoc.zip
+node scripts/check-mac-payload.mjs --arch arm64 --zip release/<version>/mac/GizeMate-<version>-mac-arm64-adhoc.zip
 ```
 
 It checks the bundle parts, the symbolic links, the Mach-O architecture and signature presence, `Info.plist`, the contents of `app.asar` (and that no koffi is inside), the asar integrity value and the Electron fuses.
@@ -157,8 +157,8 @@ npm run package:mac:adhoc-docker
 - It never lists, prunes or removes other containers or images. On failure it keeps its staging folder and prints the path.
 
 **4. On a GitHub macOS runner**, with `.github/workflows/macos-packages.yml` (manual `workflow_dispatch` only; it has never been started, and it cannot be started until its file is on `main`; see [release automation](release-automation.md)):
-- Job `adhoc` (input `signing`: `adhoc`, the default): no secrets. Ad-hoc signed DMG **and** zip for x64, arm64 and universal (input `universal`, default true), hardened runtime off. Files are named `GizeCat-<version>-mac-<arch>-adhoc-macrunner.dmg` and `.zip` (so they cannot be confused with the WSL-built `-adhoc.zip` files), with `SHA256SUMS-mac-adhoc.txt`. Not notarized.
-- Job `developer-id`: Developer ID signing and notarization of DMG and zip for x64, arm64 and optionally universal. Files are named `GizeCat-<version>-mac-<arch>.dmg` and `.zip`, with `SHA256SUMS-mac.txt`. It runs in the GitHub Environment `macos-signing`. Before the first run the owner creates that environment with a required reviewer and the secrets `MAC_CSC_LINK` (a base64 Developer ID Application .p12) and `MAC_CSC_KEY_PASSWORD`, plus either `APPLE_API_KEY_P8_BASE64`, `APPLE_API_KEY_ID` and `APPLE_API_ISSUER`, or `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD` and `APPLE_TEAM_ID`. A guard step fails when they are missing or when a set is partial. REQUIRES_OWNER_CREDENTIALS; only the owner dispatches it.
+- Job `adhoc` (input `signing`: `adhoc`, the default): no secrets. Ad-hoc signed DMG **and** zip for x64, arm64 and universal (input `universal`, default true), hardened runtime off. Files are named `GizeMate-<version>-mac-<arch>-adhoc-macrunner.dmg` and `.zip` (so they cannot be confused with the WSL-built `-adhoc.zip` files), with `SHA256SUMS-mac-adhoc.txt`. Not notarized.
+- Job `developer-id`: Developer ID signing and notarization of DMG and zip for x64, arm64 and optionally universal. Files are named `GizeMate-<version>-mac-<arch>.dmg` and `.zip`, with `SHA256SUMS-mac.txt`. It runs in the GitHub Environment `macos-signing`. Before the first run the owner creates that environment with a required reviewer and the secrets `MAC_CSC_LINK` (a base64 Developer ID Application .p12) and `MAC_CSC_KEY_PASSWORD`, plus either `APPLE_API_KEY_P8_BASE64`, `APPLE_API_KEY_ID` and `APPLE_API_ISSUER`, or `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD` and `APPLE_TEAM_ID`. A guard step fails when they are missing or when a set is partial. REQUIRES_OWNER_CREDENTIALS; only the owner dispatches it.
 
 ## Web app (iPad, Android tablets, desktop browsers)
 
@@ -167,13 +167,13 @@ npm run package:mac:adhoc-docker
 | Command | Output |
 |---|---|
 | `npm run build:web` | `out/web/`: `index.html`, `licenses.html`, `main.js`, `web.css`, `manifest.webmanifest`, `sw.js` and six icons |
-| `npm run package:web` | `release/<version>/web/`: the folder `GizeCat-web-<version>/`, the zip `GizeCat-web-<version>.zip`, `README-web.txt` and `SHA256SUMS.txt` (a by-product for the web files, not attached to the release) |
+| `npm run package:web` | `release/<version>/web/`: the folder `GizeMate-web-<version>/`, the zip `GizeMate-web-<version>.zip`, `README-web.txt` and `SHA256SUMS.txt` (a by-product for the web files, not attached to the release) |
 
 The production build checks itself: the exact file set, no test hook or key-listener code in any file, the page's CSP equal to the pinned policy, the service worker's precache list equal to the files on disk, only relative URLs in the pages and the manifest, a manifest `id`, and a static licences page. The zip is deterministic (sorted entries, fixed timestamps). `licenses.html` is generated from `THIRD_PARTY_NOTICES.md` at build time and also reaches the Android app's assets.
 
 **Hosting.** Any static HTTPS host, at any path. HTTPS is needed to install the app and for offline start; `file://` does not work. Serve `manifest.webmanifest` as `application/manifest+json`. Optional headers are in `README-web.txt`.
 
-`.github/workflows/pages.yml` publishes `out/web` to the repository's GitHub project site. The expected address is `https://gizeverse.github.io/GizeCat/`; **it is not deployed**, and the deploy job prints the real address. The workflow is manual and has never been started. The Pages source is already set to GitHub Actions (2026-11-08, through the API; nothing was deployed). The owner brings the workflow file to `main`, then runs it. REQUIRES_OWNER_CREDENTIALS.
+`.github/workflows/pages.yml` publishes `out/web` to the repository's GitHub project site. The expected address is `https://gizeverse.github.io/GizeMate/`; **it is not deployed**, and the deploy job prints the real address. The workflow is manual and has never been started. The Pages source is already set to GitHub Actions (2026-11-08, through the API; nothing was deployed). The owner brings the workflow file to `main`, then runs it. REQUIRES_OWNER_CREDENTIALS.
 
 ## Android app
 
@@ -186,22 +186,22 @@ The production build checks itself: the exact file set, no test hook or key-list
 
 | Command | Gradle output | Copied to `release/<version>/android/` as |
 |---|---|---|
-| `npm run android:apk` | `android/app/build/outputs/apk/release/app-release-unsigned.apk` (`app-release.apk` when signed) | `GizeCat-<version>-android-unsigned.apk` (`GizeCat-<version>-android.apk` when signed) |
-| `npm run android:aab` | `android/app/build/outputs/bundle/release/app-release.aab` | `GizeCat-<version>-android-unsigned.aab` (`…-android.aab` when signed) |
+| `npm run android:apk` | `android/app/build/outputs/apk/release/app-release-unsigned.apk` (`app-release.apk` when signed) | `GizeMate-<version>-android-unsigned.apk` (`GizeMate-<version>-android.apk` when signed) |
+| `npm run android:aab` | `android/app/build/outputs/bundle/release/app-release.aab` | `GizeMate-<version>-android-unsigned.aab` (`…-android.aab` when signed) |
 | `npm run android:release` | Both of the release outputs above | Both, named as above |
-| `npm run android:trial` | `android/app/build/outputs/apk/trial/app-trial.apk` | `GizeCat-<version>-android-trial-debugsigned.apk` |
+| `npm run android:trial` | `android/app/build/outputs/apk/trial/app-trial.apk` | `GizeMate-<version>-android-trial-debugsigned.apk` |
 | `npm run android:web` | `android/app/src/main/assets/` only | — |
 
 The copy step also writes `release/<version>/android/SHA256SUMS-android.txt`, a build by-product that is not attached to the release. Direct form: `node scripts/android-gradle.mjs :app:assembleRelease [--no-web] [--no-collect]`. Do not use `--no-web` for a release: it would package whatever web bundle is already in the assets folder.
 
 - `versionName` comes from `package.json`; `versionCode` = MAJOR×10000 + MINOR×100 + PATCH (1.4.0 → 10400).
 - Build release artifacts from the final commit, and write that commit down yourself: the APK does not record it. The release build turns version-control info off (`vcsInfo { include = false }`), and neither `android/app/build.gradle.kts` nor `scripts/android-gradle.mjs` embeds a commit. Two builds have not been compared, so this page does not claim reproducible builds.
-- Build types: `release` (R8; signed from the environment or `android/keystore.properties`, otherwise unsigned), `trial` (the release code signed with the SDK debug key, id suffix `.trial`, label "GizeCat (trial)"), `debug` (developers only; WebView DevTools on).
+- Build types: `release` (R8; signed from the environment or `android/keystore.properties`, otherwise unsigned), `trial` (the release code signed with the SDK debug key, id suffix `.trial`, label ending in "(trial)"), `debug` (developers only; WebView DevTools on).
 - **Signing (owner only).** The first source that holds anything wins: the environment variables `ANDROID_KEYSTORE_FILE`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`; then `android/keystore.properties` (gitignored). With neither, the outputs are unsigned. A partial set stops the build and names what is missing, never a value. The manual `android-release.yml` workflow has an unsigned path and a signed path, with secrets in the `android-signing` environment; it has never been started. Back up the keystore and passwords offline. The full procedure is in [android-signing.md](android-signing.md). REQUIRES_OWNER_CREDENTIALS.
 
 ## Linux (unchanged in 1.4.0)
 
-`npm run package:linux` on Linux gives `GizeCat-<version>-linux-x86_64.AppImage` and `GizeCat-<version>-linux-x64.tar.gz` ([report](../gizeverse/05-linux.md)).
+`npm run package:linux` on Linux gives `GizeMate-<version>-linux-x86_64.AppImage` and `GizeMate-<version>-linux-x64.tar.gz` ([report](../gizeverse/05-linux.md)).
 
 ## Where the outputs go
 

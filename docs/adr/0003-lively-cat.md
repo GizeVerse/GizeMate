@@ -625,7 +625,7 @@ The real sim, Mover, host and provider pipeline with synthetic users: the short 
 - **TabView**: Terminal via `wt -w dcat-e2e-<rand>` with self-ending tabs; only HWNDs that appeared after launch are closed (window-list diff); Terminal process exit is **not** asserted (one process hosts all windows). Explorer via `opennewprocess` on an own temp folder, closed with `SC_CLOSE`, process exit best effort, never kill explorer.exe. Asserts strips with `kind: 'tabview'`, owner memory +≤ 2 MB, the cat walks on the strip, ≤ 2 UIA events/s under `ping -t`.
 - **Never queried**: a VS Code window, if present, never reaches the helper (counts-only request log).
 - **Sound** (if not descoped): `powercfg /requests` clean 15 s after the last cue.
-- **Lifecycle**: `schemaVersion` 3; the upgrade test gains a v2 user-shaped case from the 1.1.x installer; if `scripts/upgrade-test.ps1` refuses (Desktop Cat installed for the user), that result is UNVERIFIED.
+- **Lifecycle**: `schemaVersion` 3; the upgrade test gains a v2 user-shaped case from the 1.1.x installer; if `scripts/upgrade-test.ps1` refuses (the app already installed for the user), that result is UNVERIFIED.
 - **Bench (B12)**: `scripts/bench.mjs` on the production `out/` build, hooks used only for phase control, plus a new **lively** phase (injected cursor path, own Edge, Explorer and Terminal windows, the scorer and the guard exercised; no forced `command.play`). For the packaged build, a passive `Win32_Process` CPU sample, labelled as such. `smoke-packaged.mjs` and `qa-traversal-packaged.mjs` as before.
 - **Explorer soak** (gate of §7.2), ≥ 2 h, REAL.
 

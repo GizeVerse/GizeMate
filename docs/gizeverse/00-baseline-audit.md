@@ -1,6 +1,6 @@
 # GizeVerse Phase Zero: baseline audit
 
-Date: 2026-11-06. Branch: `feat/gizeverse-foundation` at `58b4cd6`, worktree `.claude/worktrees/v1.1`. This phase was read-only, and this file is its only output. Product: GizeCat (today "Desktop Cat"). Brand: GizeVerse, a future platform for digital characters.
+Date: 2026-11-06. Branch: `feat/gizeverse-foundation` at `58b4cd6`, worktree `.claude/worktrees/v1.1`. This phase was read-only, and this file is its only output. Product: GizeMate (internal technical name `Desktop Cat`). Brand: GizeVerse, a future platform for digital characters.
 
 **Claim labels.**
 - **REAL**: read or executed in this phase, by an auditor or by the synthesizer.
@@ -42,7 +42,7 @@ Inputs were five auditor reports (portability map; build, packaging, tests and C
 | Branches | `main` and `feat/desktop-cat-v1`: 459264f (v1.0.0 plus claude-standard 1.1).<br>`feat/v1.1-surfaces`: e9133bd (1.1.1, 23 commits ahead of main).<br>`feat/v1.2-lively` and `feat/gizeverse-foundation`: 58b4cd6 (1.2.0, 50 ahead of 1.1.1 and 73 ahead of main).<br>Nothing has been merged since v1.0. There are no tags and no remote.<br>Worktrees: the main checkout, `.claude/worktrees/v1` and `.claude/worktrees/v1.1`. | REAL (git) |
 | Version | 1.2.0 (package.json:4); main is at 1.0.0. | REAL |
 | Stack | Electron 44.9.3, electron-builder 26.18.1, TypeScript 6.0.3, esbuild 0.28.2, vitest 5.0.5, Playwright 1.64.1, zod 4.6.7 (bundled), koffi 3.3.4 (the only runtime dependency) (package.json:31-45). | REAL |
-| Release artifact | `release/Desktop-Cat-Setup-1.2.0.exe`: 121,515,413 B, SHA-256 `02C05826…57B3` (TEST_REPORT.md:7), unsigned. The payload has app.asar (115 entries), app.asar.unpacked (koffi, 2.1 MB), native/DesktopCatUia.exe (42 KB) and elevate.exe. | REAL |
+| Release artifact | `release/Desktop-Cat-Setup-1.2.0.exe`: 121,515,413 B, SHA-256 `02C05826…57B3` (TEST_REPORT.md:7), unsigned. The payload has app.asar (115 entries), app.asar.unpacked (koffi, 2.1 MB), `native/DesktopCatUia.exe` (42 KB) and elevate.exe. | REAL |
 | Code size | 215 `.ts` files in src/, 180 test files under tests/, 8 Playwright specs. | REAL (count) |
 | Last recorded verification | From docs/TEST_REPORT.md for v1.2.0:<br>- `verify.mjs full` passed at d96c4ab.<br>- Vitest: 3645 passed, 26 skipped, 1 todo.<br>- Playwright: 30 passed, 15 skipped.<br>- Packaged smoke, install and upgrade checks, as listed there.<br>None of this was re-run in this phase. | REAL as recorded |
 | Verification tiers | Defined in `.claude/standard.json`:<br>- fast: typecheck, lint, vitest.<br>- full: fast plus build and Playwright E2E. The E2E step requires `node_modules/electron/path.txt`.<br>- Four pinned invariants: consent-guard, privacy-defaults-off, sandboxed-renderers, no-test-surface-when-packaged. | REAL |
@@ -164,8 +164,8 @@ Also:
 | Explicit win32 gates | n/a | Six files skip: win32Api.real, registry.real, helper.real, taskbarNative, 2 protocol cases, 1 install-script case | Same | Auditor (file:line in that report) |
 | `npm run build` | REAL | Expected to work; the UIA helper skips itself with a log (build-uia-helper.mjs:26, :90-93) (UNVERIFIED) | Same | n/a |
 | Playwright E2E | REAL: 30 passed, 15 skipped | overlay, surfaces and lively specs call user32/dwmapi through koffi, so they are Windows-only. ipc, stress, persistence, diagnostics and lifecycle may be portable under Xvfb (UNVERIFIED). | Same; no macOS host here | playwright.config.mts; tests/e2e/* |
-| Packaged checks | REAL (smoke, install, upgrade) | None. Every script is Windows-only (DesktopCat.exe, taskkill, PowerShell, NSIS). | None | scripts/* |
-| electron-builder | NSIS only (yml:29-51); the scripts hardcode `--win` (package.json:25-26) | Needs a `linux:` section. deb and rpm throw without a `homepage` and an author email (FpmTarget.js:81-96). The top-level extraResources (DesktopCatUia.exe) and the koffi-win32 asarUnpack entry would also apply (yml:21-26). | Needs a `mac:` section, a macOS host, a Developer ID and notarization. hardenedRuntime defaults to true. | Auditor (installed source); [B2], [B3], [B4] |
+| Packaged checks | REAL (smoke, install, upgrade) | None. Every script is Windows-only (`DesktopCat.exe`, taskkill, PowerShell, NSIS). | None | scripts/* |
+| electron-builder | NSIS only (yml:29-51); the scripts hardcode `--win` (package.json:25-26) | Needs a `linux:` section. deb and rpm throw without a `homepage` and an author email (FpmTarget.js:81-96). The top-level extraResources (`DesktopCatUia.exe`) and the koffi-win32 asarUnpack entry would also apply (yml:21-26). | Needs a `mac:` section, a macOS host, a Developer ID and notarization. hardenedRuntime defaults to true. | Auditor (installed source); [B2], [B3], [B4] |
 | Fuses | Set globally (yml:52-60) | ASAR integrity is not documented for Linux | Documented | [B5] |
 | Notices | zod's notice is missing. elevate.exe is unlisted; `nsis.packElevateHelper: false` would drop it, since perMachine and allowElevation are already false (NsisTarget.js:122). | n/a | n/a | Auditor |
 
@@ -185,13 +185,13 @@ Also:
 | PERSISTENT | appId | `io.github.enesiltas.desktopcat` | electron-builder.yml:1 | The NSIS GUID changes. Today it is `e1021757-1dcb-56be-999c-26e3a22d4339` = UUIDv5(appId), computed by the auditor. The upgrade no longer finds the old install, a second Apps entry appears, and uninstalling the stale entry can wipe the shared folder and the Run value [B1]. |
 | PERSISTENT | AppUserModelID | the same string | index.ts:16, :68; stamped on shortcuts | Taskbar pin grouping and notification settings reset (UNVERIFIED) [W1] |
 | PERSISTENT | Run / StartupApproved value name | the same string | loginItem.ts:37; installer.nsh:27, :41, :63-64 | The app turns launch-at-login off on its own while the old entry keeps launching it. A Task Manager "Disabled" choice is lost. |
-| PERSISTENT | package.json productName, which names userData | "Desktop Cat" → `%APPDATA%\Desktop Cat` | package.json:3; index.ts:1-3 (the lock is keyed on userData) | Settings, memories, the API key, logs and the uninstall marker are left behind. The single-instance lock differs, so two cats can run. |
+| PERSISTENT | package.json productName, which names userData | `Desktop Cat` → `%APPDATA%\Desktop Cat` | package.json:3; index.ts:1-3 (the lock is keyed on userData) | Settings, memories, the API key, logs and the uninstall marker are left behind. The single-instance lock differs, so two cats can run. |
 | PERSISTENT | win.executableName | `DesktopCat` | yml:34 | Upgraded and fresh installs end up in differently named folders. The Run entry points at a deleted exe until a user start repairs it. Pins break and tray settings reset (UNVERIFIED). |
 | PERSISTENT | Uninstall marker | `%APPDATA%\Desktop Cat\login-item-removed-by-uninstall` | installer.nsh:73-75 | A reinstall reads the missing marker as an opt-out |
 | PERSISTENT | Sidecar kind | `desktop-cat-opt-outs` | optOutSidecar.ts:12, :31 | The v1.2 downgrade protection for opt-outs is lost |
 | PERSISTENT (user-facing) | Environment variables `DESKTOP_CAT_LOGIN_ITEM`, `DESKTOP_CAT_USER_DATA` | `off` / a path | loginItem.ts:40; launchArgs.ts:6-8 | A user's opt-out or portable data path is ignored |
-| DISPLAY | Builder productName, shortcutName, uninstallDisplayName, artifactName | "Desktop Cat" | yml:2, :43, :48, :49 | Safe: exe FileDescription, Apps-list name, link names, installer file name. Confirm with an upgrade test on a disposable VM. |
-| DISPLAY | UI strings, window titles, tray tooltip, menus, dialogs, login-item messages, diagnostics file name | "Desktop Cat" | strings.ts; tray.ts:49; menuModel.ts:89, :107, :116; overlayWindow.ts:47; settingsWindow.ts:90; index.ts:29, :37; exportDiagnostics.ts:17 | Only test assertions change (menus.test.ts, tray.test.ts, lifecycle.spec.ts) |
+| DISPLAY | Builder productName, shortcutName, uninstallDisplayName, artifactName | `Desktop Cat` | yml:2, :43, :48, :49 | Safe: exe FileDescription, Apps-list name, link names, installer file name. Confirm with an upgrade test on a disposable VM. |
+| DISPLAY | UI strings, window titles, tray tooltip, menus, dialogs, login-item messages, diagnostics file name | `Desktop Cat` | strings.ts; tray.ts:49; menuModel.ts:89, :107, :116; overlayWindow.ts:47; settingsWindow.ts:90; index.ts:29, :37; exportDiagnostics.ts:17 | Only test assertions change (menus.test.ts, tray.test.ts, lifecycle.spec.ts) |
 | INTERNAL | Scheme | `desktop-cat://` | ipc.ts:15 | Security-sensitive (security.ts:11-16, :73; protocol.ts:56-62). No web storage is used, so no data is lost. |
 | INTERNAL | Other internal names | Preload globals `window.desktopCat` and `window.desktopCatSettings`, `__desktopCatTest`, `DesktopCatUia.exe`, npm name `desktop-cat`, diagnostics kind, test prefixes | various | Churn only. Renaming the npm name orphans `%LOCALAPPDATA%\desktop-cat-updater`. The test prefixes drive crash-leftover cleanup. |
 | Neutral | Icons | gen-icons.cjs (a cat head, no text) | scripts/gen-icons.cjs | No change needed |
@@ -200,7 +200,7 @@ Also:
 
 | Step | Change | Keep stable | Verification |
 |---|---|---|---|
-| 0 | The owner confirms the spelling (GizeCat) and where GizeVerse appears | n/a | Owner decision |
+| 0 | The owner confirms the spelling of the product name and where GizeVerse appears | n/a | Owner decision |
 | 1 | One product display-name constant in src/shared. Every DISPLAY string. The builder productName, shortcutName, uninstallDisplayName and artifactName. The docs. | Every PERSISTENT and INTERNAL identifier | Update the string tests. Add a test that yml appId equals `APP_USER_MODEL_ID`; none exists today. |
 | 1b | Pin userData: when there is no override, call `app.setPath('userData', join(appData, 'Desktop Cat'))` before the lock | userData, the marker, the lock | A unit test, and a lifecycle.test.ts check that the constant equals the installer.nsh marker folder |
 | 2 | package.json productName may then change | n/a | `upgrade-test.ps1` from 1.2.0 to the new build, only on a disposable Windows user or VM, never on this machine |
@@ -326,7 +326,7 @@ Legend: Yes = supported per the docs; Part = partial or conditional; No = not po
 | W6 | Open-source readiness | - Notices: add zod, drop elevate.exe.<br>- SECURITY and CONTRIBUTING files; homepage and author metadata.<br>- `npm audit` (needs the network).<br>- An Electron 44.10.x bump with a Windows regression run.<br>- A prepared CI matrix, not executed. | The audit is recorded as REAL. CI is labelled absent until a run is observed. |
 
 **Owner decisions needed before code:**
-1. The GizeCat spelling, and where GizeVerse appears.
+1. The spelling of the product name, and where GizeVerse appears.
 2. Freeze the persistent identifiers (recommended), or plan a migration.
 3. A rewording of the invariant "window titles never leave `src/main/win32`", for future non-Windows adapters.
 4. Linux scope: X11/XWayland only, with native Wayland degraded.

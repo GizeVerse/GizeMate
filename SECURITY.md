@@ -1,6 +1,6 @@
 # Security policy
 
-GizeCat (formerly Desktop Cat) runs on your desktop and knows where your windows are. If you opt in, it also analyses small, masked parts of your screen. Reports about anything that weakens those protections are very welcome.
+GizeMate runs on your desktop and knows where your windows are. If you opt in, it also analyses small, masked parts of your screen. Reports about anything that weakens those protections are very welcome.
 
 ## Supported versions
 

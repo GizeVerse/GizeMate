@@ -1,6 +1,6 @@
 # GizeVerse foundation: reports
 
-Branch `feat/gizeverse-foundation`, cut from `feat/v1.2-lively` at `58b4cd6` (v1.2.0). Mission: turn Desktop Cat into GizeCat, the first character of the GizeVerse platform, on a cross-platform foundation without breaking the validated Windows app. The first public release, 1.3.0, is cut from this branch; it adds the long-run interaction fix ([13-interaction-reliability.md](13-interaction-reliability.md)).
+Branch `feat/gizeverse-foundation`, cut from `feat/v1.2-lively` at `58b4cd6` (v1.2.0). Mission: make the cat the first character of the GizeVerse platform, on a cross-platform foundation without breaking the validated Windows app. The first public release, 1.3.0, is cut from this branch; it adds the long-run interaction fix ([13-interaction-reliability.md](13-interaction-reliability.md)).
 
 **Labels.**
 - REAL = executed here and observed.
@@ -47,7 +47,7 @@ Branch `feat/gizeverse-foundation`, cut from `feat/v1.2-lively` at `58b4cd6` (v1
 
 | Platform | What exists | Best evidence | Status (main capabilities) |
 |---|---|---|---|
-| Windows 10/11 | The full app (v1.2 behaviour, GizeCat names) | verify full, REAL lively scenarios, packaged smoke, benchmark on Windows 11 | IMPLEMENTED_AND_LOCALLY_VERIFIED |
+| Windows 10/11 | The full app (v1.2 behaviour, GizeVerse names) | verify full, REAL lively scenarios, packaged smoke, benchmark on Windows 11 | IMPLEMENTED_AND_LOCALLY_VERIFIED |
 | Web (desktop browsers) | The real character in a page; mouse and touch | Playwright on Chrome 156 and Edge 156 | IMPLEMENTED_AND_LOCALLY_VERIFIED (Windows Chrome/Edge); Firefox and Safari not run |
 | Linux X11 | Overlay with a compositing manager; floor only | Debian 12 container: builds, 3755 tests, packages (REAL); the app under Xvfb with the sandbox on (SIMULATED) | SIMULATED_OR_MOCK_TESTED; one-pixel click-through gap at the overlay origin |
 | Linux XWayland / Wayland | No overlay (it could block clicks); tray and Settings | unit tests | BLOCKED_BY_PLATFORM_OR_PERMISSION |
@@ -70,7 +70,7 @@ Branch `release/1.4.0-universal-devices`. **Not released**; 1.3.0 stays the curr
 ## Risks and next milestone
 
 1. **Owner decisions still open.** Security and conduct reports now go through GitHub private vulnerability reporting ([SECURITY.md](../../SECURITY.md)); no maintainer contact or legal identity is named. Still open: the deb/rpm homepage and maintainer, and whether the persistent identifiers ever change. See [11-open-source-readiness.md](11-open-source-readiness.md).
-2. **The installer-name rename to GizeCat.** It needs `scripts/upgrade-test.ps1` from 1.2.0 on a disposable Windows user or VM ([12-branding.md](12-branding.md)).
+2. **The installer display names.** It needs `scripts/upgrade-test.ps1` from 1.2.0 on a disposable Windows user or VM ([12-branding.md](12-branding.md)).
 3. **Electron runway.** Bump 44.9.3 → 44.10.x behind a Windows regression run. 44 is end-of-life on 2027-03-02; Electron 45 deprecates synchronous safeStorage.
 4. **Real-hardware runs.**
    - The macOS checklist ([04-macos.md](04-macos.md)).

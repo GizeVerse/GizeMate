@@ -1,4 +1,4 @@
-# Troubleshooting GizeCat on your device (1.4.0 release candidate)
+# Troubleshooting GizeMate on your device (1.4.0 release candidate)
 
 **Nothing in 1.4.0 has run on any device.** These are the problems we expect, based on the code and the platform documentation. Nobody has seen them happen yet. The words and screens on your device may differ from the ones here. If a step is wrong, please tell us ([how](#report-what-happened)).
 
@@ -39,7 +39,7 @@ Windows 10 on Arm has no x64 emulation (BLOCKED_BY_PLATFORM). The ARM64 build ha
 3. Left-click the icon to show the cat, or right-click it and choose **Call**.
 4. Press `Ctrl+Alt+Shift+C`.
 5. The cat hides on a monitor where a fullscreen app is in front. Check **Settings → Behavior → Fullscreen behaviour**.
-6. Quit from the tray, then open **Desktop Cat** from the Start menu. The installed name is still Desktop Cat ([why](../gizeverse/12-branding.md)).
+6. Quit from the tray, then open **GizeMate** from the Start menu (versions before 1.6.0 are listed as `Desktop Cat`; [naming](../gizeverse/12-branding.md)).
 7. Still nothing: look in `%APPDATA%\Desktop Cat\logs\main.log`. On a Windows on Arm PC, please report it: the ARM64 build has never run.
 
 ### Clicks do not reach the windows under the cat
@@ -58,7 +58,7 @@ Only the cat's body should catch the mouse. If anything else does:
 This is expected for an ad-hoc zip. Apple has not notarized it.
 
 1. Open the app once, and close the message. Do not move the app to the Trash.
-2. Open **System Settings → Privacy & Security**, scroll to **Security**, and click **Open Anyway** next to the message about Desktop Cat.
+2. Open **System Settings → Privacy & Security**, scroll to **Security**, and click **Open Anyway** next to the message about the app (macOS names its bundle, `Desktop Cat`).
 3. Confirm with your password or Touch ID, then choose **Open**.
 
 On macOS 15 and later this is the only way through the dialog. The older Control-click → Open bypass was removed. For a build you trust, Terminal also works: `xattr -dr com.apple.quarantine "/Applications/Desktop Cat.app"`.
@@ -70,11 +70,11 @@ An ad-hoc build is not equivalent to a notarized app or an App Store app ([more]
 1. Compare the zip's SHA-256 with `SHA256SUMS.txt`: `shasum -a 256 <file>`.
 2. Unpack the zip by double-clicking it in Finder. The app holds symbolic links, and another unzip tool may break them.
 3. Check you have the right zip. Apple menu → **About This Mac**: "Chip: Apple M…" needs `arm64`, and "Processor: … Intel …" needs `x64`.
-4. Move **Desktop Cat.app** to **Applications** and try the Gatekeeper steps again.
+4. Move the app (`Desktop Cat.app`) to **Applications** and try the Gatekeeper steps again.
 
 ### A Keychain prompt appears
 
-The item is "Desktop Cat Safe Storage". Saving an API key needs it, so a prompt then is expected. With no key saved, GizeCat does not ask for it just to report its status. Chromium's own cookie store may still ask at launch (not checked on a Mac). Each new ad-hoc build can ask again, because its signature changes.
+The item is `Desktop Cat Safe Storage`. Saving an API key needs it, so a prompt then is expected. With no key saved, GizeMate does not ask for it just to report its status. Chromium's own cookie store may still ask at launch (not checked on a Mac). Each new ad-hoc build can ask again, because its signature changes.
 
 ### The cat does not appear
 
@@ -86,7 +86,7 @@ The item is "Desktop Cat Safe Storage". Saving an API key needs it, so a prompt 
 
 ### Clicks do not reach the apps under the cat
 
-Quit GizeCat from the menu-bar icon or Activity Monitor. Please report it, and say so first in the report.
+Quit GizeMate from the menu-bar icon or Activity Monitor. Please report it, and say so first in the report.
 
 ### "Open at login" is missing or waiting
 
@@ -98,7 +98,7 @@ Quit GizeCat from the menu-bar icon or Activity Monitor. Please report it, and s
 
 ### The web address does not open
 
-The expected address, `https://gizeverse.github.io/GizeCat/`, is **not deployed**. Until the owner publishes the web app, there is nothing there.
+The expected address, `https://gizeverse.github.io/GizeMate/`, is **not deployed**. Until the owner publishes the web app, there is nothing there.
 
 You can host `GizeCat-web-1.4.0.zip` yourself on any static HTTPS host. Opening `index.html` from disk does not work.
 
@@ -117,23 +117,23 @@ A Safari tab and the Home Screen app may keep **separate storage**, so they can 
 - **Safari may clear the cat.** In a Safari tab, Safari may delete a site's data after 7 days without a visit. A Home Screen app keeps its own storage and its own day count.
 - Removing the Home Screen app deletes its storage, and the cat with it. Save the cat to a file first.
 
-### "GizeCat has not started"
+### "GizeMate has not started"
 
 The page shows this after 15 seconds if the app's code has not loaded, or if the browser is too old. A slow connection can also cause it; the message goes away if the cat starts after all.
 
 1. Check your connection.
-2. Close GizeCat and open it again.
+2. Close GizeMate and open it again.
 3. Update iPadOS. iPadOS 16.4 or later is assumed.
 
 ### What the offline line in Settings means
 
 | The line says | Meaning |
 |---|---|
-| Ready to work offline | GizeCat can start without a connection. |
-| Getting GizeCat ready to work offline | It is still saving its offline copy. Keep it open for a moment. |
-| A new version of GizeCat is ready | Close GizeCat and open it again to start the new version. |
-| GizeCat could not save an offline copy | It works while it is open, but needs a connection to start again. |
-| GizeCat cannot keep an offline copy here | It needs a connection to start. Check that the address is HTTPS. |
+| Ready to work offline | GizeMate can start without a connection. |
+| Getting GizeMate ready to work offline | It is still saving its offline copy. Keep it open for a moment. |
+| A new version of GizeMate is ready | Close GizeMate and open it again to start the new version. |
+| GizeMate could not save an offline copy | It works while it is open, but needs a connection to start again. |
+| GizeMate cannot keep an offline copy here | It needs a connection to start. Check that the address is HTTPS. |
 
 ### The cat does not show over other apps
 
@@ -170,11 +170,11 @@ Android refuses an update signed with a different key. The trial has its own app
 
 ### The Android System WebView is too old
 
-The app draws the cat with Android System WebView. An outdated WebView cannot start the app, and the page then shows "GizeCat has not started" after 15 seconds.
+The app draws the cat with Android System WebView. An outdated WebView cannot start the app, and the page then shows "GizeMate has not started" after 15 seconds.
 
 1. Open **Settings → Apps → Android System WebView** and note the version.
 2. Update it from Google Play.
-3. Open GizeCat again.
+3. Open GizeMate again.
 
 A WebView without `WEB_MESSAGE_LISTENER` can show the cat but cannot save a file, so the **Save** controls are hidden. Loading a file still works.
 
@@ -184,11 +184,11 @@ That is deliberate. These changes rebuild the page so the theme, system bars and
 
 ### I am stuck on the third-party notices page
 
-Android's Back button sends the app to the background from that page. Use the **Back to GizeCat** link at the top or bottom of the page.
+Android's Back button sends the app to the background from that page. Use the **Back to GizeMate** link at the top or bottom of the page.
 
 ### "Install app" is missing in Chrome
 
-The web app needs an HTTPS address, and the expected one, `https://gizeverse.github.io/GizeCat/`, is **not deployed**. On a self-hosted copy, open Chrome's menu (⋮) and look for **Install app** or **Add to Home screen**.
+The web app needs an HTTPS address, and the expected one, `https://gizeverse.github.io/GizeMate/`, is **not deployed**. On a self-hosted copy, open Chrome's menu (⋮) and look for **Install app** or **Add to Home screen**.
 
 ### The cat does not show over other apps
 
@@ -207,7 +207,7 @@ World events and the Cat Journal of 1.5.0 and 1.6.0 were removed in 1.7.0.
 ### The laser dot does not follow my pointer
 
 - **Windows:** Laser Mode must be on (Settings → Companion, tray, or the cat's menu). The dot follows the pointer on the cat's display only, and is not drawn over a display with a full-screen app in front. While you are pressing a button, typing, dragging or have the cat paused or hidden, the cat lets go of the light. Right-click the cat or use the tray menu to stop it.
-- **Android:** this is a limit of Android, not a fault. Over other apps GizeCat sees only touches and mouse or trackpad hover on the cat's own small touch window, and position hints from its own app window, so the dot follows just those and goes away when they stop; it cannot follow your finger over other apps. Also check that **Hunt and pounce** is on (Laser mode is greyed out without it) and that Laser mode is switched on again after opening the app, because it is off every time.
+- **Android:** this is a limit of Android, not a fault. Over other apps GizeMate sees only touches and mouse or trackpad hover on the cat's own small touch window, and position hints from its own app window, so the dot follows just those and goes away when they stop; it cannot follow your finger over other apps. Also check that **Hunt and pounce** is on (Laser mode is greyed out without it) and that Laser mode is switched on again after opening the app, because it is off every time.
 - The cat never catches the dot, and a sleeping cat wakes to it only after the dot has been around for a moment.
 
 ## Importing a profile
@@ -216,10 +216,10 @@ Nothing changes until you confirm the preview. If you see one of these messages,
 
 | Message | Meaning | What to do |
 |---|---|---|
-| This file is not a GizeCat profile. | The file is not a profile. | Pick the `gizecat-<name>-<date>.json` file you saved. |
-| This file is too large to be a GizeCat profile. | It is over 64 KiB. | Same as above. A real profile is a few KB. |
-| This profile was saved by a newer GizeCat. Update GizeCat on this device, then try again. | Its major format is newer than this app. | Update GizeCat on this device. |
-| This profile format is not supported. | The format cannot be read. | Save the cat again with a current GizeCat. |
+| This file is not a GizeMate profile. | The file is not a profile. | Pick the `gizemate-<name>-<date>.json` file you saved. |
+| This file is too large to be a GizeMate profile. | It is over 64 KiB. | Same as above. A real profile is a few KB. |
+| This profile was saved by a newer GizeMate. Update GizeMate on this device, then try again. | Its major format is newer than this app. | Update GizeMate on this device. |
+| This profile format is not supported. | The format cannot be read. | Save the cat again with a current GizeMate. |
 | This file holds a different GizeVerse character, which this version cannot load. | It is not a cat. | Use a cat's profile. |
 | This profile is damaged or was edited by hand, so it cannot be loaded. | The contents failed the checks. | Save the cat again on the first device. Do not edit the file. |
 | The file could not be read. | The system could not read it. | Copy it to the device again, then retry. |

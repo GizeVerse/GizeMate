@@ -1,4 +1,4 @@
-# GizeCat on macOS: foundation report
+# GizeMate on macOS: foundation report
 
 ## 1.4.0 update
 
@@ -11,12 +11,12 @@
 | D1 | **Floor only.** No window climbing, Dock surface or fullscreen detection in 1.4.0. The only permission-free source of other windows' bounds is `CGWindowListCopyWindowInfo`, which needs native code (koffi) that has never run; koffi stays out of the macOS payload. |
 | D2 | The panel overlay stays. By Electron's panel code it is on every Space and above fullscreen apps (it forces CanJoinAllSpaces and FullScreenAuxiliary), so the fullscreen setting has no effect on macOS. Review M1 is moot. |
 | D3 | **Overlay level `floating`** instead of `screen-saver` (this changes ADR 0004 G7): above normal windows, below pop-up menus, the menu bar, the Dock, Notification Center and system alerts, so the cat's hit region can never sit over a menu item. |
-| D4 | **Dock icon on by default**, with a darwin-only switch "Show GizeCat in the Dock" (`general.showDockIcon`) that sets the activation policy to `regular` or `accessory`. Never `LSUIElement`. |
+| D4 | **Dock icon on by default**, with a darwin-only switch "Show GizeMate in the Dock" (`general.showDockIcon`) that sets the activation policy to `regular` or `accessory`. Never `LSUIElement`. |
 | D5 | **Template menu-bar icons** (black plus alpha) with a different shape per state: paused shows bars, vision shows a ring eye (a privacy indicator). A click opens the menu and never toggles the cat. |
 | D6 | **Open at login through SMAppService** (`app.setLoginItemSettings({ openAtLogin })`), in a separate darwin service; the Windows startup code is untouched. **Off by default, opt-in only.** No writes at startup. Write gate: packaged, not a test run, `DESKTOP_CAT_LOGIN_ITEM` not `off`, and the app in /Applications. Every macOS status (`requires-approval`, `not-registered`, `not-found`, turned on in System Settings) maps to a reason in Settings. |
 | D7 | A quick quit at logout or shutdown: the quit animation is skipped, the cat is saved at once, and disposal is bounded at 500 ms. |
 | D8 | An explicit application menu (About, Services, Hide Others, Show All, Quit) **without Hide**, so Cmd+H can never order the overlays out. Edit and Window menus stay. |
-| D9 | **No permissions:** no Accessibility, Screen Recording or Input Monitoring request, no screen-capture usage string. Perception stays fail-closed until it has a consent design and a per-OS exclusion identity. Electron's camera, microphone, audio-capture and Bluetooth usage strings are replaced with "GizeCat never uses …; choose Don't Allow". |
+| D9 | **No permissions:** no Accessibility, Screen Recording or Input Monitoring request, no screen-capture usage string. Perception stays fail-closed until it has a consent design and a per-OS exclusion identity. Electron's camera, microphone, audio-capture and Bluetooth usage strings are replaced with "GizeMate never uses …; choose Don't Allow". |
 | D10 | **Minimal entitlements:** `com.apple.security.cs.allow-jit` only, in `build/entitlements.mac.plist` and the inherit plist, with the hardened runtime. Fallback if a signed build fails to start: `allow-unsigned-executable-memory`. |
 | D11 | **Artifact matrix.** A macOS runner builds DMG and zip for x64, arm64 and universal: job `developer-id` signs and notarizes with the owner's secrets, and job `adhoc` signs ad hoc without secrets (hardened runtime off). A Linux environment (a disposable WSL 2 distro on Windows, or a container) builds ad-hoc zips for x64 and arm64 only. Every ad-hoc file carries `-adhoc` in its name (`GizeCat-<version>-mac-<arch>-adhoc.zip`, and `.dmg` from the runner), so it cannot be confused with a notarized build. |
 | D12 | Signed builds come only from a manual workflow (`macos-packages.yml`, `workflow_dispatch`) in the GitHub Environment `macos-signing` with a required reviewer. The workflow has never been started, and it cannot be started until its file is on `main`. |
@@ -95,7 +95,7 @@ Status: **IMPLEMENTED_BUT_NOT_PLATFORM_VERIFIED.** No Mac, no macOS VM and no Xc
 | Reachability | The Dock icon stays. `activate` (a Dock click, or a launch from Finder while running) opens Settings and shows the cat, after a 3 s grace for the launch's own activation. The menu-bar icon is the tray. | src/main/index.ts, src/main/platform/index.ts | platformServices.test.ts (flag); the event itself UNVERIFIED |
 | Saving at shutdown | `powerMonitor` `shutdown` calls the same synchronous save as Windows' session-end window | src/main/app.ts | flag unit-tested; the event UNVERIFIED |
 | Idle | `powerMonitor.getSystemIdleTime()` in coarse mode: no typing inference | src/main/win32/activityMonitor.ts | activityMonitor.test.ts (a 1 s source at the real 50 ms poll) |
-| Secrets | safeStorage (the Keychain item is keyed on the app name "Desktop Cat", which is frozen: review M6) | src/main/store/secretStore.ts | existing suite |
+| Secrets | safeStorage (the Keychain item is keyed on the app name `Desktop Cat`, which is frozen: review M6) | src/main/store/secretStore.ts | existing suite |
 | Startup at sign-in | Explicitly blocked ("not supported on this platform yet"); nothing is registered | loginItemReconcile.ts | loginItemService.test.ts |
 | Perception | Fail-closed, as before: no per-OS process identity for the privacy exclusions, and no Screen Recording consent design | perception/* | existing suite |
 | Window surfaces, Dock surface, tab strips, fullscreen awareness | Not implemented: the cat lives on the work-area floor | — | capability table |
@@ -109,7 +109,7 @@ Status: **IMPLEMENTED_BUT_NOT_PLATFORM_VERIFIED.** No Mac, no macOS VM and no Xc
 2. **Startup.**
    - Run `npm run dev`. The log (`~/Library/Application Support/Desktop Cat/logs/`) must show `platform {"id":"darwin","coordinates":"logical","overlay":true}`, `display topology` with your displays, `overlay created` per display, and `platform capabilities` with the expected unavailable list.
 3. **T8 first (the invariant).**
-   - Click, scroll and drag on apps under every part of the overlay except the cat. Everything must work exactly as without GizeCat.
+   - Click, scroll and drag on apps under every part of the overlay except the cat. Everything must work exactly as without GizeMate.
    - Then click the cat: it must react on the **first** click (`acceptFirstMouse`).
 4. **Stacking.**
    - The cat stays above normal windows and above the menu bar level.

@@ -1,4 +1,4 @@
-# Brief: optional AI-vision adapters for "Desktop Cat"
+# Brief: optional AI-vision adapters for "GizeMate"
 
 Labels: **[V]** means I read it in the cited doc or source. **[I]** means inference or recommendation. Nothing was installed or run, and no local service was contacted.
 

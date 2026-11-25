@@ -1,4 +1,4 @@
-# Living Companion (since GizeCat 1.5.0)
+# Living Companion (since GizeMate 1.5.0)
 
 The Living Companion is the layer that gives the companion a life of its own beyond walking about. It arrived in 1.5.0; **GizeMate (1.6.0) made it multi-character:** the same engine, Laser Mode, mood and sleep depth serve whichever of seven characters is active (one at a time), each with its own companion state; see [the characters](../characters/README.md). This folder was written for the cat; unless a page says otherwise, "the cat" below is the cat's behaviour, and the other characters differ only through their data module (tuning, signature behaviours, reactions, voice). It offers seven selectable personalities, a derived mood, deeper sleep, an opt-in Laser Mode, calmer motion and soft sounds. It runs on Windows and on Android (the floating cat and the in-app cat).
 
@@ -55,7 +55,7 @@ The sim stays the source of truth for the cat's body. The user's drag, throw, ta
 | | Windows 10/11 | Android (floating cat and in-app cat) |
 |---|---|---|
 | Personalities and mood | Same code. | Same code (the web host runs the same sim). |
-| Laser Mode source | A dot drawn on the overlay at the real pointer position. The system cursor is untouched. | Only the touches and mouse hover Android delivers to the cat's small touch window, and short position hints from GizeCat's own app window. No global tracking, no new permission. |
+| Laser Mode source | A dot drawn on the overlay at the real pointer position. The system cursor is untouched. | Only the touches and mouse hover Android delivers to the cat's small touch window, and short position hints from GizeMate's own app window. No global tracking, no new permission. |
 | Laser Mode start and stop | Tray menu, cat context menu, or the Companion settings page. | The Laser mode switch in the Interactions section of the home panel. |
 | Reduced motion | The Accessibility switch, and the system "reduce animations" setting (`systemPreferences.getAnimationSettings`). | The panel switch, and Android's "Remove animations" (it reaches the WebView as `prefers-reduced-motion`). |
 | Cat memory file | `cat-state.json` in the app's user data folder. | The app's private WebView storage on the device (key `gizecat.web.cat.v1`). |

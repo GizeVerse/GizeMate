@@ -1,6 +1,6 @@
-# Release owner actions: GizeCat 1.4.0 signing and publication
+# Release owner actions: GizeMate 1.4.0 signing and publication
 
-Everything that only the owner can do before GizeCat 1.4.0 ships signed, in a workable order. Agents prepared the workflows, scripts and guides; none of the steps below has been done.
+Everything that only the owner can do before GizeMate 1.4.0 ships signed, in a workable order. Agents prepared the workflows, scripts and guides; none of the steps below has been done.
 
 Labels:
 - **[PAID]** costs money;
@@ -30,8 +30,8 @@ Never paste a secret into a chat, an issue, a commit, a log or a message to an a
    - **[APPROVAL]** Publish a "Code signing policy" page with SignPath's credit line, the team roles and a privacy policy link, and mention it on the home and download pages.
    - Turn on MFA for every account with access to SignPath and the repository.
    - Settle two points with SignPath:
-     - the product name "Desktop Cat" (frozen) versus the project name GizeCat;
-     - whether round 1 is wanted, given that `DesktopCatUia.exe` has no version resource and `DesktopCat.exe` is an upstream Electron binary.
+     - that the version resources must carry the product name GizeMate;
+     - whether round 1 is wanted, given that `DesktopCatUia.exe` carries no version number and `DesktopCat.exe` is an upstream Electron binary.
 2. **[CREDENTIAL]** In SignPath, create:
    - the project, with the GitHub trusted build system;
    - a release signing policy with manual approval;
@@ -68,7 +68,7 @@ Never paste a secret into a chat, an issue, a commit, a log or a message to an a
 
 ## 4. iPadOS and web (PWA)
 
-1. **[APPROVAL]** Decide that the web app may be public at the project-site address (expected `https://gizeverse.github.io/GizeCat/`). A project site shares its origin with the organization's other Pages sites.
+1. **[APPROVAL]** Decide that the web app may be public at the project-site address (expected `https://gizeverse.github.io/GizeMate/`). A project site shares its origin with the organization's other Pages sites.
 2. Bring `pages.yml` to `main`. The `github-pages` environment deploys from `main` only.
 3. **[APPROVAL]** Run `pages.yml`, then open the address the deploy job prints. Until then the site does not exist (HTTP 404 on 2026-11-10).
 

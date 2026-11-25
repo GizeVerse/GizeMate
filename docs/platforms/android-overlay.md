@@ -1,10 +1,10 @@
 # The floating cat on Android (1.4.1, interaction update 1.4.2, Living Companion 1.5.0)
 
-GizeCat on an Android tablet can float over the launcher and other apps, like the desktop cat. This page is the design, the permissions, the limits and the install steps. Status words: [README.md](README.md#status-vocabulary-for-140).
+GizeMate on an Android tablet can float over the launcher and other apps, like the cat on a desktop. This page is the design, the permissions, the limits and the install steps. Status words: [README.md](README.md#status-vocabulary-for-140).
 
 **1.5.0 at a glance (release candidate: nothing is published or tagged, and nothing in 1.5.0 has been run by anyone).** Android versionName `1.5.0`, versionCode `10500` (`android/version.properties`). The Living Companion on Android (the stage window, Laser Mode on the sources Android allows, the sectioned home panel, personality profiles, sound switches, reduced motion; the world events and Cat Journal of 1.5.0 were removed in 1.7.0) is IMPLEMENTED and statically verified only (type-check, lint, read-only review); it is NOT RUN on a device, an emulator or a simulator, and not OWNER-VERIFIED. Everything marked 1.4.1 or 1.4.2 below keeps its own status. The permission set did not change: exactly four.
 
-**What has and has not run.** The owner installed GizeCat 1.4.2 (the [stable release](https://github.com/GizeVerse/GizeMate/releases/tag/v1.4.2)) on **one physical Android phone** and reports that the floating cat worked: overlay above other apps, dragging and throwing, screen-edge movement and climbing, touch interaction, using apps underneath, rotation and landscape, the control panel, and switching apps with the cat staying as it was. That is an owner report about one phone; the maintainers ran no test, emulator or simulator, and **tablets and other manufacturers' phones are not individually verified** (vendor battery managers and overlay rules may differ). The status rows below that say "never run" or THEORETICALLY_COMPATIBLE_NOT_EXECUTED describe what was executed by the build tooling; read them together with this report. The slight opacity reduction on Android 12+ was accepted by the owner as a minor platform limit.
+**What has and has not run.** The owner installed GizeMate 1.4.2 (the [stable release](https://github.com/GizeVerse/GizeMate/releases/tag/v1.4.2)) on **one physical Android phone** and reports that the floating cat worked: overlay above other apps, dragging and throwing, screen-edge movement and climbing, touch interaction, using apps underneath, rotation and landscape, the control panel, and switching apps with the cat staying as it was. That is an owner report about one phone; the maintainers ran no test, emulator or simulator, and **tablets and other manufacturers' phones are not individually verified** (vendor battery managers and overlay rules may differ). The status rows below that say "never run" or THEORETICALLY_COMPATIBLE_NOT_EXECUTED describe what was executed by the build tooling; read them together with this report. The slight opacity reduction on Android 12+ was accepted by the owner as a minor platform limit.
 
 | Item | Status |
 |---|---|
@@ -47,9 +47,9 @@ Source: `android/app/src/main/java/io/github/gizeverse/gizecat/` (`FloatingCatSe
 
 Nothing asks for anything when the app opens. Tapping **Float over apps** without the permission opens an explanation (the app screen, not a system dialog):
 
-> **Let your cat walk over other apps.** GizeCat needs Android's "Display over other apps" permission to draw the cat on top of your launcher and other apps. Without it the cat can only live inside this app, which keeps working normally.
-> GizeCat uses it only to draw the cat. It does not read what is on your screen, does not record anything and never touches the network. The cat takes touches only where it is drawn, and a small area around it.
-> Android will open its own settings page. Turn on GizeCat there, then come back. You can turn it off again at any time.
+> **Let your cat walk over other apps.** GizeMate needs Android's "Display over other apps" permission to draw the cat on top of your launcher and other apps. Without it the cat can only live inside this app, which keeps working normally.
+> GizeMate uses it only to draw the cat. It does not read what is on your screen, does not record anything and never touches the network. The cat takes touches only where it is drawn, and a small area around it.
+> Android will open its own settings page. Turn on GizeMate there, then come back. You can turn it off again at any time.
 
 with **Open Android settings** and **Not now**.
 
@@ -73,7 +73,7 @@ Still **not** requested: internet (the OS forbids the app any network access), s
 
 Do not assume Google Play accepts the overlay. Policy and forms change; read them before submitting. What is known when this was written (not verified against the current Play Console, so UNVERIFIED):
 
-- `SYSTEM_ALERT_WINDOW` is allowed only where it is essential to the app's core functionality, and the draw-over-apps use must be justified. The justification for GizeCat: **the floating cat is the product** (a desktop pet that lives over other apps); the app remains useful without it.
+- `SYSTEM_ALERT_WINDOW` is allowed only where it is essential to the app's core functionality, and the draw-over-apps use must be justified. The justification for GizeMate: **the floating cat is the product** (a desktop pet that lives over other apps); the app remains useful without it.
 - A foreground service of type `specialUse` needs a declaration in the Play Console: what the service does, why no standard type fits, and a subtype. The manifest carries the subtype text: *"Keeps the user's floating desktop-pet cat window displayed over other apps while it is running. Started and stopped only by the user."* Play may ask for a short video of the feature.
 - Both items need a human in the Play Console; none was filed. The draft store texts are in [docs/store/google-play/](../store/google-play/permissions.md).
 - The owner decides whether to publish a build with the overlay on Google Play, or only as a sideloaded preview and on GitHub.
@@ -106,7 +106,7 @@ On Windows the cat can follow the global cursor. Android's event model does not 
 
 1. **Touches received by the cat's own touch window** (the finger on or next to the cat).
 2. **A mouse or trackpad pointer over the cat's touch window** (hover and leave, which Android delivers to the window under the pointer).
-3. **Touches inside GizeCat's own app window** while it is open (the app forwards a position-only hint; it contains no view or content data).
+3. **Touches inside GizeMate's own app window** while it is open (the app forwards a position-only hint; it contains no view or content data).
 
 A hint is used only while fresh (about 1.8 s) and is never kept as a standing pointer. No AccessibilityService, screen capture, hidden input hook, notification listener, root or privileged API is used, and no permission was added. The cat's play-with-cursor setting (`cursorPlay`) governs how it reacts, exactly as on the desktop.
 
@@ -124,10 +124,10 @@ Written from the code (`src/web/androidPanel.ts`, `stageWindow.ts`, `overlaySurf
 
 ### Laser mode (1.5.0)
 
-It is a session switch (off at every app start, never stored in the settings or in a profile). The red dot is a light: the cat reaches toward it and never catches it. What Android lets GizeCat see:
+It is a session switch (off at every app start, never stored in the settings or in a profile). The red dot is a light: the cat reaches toward it and never catches it. What Android lets GizeMate see:
 
 - In the app's own cat page the dot follows your finger or mouse anywhere on that page.
-- Over other apps Android shows GizeCat only a touch or mouse pointer on the cat's own touch window and a touch inside GizeCat's own app window (a position-only hint). The dot follows just those, for about 1.8 s after the last one (`HINT_TTL_MS`), and then goes away.
+- Over other apps Android shows GizeMate only a touch or mouse pointer on the cat's own touch window and a touch inside GizeMate's own app window (a position-only hint). The dot follows just those, for about 1.8 s after the last one (`HINT_TTL_MS`), and then goes away.
 - It cannot follow your finger over other apps. Nothing tracks the pointer globally, and no permission, accessibility service or hidden input hook was added: the manifest still has exactly four permissions.
 - Because the two WebViews are separate, the panel hands the switch to the floating page through a small record of one boolean (laser) in the app's private storage plus native's existing "settings changed" message. The app clears the record every time it starts. It holds no position and no cat.
 
@@ -171,10 +171,10 @@ Traced through the code, **not reproduced on a device**:
 
 **1.5.0 (release candidate, not published, not tagged).** `package.json` is 1.5.0 and the Android app is versionName `1.5.0`, versionCode `10500`. The build tooling names the Android outputs under `release/1.5.0/android/` (`GizeCat-1.5.0-android-unsigned.apk`, `GizeCat-1.5.0-android-unsigned.aab` and the trial APK `GizeCat-1.5.0-android-trial-debugsigned.apk`, signed with the Android debug certificate; the names come from `scripts/android-gradle.mjs`, which names the files without `-unsigned` only if a release key was configured), with checksums in `release/1.5.0/SHA256SUMS.txt` once the maintainer records them. The release APK and AAB are unsigned and cannot be installed or uploaded until the owner signs them; the trial APK is debug-signed, is a sideload preview, and must never be distributed as a production release. No verified publisher, Play approval or malware-free result is claimed. The 1.4.1 section below is kept as the historical description of that release.
 
-**GizeCat 1.4.1 is an Android-focused update. Windows and macOS are not updated:** the Windows installers stay the 1.4.0 Preview files (`Desktop-Cat-Setup-1.4.0-x64.exe` and `-arm64.exe`), macOS and iPadOS are not part of this release, and `package.json`, the desktop version, the hosted web app and the browser build stay 1.4.0. The Android app has its own version in `android/version.properties`: versionName `1.4.1`, versionCode `10402`. (The earlier trial APKs were 10400 for 1.4.0 and 10401 for the unpublished 1.4.0-overlay.1 build.) The bundled web app's About line shows 1.4.1 inside the Android app only.
+**GizeMate 1.4.1 is an Android-focused update. Windows and macOS are not updated:** the Windows installers stay the 1.4.0 Preview files (`Desktop-Cat-Setup-1.4.0-x64.exe` and `-arm64.exe`), macOS and iPadOS are not part of this release, and `package.json`, the desktop version, the hosted web app and the browser build stay 1.4.0. The Android app has its own version in `android/version.properties`: versionName `1.4.1`, versionCode `10402`. (The earlier trial APKs were 10400 for 1.4.0 and 10401 for the unpublished 1.4.0-overlay.1 build.) The bundled web app's About line shows 1.4.1 inside the Android app only.
 
 The one published file is `GizeCat-1.4.1-android-trial-debugsigned.apk`, a **sideload preview signed with the Android debug key**:
-- application id `io.github.gizeverse.gizecat.trial` (unchanged), label "GizeCat (trial)", versionName `1.4.1-trial`, versionCode 10402, not debuggable;
+- application id `io.github.gizeverse.gizecat.trial` (unchanged), label ending in "(trial)", versionName `1.4.1-trial`, versionCode 10402, not debuggable;
 - signing certificate SHA-256 `162fffa6298efb7c668a7b4f41ae87720c90caa383b460449737e53dadcd53a1`, the same as the published 1.4.0 trial APK, so it installs **over** it and keeps the cat and the settings;
 - **never a production release, and not a Google Play build.** The unsigned release APK and AAB are not published and cannot be installed (Android refuses an unsigned APK, Google Play an unsigned AAB) until the owner signs them with the upload key ([android-signing.md](android-signing.md)).
 
@@ -185,7 +185,7 @@ The release page lists the APK's size and SHA-256 in `SHA256SUMS.txt`; check it 
 1. On the tablet, download `GizeCat-1.4.1-android-trial-debugsigned.apk` from the release page, in Chrome or the Files app.
 2. Optional, on a computer: `Get-FileHash .\GizeCat-1.4.1-android-trial-debugsigned.apk -Algorithm SHA256` and compare it with `SHA256SUMS.txt`.
 3. Open the APK. Android asks you to allow installs from that app (Chrome or Files): turn on **Allow from this source**, go back, tap **Install**. Google Play Protect may warn about an app from outside Play; that is expected.
-4. Open **GizeCat (trial)**.
+4. Open the app whose label ends in **(trial)**.
 
 With a computer and USB debugging: `adb install -r GizeCat-1.4.1-android-trial-debugsigned.apk`.
 
@@ -198,14 +198,14 @@ With a computer and USB debugging: `adb install -r GizeCat-1.4.1-android-trial-d
 
 ## Grant and revoke the overlay permission
 
-- **Grant:** in the app tap **Float over apps**, read the explanation, tap **Open Android settings**, switch **Allow display over other apps** on for GizeCat, then go back. The cat starts by itself when you return with the permission on. Android's page can also be reached by hand: Settings, Apps, GizeCat (trial), **Display over other apps** (or Settings, Apps, Special app access, **Display over other apps**; the names vary by maker).
-- **Android 13 and later** also asks once whether GizeCat may show notifications. Allow it to get Pause, Hide and Stop in the notification; declining changes nothing else, the same buttons are in the app.
+- **Grant:** in the app tap **Float over apps**, read the explanation, tap **Open Android settings**, switch **Allow display over other apps** on for GizeMate, then go back. The cat starts by itself when you return with the permission on. Android's page can also be reached by hand: Settings, Apps, the app whose label ends in "(trial)", **Display over other apps** (or Settings, Apps, Special app access, **Display over other apps**; the names vary by maker).
+- **Android 13 and later** also asks once whether GizeMate may show notifications. Allow it to get Pause, Hide and Stop in the notification; declining changes nothing else, the same buttons are in the app.
 - **Revoke:** switch the same setting off. The floating cat stops at once with a plain message, and the app keeps working with the cat inside it. Nothing asks again until you tap **Float over apps** again.
 - **Stop the cat without revoking:** **Stop floating cat** in the app or **Stop** in the notification.
 
 ## The foreground service notification
 
-While the cat floats, Android requires a notification (it is the foreground service's, low-importance, silent and hidden on the lock screen). It has **Pause** or **Resume**, **Hide** or **Show**, and **Stop**; tapping it opens GizeCat's settings. With notifications turned off for the app, the service still runs and the controls are in the app, and Android's list of running apps can stop it.
+While the cat floats, Android requires a notification (it is the foreground service's, low-importance, silent and hidden on the lock screen). It has **Pause** or **Resume**, **Hide** or **Show**, and **Stop**; tapping it opens GizeMate's settings. With notifications turned off for the app, the service still runs and the controls are in the app, and Android's list of running apps can stop it.
 
 ## Characters (unreleased 1.6.0, GizeMate)
 

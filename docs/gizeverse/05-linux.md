@@ -1,4 +1,4 @@
-# GizeCat on Linux (X11, XWayland, Wayland): foundation report
+# GizeMate on Linux (X11, XWayland, Wayland): foundation report
 
 Status per capability: [capability matrix](capability-matrix.md), Linux sections.
 - **Executed here:** only own Docker containers from the local `node:24-bookworm-slim` image (Debian 12 "bookworm", Node 24.21.0, x86_64), with Electron 44.9.3 under **Xvfb**, a virtual X server with no desktop session.
@@ -77,10 +77,10 @@ Runtime report in the log: `platform capabilities {"id":"linux-x11","unavailable
 
 The packaged app in the container:
 - **With the sandbox, default container:** Chromium could not create its namespaces and exited. It did **not** fall back to running unsandboxed (REAL).
-- **With `--no-sandbox`:** it printed "GizeCat cannot start safely …" and exited with code 1 before creating any logger or window (REAL). Electron prints pre-ready error boxes to stderr on Linux.
+- **With `--no-sandbox`:** it printed the "cannot start safely …" refusal and exited with code 1 before creating any logger or window (REAL). Electron prints pre-ready error boxes to stderr on Linux.
 - **Rerun with the namespace capability (`60c408b`, REAL in the container):** the tar.gz build **started with its sandbox**, created its overlay (with xcompmgr), logged its capability report, and had 0 error lines. With `DESKTOP_CAT_TEST=1` set it still ran as `packaged:true, test:false`, so the test hooks stayed off. With `--no-sandbox` it printed the refusal and exited with code 1, with no logger and no overlay. Artifacts: AppImage 126,524,084 bytes, tar.gz 120,332,777 bytes; slightly smaller since `out/web` is excluded (review H1).
 
-The packages are unsigned. deb and rpm are not configured: they need a homepage and a maintainer e-mail, which the owner must choose. On Ubuntu 24.04 and later an AppImage often has no usable sandbox (AppArmor restricts unprivileged user namespaces), and the packaged GizeCat then refuses to start rather than run unsandboxed. A deb with an AppArmor profile, or a Flatpak, is the route to a usable Linux package.
+The packages are unsigned. deb and rpm are not configured: they need a homepage and a maintainer e-mail, which the owner must choose. On Ubuntu 24.04 and later an AppImage often has no usable sandbox (AppArmor restricts unprivileged user namespaces), and the packaged GizeMate then refuses to start rather than run unsandboxed. A deb with an AppArmor profile, or a Flatpak, is the route to a usable Linux package.
 
 ## Not verified (needs real Linux desktops)
 

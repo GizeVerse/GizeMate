@@ -1,6 +1,6 @@
-# Desktop Cat — Privacy policy
+# GizeMate — Privacy policy
 
-Desktop Cat is a local desktop companion. It has **no accounts, no telemetry, no analytics, no crash upload and no update pings**. With default settings it makes **no network requests at all**.
+GizeMate is a local desktop companion. It has **no accounts, no telemetry, no analytics, no crash upload and no update pings**. With default settings it makes **no network requests at all**.
 
 The sections below describe the Windows app. The 1.4.0 release candidate adds macOS, an installable web app for tablets and browsers, an Android app and a portable profile file: see [Other devices (1.4.0 release candidate)](#other-devices-140-release-candidate) and the comparison in [docs/platforms/privacy-and-permissions.md](platforms/privacy-and-permissions.md).
 
@@ -73,7 +73,7 @@ This section describes what the code does. Sources: `src/shared/companion.ts`, `
 - **Mood.** The cat's mood (happy, curious, sleepy, startled…) is worked out from its stats, drives and what it is doing. It is never written to disk (the cat's needs and drives, which the file has held since 1.2, are unchanged). The settings pages show it live only.
 - **Laser Mode.** A session choice: off at every start, not part of the settings, never in a profile.
 
-**Laser Mode.** Off by default and only for the session. On Windows the red dot is drawn on the overlay at the pointer position the app already reads while it runs (`GetCursorPos`, see the table above); it reads nothing more, does not move or change the system cursor, and the position is used for the next frame only: never stored, never logged (the log records only that the mode went on or off), never sent. No dot is drawn over a display with a full-screen app in front unless you told the cat to ignore full-screen apps. On Android the dot follows only what Android hands GizeCat: touches and mouse hover on the cat's own small touch window, and touches inside GizeCat's own app window, for about 1.8 seconds after the last one. There is no global pointer tracking and no new permission. On Android a one-value record (`laser`: a boolean, no position, no cat) in the app's private storage passes the session switch from the app's screen to the floating cat's page; the app clears it every time it starts.
+**Laser Mode.** Off by default and only for the session. On Windows the red dot is drawn on the overlay at the pointer position the app already reads while it runs (`GetCursorPos`, see the table above); it reads nothing more, does not move or change the system cursor, and the position is used for the next frame only: never stored, never logged (the log records only that the mode went on or off), never sent. No dot is drawn over a display with a full-screen app in front unless you told the cat to ignore full-screen apps. On Android the dot follows only what Android hands GizeMate: touches and mouse hover on the cat's own small touch window, and touches inside GizeMate's own app window, for about 1.8 seconds after the last one. There is no global pointer tracking and no new permission. On Android a one-value record (`laser`: a boolean, no position, no cat) in the app's private storage passes the session switch from the app's screen to the floating cat's page; the app clears it every time it starts.
 
 **Sound.** Still **off by default** (`sound.enabled`). Sounds are synthesized in the overlay; there are no recordings and no microphone access. The companion's own sounds have a second switch (`sound.cat`), on once sound is on.
 
@@ -104,9 +104,9 @@ The ARM64 installer is the same app with the ARM64 build of its native library. 
 
 ### macOS
 
-- **No permission prompts.** 1.4.0 never asks for Accessibility, Screen Recording, Input Monitoring, camera, microphone or Bluetooth. Electron's built-in reasons for camera, microphone, audio capture and Bluetooth are replaced with "GizeCat never uses …; choose Don't Allow".
+- **No permission prompts.** 1.4.0 never asks for Accessibility, Screen Recording, Input Monitoring, camera, microphone or Bluetooth. Electron's built-in reasons for camera, microphone, audio capture and Bluetooth are replaced with "GizeMate never uses …; choose Don't Allow".
 - **No screen analysis.** Perception is not available on macOS and fails closed: no capture code runs, and no Screen Recording prompt can appear. Window titles and window positions of other apps are not read (the cat stays on the floor).
-- **Files:** the same files as on Windows, in `~/Library/Application Support/Desktop Cat`. API keys, if any, are protected by the macOS Keychain (item "Desktop Cat Safe Storage"). With no key saved, GizeCat does not ask the Keychain for its status. Saving a key is what first needs it. Chromium's own cookie store may still ask (not checked on a Mac).
+- **Files:** the same files as on Windows, in `~/Library/Application Support/Desktop Cat`. API keys, if any, are protected by the macOS Keychain (item `Desktop Cat Safe Storage`). With no key saved, GizeMate does not ask the Keychain for its status. Saving a key is what first needs it. Chromium's own cookie store may still ask (not checked on a Mac).
 - **Exclusion list:** the Apps exclusion list has no effect on macOS, because screen analysis is unavailable there.
 - **Hide from screenshots** is a request to the system. Newer capture tools may still show the cat.
 - **Open at login** is off by default and written only when you turn it on, for the app in /Applications. The app writes nothing at startup.
@@ -115,10 +115,10 @@ The ARM64 installer is the same app with the ARM64 build of its native library. 
 ### The web app (iPad, Android Chrome, desktop browsers)
 
 - **Permissions:** none. No camera, microphone, location or notifications. The installed web app asks the browser to keep its storage (`navigator.storage.persist()`); the browser decides by itself.
-- **Network:** the page itself cannot make requests (CSP `connect-src 'none'`). The only traffic is the browser loading the app's own files from the site that hosts it: on first load, once per version when the service worker keeps an offline copy, and the browser's own update checks of `sw.js` and the manifest. No page data is ever sent. The host's server may log those file requests, like any website; GizeCat has no control over that.
+- **Network:** the page itself cannot make requests (CSP `connect-src 'none'`). The only traffic is the browser loading the app's own files from the site that hosts it: on first load, once per version when the service worker keeps an offline copy, and the browser's own update checks of `sw.js` and the manifest. No page data is ever sent. The host's server may log those file requests, like any website; GizeMate has no control over that.
 - **Storage keys:** localStorage `gizecat.web.cat.v1` (the cat), `gizecat.web.characters.v1` (UNRELEASED 1.6.0: the other characters' companions, one entry each, same kind of content as the cat's) and `gizecat.web.settings.v1` (its settings, including personality and the chosen character and language). The service-worker cache `gizecat-shell-<scope hash>-<version>-<hash>` holds only the app's own files.
 - **Deleting:** Settings → Start again → **Start over with a new cat** (the cat and its settings), removing the Home Screen app or uninstalling the installed app, or clearing the site's data in the browser. Safari may delete a Safari tab's data after 7 days without a visit; a Home Screen app keeps its own storage.
-- **Shared origin:** on a GitHub project site, the web app shares its browser storage and caches with every other GitHub Pages site of the same owner. The expected address, `https://gizeverse.github.io/GizeCat/`, would be such a site; it is not deployed. GizeCat deletes only older caches of its own copy (`gizecat-shell-<scope hash>-*`). A custom domain avoids the sharing.
+- **Shared origin:** on a GitHub project site, the web app shares its browser storage and caches with every other GitHub Pages site of the same owner. The expected address, `https://gizeverse.github.io/GizeMate/`, would be such a site; it is not deployed. GizeMate deletes only older caches of its own copy (`gizecat-shell-<scope hash>-*`). A custom domain avoids the sharing.
 - **No keyboard listening.** The build fails if the web files contain key-listener code. The name field reads its value when you finish editing it, like any form field; Escape closing the sheet is the browser's own dialog behaviour.
 - **Licences page:** `licenses.html` shows the third-party notices. It is static: no script, no form, and its own strict Content Security Policy. It is one more of the app's own files, kept for offline use. It sends and stores nothing.
 
@@ -136,7 +136,7 @@ The ARM64 installer is the same app with the ARM64 build of its native library. 
 
 ### Build and signing secrets (not your data)
 
-Signing a release needs the project owner's keys: an Android upload keystore, an Apple Developer ID certificate and notarization key, a Windows code-signing certificate. None of them exists in any GizeCat app, installer or web bundle, and no app ever reads them. They have nothing to do with your data. The owner keeps them outside the repository, and in CI they live only in protected GitHub Environments (`android-signing`, `macos-signing`, `windows-signing`). The workflows that use them are manual and have never been started ([threat model](THREAT_MODEL.md), T22).
+Signing a release needs the project owner's keys: an Android upload keystore, an Apple Developer ID certificate and notarization key, a Windows code-signing certificate. None of them exists in any GizeMate app, installer or web bundle, and no app ever reads them. They have nothing to do with your data. The owner keeps them outside the repository, and in CI they live only in protected GitHub Environments (`android-signing`, `macos-signing`, `windows-signing`). The workflows that use them are manual and have never been started ([threat model](THREAT_MODEL.md), T22).
 
 ### The profile file
 
@@ -147,4 +147,4 @@ Signing a release needs the project owner's keys: an Android upload keystore, an
 - It is plain, unencrypted JSON, at most 64 KiB, written only where you choose. No network and no account are involved. It is a copy, not a sync.
 - **An import never weakens privacy:** it never turns on screen analysis, AI or consent; it never touches startup, shortcuts or diagnostics; it never switches tab-strip reading back on (`tabStrips`, `explorerTabs`, `terminalTabs`) when it is off on the device; and device-only settings stay as they are.
 - Loading a different cat replaces the current one: its stats, drives and memory reset, and its place on screen stays. Loading the same cat updates its personality and keeps its memory unless you choose "what it has learned".
-- A file from a newer major format version is refused ("update GizeCat"); a newer minor version loads, and a few details may not.
+- A file from a newer major format version is refused ("update GizeMate"); a newer minor version loads, and a few details may not.

@@ -1,6 +1,6 @@
 # Third-party notices
 
-GizeCat (formerly Desktop Cat) is MIT-licensed (see `LICENSE`). It ships or bundles the following third-party software.
+GizeMate is MIT-licensed (see `LICENSE`). It ships or bundles the following third-party software.
 
 ## Shipped in the installer
 

@@ -1,6 +1,6 @@
-# GizeCat on Windows (1.4.0 release candidate)
+# GizeMate on Windows (1.4.0 release candidate)
 
-Windows 10/11 is the only platform where GizeCat has been validated on hardware, through release 1.3.0 on a Windows 11 x64 PC ([test report](../TEST_REPORT.md)). 1.4.0 is a release candidate: it adds an installer for Windows on Arm PCs. **The 1.4.0 installers have not been installed or run on any PC.** Statuses use the 1.4.0 vocabulary in [README.md](README.md#status-vocabulary-for-140).
+Windows 10/11 is the only platform where GizeMate has been validated on hardware, through release 1.3.0 on a Windows 11 x64 PC ([test report](../TEST_REPORT.md)). 1.4.0 is a release candidate: it adds an installer for Windows on Arm PCs. **The 1.4.0 installers have not been installed or run on any PC.** Statuses use the 1.4.0 vocabulary in [README.md](README.md#status-vocabulary-for-140).
 
 ## Which installer
 
@@ -13,15 +13,15 @@ To check your PC: **Settings → System → About**, then look at **System type*
 
 - The x64 installer also installs on Windows 11 on Arm. The app then runs under Windows' x64 emulation (THEORETICALLY_COMPATIBLE_NOT_EXECUTED).
 - Windows 10 on Arm has no x64 emulation, so the x64 build cannot run there (BLOCKED_BY_PLATFORM). The ARM64 build has not been tried on Windows 10 on Arm.
-- If you start the ARM64 installer on a PC that is not Windows on Arm, it shows "This Desktop Cat installer is for Windows on Arm (ARM64) PCs. On this PC, use the x64 installer instead: Desktop-Cat-Setup-1.4.0-x64.exe" and stops without installing anything. A silent run (`/S`) stops with exit code 1.
+- If you start the ARM64 installer on a PC that is not Windows on Arm, it shows a message saying that it is for Windows on Arm (ARM64) PCs and naming the x64 installer to use instead, and stops without installing anything. A silent run (`/S`) stops with exit code 1.
 
-The installer, the shortcuts and the Apps entry are still named **Desktop Cat** ([why](../gizeverse/12-branding.md)).
+In 1.4.0 the installer, the shortcuts and the Apps entry used the app's internal technical name; since 1.6.0 they are named **GizeMate** ([naming](../gizeverse/12-branding.md)).
 
 ## Install, step by step
 
 1. Download the installer for your PC and `SHA256SUMS.txt` from the release page on GitHub (<https://github.com/GizeVerse/GizeMate/releases>).
 2. Check the download. In PowerShell, in your Downloads folder: `Get-FileHash .\Desktop-Cat-Setup-1.4.0-x64.exe -Algorithm SHA256`. The hash must match the line for that file in `SHA256SUMS.txt`.
-3. Quit a running GizeCat first: right-click its tray icon, then **Quit**.
+3. Quit a running GizeMate first: right-click its tray icon, then **Quit**.
 4. Run the installer. It installs for your Windows account only, into `%LOCALAPPDATA%\Programs\DesktopCat`. No administrator rights are needed.
 5. The installer is **not code-signed**, so SmartScreen may say "Windows protected your PC". Choose **More info → Run anyway** if the hash matched. When Smart App Control is on, it can block unsigned installers, and it has no per-app exception ([what to do](troubleshooting.md#smart-app-control-blocks-the-installer)).
 6. The cat appears at the bottom of your screen, and a Welcome page explains the controls. If it does not: [troubleshooting](troubleshooting.md#the-cat-does-not-appear).
@@ -65,7 +65,7 @@ What it does not do:
 
 ## Characters and Turkish (unreleased 1.6.0, GizeMate)
 
-Not part of any published installer. The unreleased work adds six more characters (one active at a time), a Language setting (Automatic, English, Turkish) and a Home, Characters, Customize, Settings layout. Windows is the platform the work is developed against, but **it has not been run in the real app**. The installer, shortcuts, Apps entry and the data folder keep the name **Desktop Cat**; other characters' saved state goes in `characters\<id>.json` inside `%APPDATA%\Desktop Cat`, beside `cat-state.json`. See [docs/characters/](../characters/README.md) and the [changelog](../../CHANGELOG.md).
+Not part of any published installer. The unreleased work adds six more characters (one active at a time), a Language setting (Automatic, English, Turkish) and a Home, Characters, Customize, Settings layout. Windows is the platform the work is developed against, but **it has not been run in the real app**. The data folder keeps its internal technical name; other characters' saved state goes in `characters\<id>.json` inside the app's data folder (**Settings → About** shows its location), beside `cat-state.json`. See [docs/characters/](../characters/README.md) and the [changelog](../../CHANGELOG.md).
 
 ## Limitations
 
@@ -85,9 +85,9 @@ Not part of any published installer. The unreleased work adds six more character
 ## Uninstall
 
 1. Quit the cat from its tray menu.
-2. **Settings → Apps → Installed apps → Desktop Cat → Uninstall.** This also removes the startup entry.
-3. Your cat is kept in `%APPDATA%\Desktop Cat`, so a reinstall brings it back. Delete that folder to remove it completely.
+2. **Settings → Apps → Installed apps → GizeMate → Uninstall** (versions before 1.6.0 are listed as `Desktop Cat`). This also removes the startup entry.
+3. Your cat is kept in the app's data folder (**Settings → About** shows its location; note it before you uninstall), so a reinstall brings it back. Delete that folder to remove it completely.
 
 ## Feedback
 
-Open an issue at <https://github.com/GizeVerse/GizeMate/issues>. Use **Platform report** for Windows on Arm, Windows 10 or multi-monitor results, and **Bug report** for problems. Settings → Diagnostics → Export diagnostics writes a JSON file you can read before you attach it; it contains no API keys or window titles. If the overlay ever blocks clicks, quit GizeCat (tray menu, or Task Manager) and say so first in your report.
+Open an issue at <https://github.com/GizeVerse/GizeMate/issues>. Use **Platform report** for Windows on Arm, Windows 10 or multi-monitor results, and **Bug report** for problems. Settings → Diagnostics → Export diagnostics writes a JSON file you can read before you attach it; it contains no API keys or window titles. If the overlay ever blocks clicks, quit GizeMate (tray menu, or Task Manager) and say so first in your report.

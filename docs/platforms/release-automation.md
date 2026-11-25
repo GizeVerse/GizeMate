@@ -1,6 +1,6 @@
 # Release automation (GitHub Actions)
 
-The manual GitHub workflows that build, sign and attach GizeCat 1.4.0 packages, the secrets they use, and what the project owner has to do.
+The manual GitHub workflows that build, sign and attach GizeMate 1.4.0 packages, the secrets they use, and what the project owner has to do.
 
 **Nothing on this page has ever been started.** No workflow here has run on GitHub, so no step below is known to pass. A person must check each workflow's first real run step by step and inspect every file it produces before sharing any of them.
 
@@ -54,11 +54,11 @@ Each workflow has `permissions: contents: read` by default. Only the job that ne
 - electron-builder 26 has no automatic ad-hoc fallback: with no identity it leaves the app unsigned, and Apple Silicon Macs refuse unsigned code. So the job asks for ad-hoc signing explicitly.
 - The hardened runtime is off on this path because library validation rejects an ad-hoc signed app's frameworks.
 - The files are not notarized. macOS blocks them until the user allows them.
-- Files: `GizeCat-<version>-mac-<arch>-adhoc-macrunner.dmg` and `.zip` (`<arch>` is `x64`, `arm64` or `universal`), `SHA256SUMS-mac-adhoc.txt`. `-adhoc` keeps them from being confused with notarized files. `-macrunner` keeps them from being confused with the `GizeCat-<version>-mac-<arch>-adhoc.zip` files the Linux routes build, which have a different signer and different bytes.
+- Files: `GizeMate-<version>-mac-<arch>-adhoc-macrunner.dmg` and `.zip` (`<arch>` is `x64`, `arm64` or `universal`), `SHA256SUMS-mac-adhoc.txt`. `-adhoc` keeps them from being confused with notarized files. `-macrunner` keeps them from being confused with the `GizeMate-<version>-mac-<arch>-adhoc.zip` files the Linux routes build, which have a different signer and different bytes.
 
 **`developer-id` needs the owner's secrets** and runs in the GitHub Environment `macos-signing`. It produces Developer ID signed, hardened, notarized and stapled apps.
 
-- Files: `GizeCat-<version>-mac-<arch>.dmg` and `.zip`, `SHA256SUMS-mac.txt`.
+- Files: `GizeMate-<version>-mac-<arch>.dmg` and `.zip`, `SHA256SUMS-mac.txt`.
 - A guard step fails the job before the build when a secret is missing, or when either notarization set is partial, even if the other set is complete. If both sets are complete, the API key set is used.
 - Files: also `notarization-mac.txt`, Apple's submission ID and status for each DMG.
 - `-c.forceCodeSigning=true` stops the build only when electron-builder finds no signing identity at all. It does not check the certificate's type: in app-builder-lib 26.18.1 a `.p12` holding another identity, such as Apple Development, can be picked and used for signing.
@@ -81,8 +81,8 @@ Each workflow has `permissions: contents: read` by default. Only the job that ne
 
 Both jobs use Node 24 and Temurin 21, install the SDK packages `platforms;android-36` and `build-tools;36.0.0`, and run `node scripts/android-gradle.mjs :app:assembleRelease :app:bundleRelease`. That script builds the production web bundle first. Gradle's own static `lintVital` check is part of these tasks.
 
-- **`unsigned`** needs no secrets. Files: `GizeCat-<version>-android-unsigned.apk` and `.aab`, `SHA256SUMS-android.txt` (attached to a draft as `SHA256SUMS-android-unsigned.txt`). An unsigned APK cannot be installed, and an unsigned AAB cannot be uploaded to Google Play.
-- **`release-signed`** needs the owner's secrets and runs in the GitHub Environment `android-signing`. The keystore is decoded to a file under `$RUNNER_TEMP`, passed to Gradle as `ANDROID_KEYSTORE_FILE` with `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`, and removed at the end of the job. Files: `GizeCat-<version>-android.apk` and `.aab`, `SHA256SUMS-android.txt` (attached to a draft as `SHA256SUMS-android-signed.txt`). The job reads the APK's and the AAB's signature afterwards (`apksigner verify`, `jarsigner -verify`, `keytool -printcert -jarfile`). It refuses:
+- **`unsigned`** needs no secrets. Files: `GizeMate-<version>-android-unsigned.apk` and `.aab`, `SHA256SUMS-android.txt` (attached to a draft as `SHA256SUMS-android-unsigned.txt`). An unsigned APK cannot be installed, and an unsigned AAB cannot be uploaded to Google Play.
+- **`release-signed`** needs the owner's secrets and runs in the GitHub Environment `android-signing`. The keystore is decoded to a file under `$RUNNER_TEMP`, passed to Gradle as `ANDROID_KEYSTORE_FILE` with `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`, and removed at the end of the job. Files: `GizeMate-<version>-android.apk` and `.aab`, `SHA256SUMS-android.txt` (attached to a draft as `SHA256SUMS-android-signed.txt`). The job reads the APK's and the AAB's signature afterwards (`apksigner verify`, `jarsigner -verify`, `keytool -printcert -jarfile`). It refuses:
   - a debug-signed output;
   - an AAB that `jarsigner` does not report as verified;
   - an APK and AAB signed by different certificates;
@@ -101,14 +101,14 @@ Both Windows jobs stage the ARM64 koffi binary, build both architectures, and ru
 
 - **`unsigned`** needs no secrets and sets `CSC_IDENTITY_AUTO_DISCOVERY=false`.
 - **`signpath`** runs in the GitHub Environment `windows-signing` and signs through SignPath; the key stays in SignPath's HSM.
-  - Optional round 1 signs GizeCat's own executables inside both app folders.
+  - Optional round 1 signs GizeMate's own executables inside both app folders.
   - Round 2 signs the two final installers, built from those folders with `--prepackaged`.
   - A person approves each round in SignPath.
   - Every signed file must pass `scripts/verify-windows-signature.ps1` (valid, SHA-256 digest, RFC 3161 timestamp, no warnings).
   - Every signed file must also pass `scripts/compare-signed-pe.mjs`, which checks that it is byte-identical to the file the run built, apart from the signature.
   - Any failure stops the job; the unsigned inputs are kept as artifacts.
   - The earlier `.pfx` route (`WIN_CSC_LINK`) is gone, for the reason in [windows-signing.md](windows-signing.md).
-- Files: `Desktop-Cat-Setup-<version>-x64.exe`, `Desktop-Cat-Setup-<version>-arm64.exe`, `SHA256SUMS-windows.txt`, and on the signed path also `signing-provenance-windows.txt`.
+- Files: `GizeMate-Setup-<version>-x64.exe`, `GizeMate-Setup-<version>-arm64.exe`, `SHA256SUMS-windows.txt`, and on the signed path also `signing-provenance-windows.txt`.
 
 The Linux job is unchanged: it builds an unsigned AppImage and tar.gz and uploads them as an artifact.
 
@@ -118,7 +118,7 @@ No inputs and no secrets. It runs `node scripts/build.mjs --web-only` and deploy
 
 GitHub Pages is already configured for the GitHub Actions source (done 2026-11-08 through the API). Nothing has been deployed.
 
-The site is served under the `/GizeCat/` subpath of the project-site address. The bundle uses relative URLs only (`index.html`, the manifest's `start_url` and `scope`, `sw.js` with scope `./`), so it needs no base-path setting. The real address is the one the deploy job prints.
+The site is served under the `/GizeMate/` subpath of the project-site address. The bundle uses relative URLs only (`index.html`, the manifest's `start_url` and `scope`, `sw.js` with scope `./`), so it needs no base-path setting. The real address is the one the deploy job prints.
 
 The result is a **public website**. A project site shares its origin with the other Pages sites of the same account or organization (shared `localStorage` and caches); a custom domain owned by you avoids that.
 

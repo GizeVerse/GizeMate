@@ -2,7 +2,7 @@
 
 **A small universe of companions that live on your screen, and never get in the way of your clicks.**
 
-GizeMate (formerly GizeCat, and before that Desktop Cat) is a desktop and Android companion from **GizeVerse**, a small, open-source home for playful digital characters that share your screen. It is free, MIT-licensed, and honest about where it has actually been tested.
+GizeMate is a desktop and Android companion from **GizeVerse**, a small, open-source home for playful digital characters that share your screen. It is free, MIT-licensed, and honest about where it has actually been tested.
 
 Pick one of eight companions: the original **cat**, a **monkey**, a **fox**, a **rabbit**, a **ghost**, a **slime**, an **alien** and a **robot** (the robot is new in the unreleased 1.7.0; the 1.6.0 downloads below have the first seven). One companion lives on your screen at a time. Each has its own look, way of moving (walk, hop, float, bounce, glide), personality, memory, voice and special behaviours, and each keeps its own memory. The interface comes in **English and Turkish** (Automatic follows your system language).
 
@@ -41,17 +41,17 @@ Download `GizeMate-Setup-1.6.0-x64.exe` (or `GizeMate-Setup-1.6.0-arm64.exe` for
 - **SmartScreen.** The installer is **not code-signed**, so Windows may warn: choose **More info → Run anyway** (only after the hash matches).
 - **First start.** The companion appears at the bottom of your screen, and a Welcome page explains the controls. Choose a character under **Characters**.
 - **Startup.** GizeMate starts when you sign in to Windows (a one-time notification tells you). Turn it off in Settings → General, or in Task Manager → Startup apps; an opt-out is never overridden.
-- **Upgrading.** Run the new installer over the old one (quit the running companion from its tray menu first). Your cat and settings carry over: they live in `%APPDATA%\Desktop Cat`, which every version uses, and the installer keeps the same application identity and install folder. The old "Desktop Cat" shortcuts are replaced by "GizeMate" ones. Back up `%APPDATA%\Desktop Cat` first if you want a safety copy.
+- **Upgrading.** Run the new installer over the old one (quit the running companion from its tray menu first). Your cat and settings carry over: they live in the app's data folder, which every version uses (**Settings → About** shows its location), and the installer keeps the same application identity and install folder. Shortcuts from versions before 1.6.0 are replaced by "GizeMate" ones. Back up the data folder first if you want a safety copy.
 - **Uninstall** from Windows Settings → Apps → GizeMate. This removes the startup entry too, and keeps your data folder.
 
-The program file is still `DesktopCat.exe` and the data folder is still `Desktop Cat`: those names are internal and are kept so that upgrades never lose your companion ([why](docs/gizeverse/12-branding.md)). Full guide: [docs/releases/1.6.0-install-and-upgrade.md](docs/releases/1.6.0-install-and-upgrade.md). You can also build it yourself; see [Build, run, test](#build-run-test).
+The program file and the data folder keep internal technical names, so that upgrades never lose your companion ([why](docs/gizeverse/12-branding.md)). Full guide: [docs/releases/1.6.0-install-and-upgrade.md](docs/releases/1.6.0-install-and-upgrade.md). You can also build it yourself; see [Build, run, test](#build-run-test).
 
 ## Download and install (Android phones and tablets)
 
 **GizeMate 1.6.0** (Android 10 or later) is on the [v1.6.0 release page](https://github.com/GizeVerse/GizeMate/releases/tag/v1.6.0): `GizeMate-1.6.0-android.apk` (direct installation), `GizeMate-1.6.0-android.aab` (the Google Play bundle; not for sideloading) and `SHA256SUMS.txt`.
 
 1. Download the APK and check its SHA-256 against `SHA256SUMS.txt`.
-2. Open it on your device and allow "Install unknown apps" for the app you opened it from. It installs as **GizeMate**. It updates an earlier **release-signed** build of this app (such as the 1.5.0 build) in place and keeps your companion; the earlier debug-signed "GizeCat (trial)" builds are a separate app: use **Take your companion to another device** in the app to move your cat over, then remove the trial.
+2. Open it on your device and allow "Install unknown apps" for the app you opened it from. It installs as **GizeMate**. It updates an earlier **release-signed** build of this app (such as the 1.5.0 build) in place and keeps your companion; the earlier debug-signed trial builds (the label ends in "(trial)") are a separate app: use **Take your companion to another device** in the app to move your cat over, then remove the trial.
 3. Open GizeMate and tap **Float over apps**. The app first explains the **Display over other apps** permission and opens Android's own settings page only when you tap **Open Android settings**; you turn it on yourself, and can turn it off any time. On Android 13 and later it asks once to show a small notification (Pause, Hide, Stop); declining changes nothing else.
 4. The companion now floats over other apps. It never starts by itself, not even after a reboot, and the app works without the permission.
 
@@ -115,7 +115,7 @@ Laser Mode (1.5.0 candidate) is started from the Companion page of Settings, the
 
 **Perception (optional, OFF by default).** Tier B: a ~0.3 s burst of three tiny masked in-memory frames → brightness/contrast/colourfulness/edge density/change/motion and the coarse labels dark/bright, busy/quiet, motion/still, video-like, new element (no semantic claims). Tier C: Ollama, OpenAI-compatible local servers, or Anthropic (`claude-haiku-5-5`), strict schema + 8-reaction allow-list, rate limits, circuit breaker; cloud requires a separate switch, and server-forwarded cloud models are detected and fail closed. Consent flow, exclusions (password managers, auth, banking, private browsing — including their dialogs), privacy pause, "preview what the cat sees". See [docs/PRIVACY.md](docs/PRIVACY.md) and [docs/AI_SETUP.md](docs/AI_SETUP.md).
 
-**Settings UI.** Unreleased 1.6.0 restructures it into four areas: Home, Characters, Customize (Appearance, Personality, Behavior, Animation, Interaction) and Settings (Language, Sound, Privacy, Data & memory, Performance, Accessibility, Desktop, Advanced, About), after a first-run Welcome page. The screenshots below show the earlier layout (v1.x pages: General, Appearance, Behavior, Interaction, Privacy & Vision, AI, Personality, Diagnostics, About). Light/dark, keyboard accessible.
+**Settings UI.** Since 1.6.0 it has four areas: Home, Characters, Customize (Appearance, Personality, Behavior, Animation, Interaction) and Settings (Language, Sound, Privacy, Data & memory, Performance, Accessibility, Desktop, Advanced, About), after a first-run Welcome page. The screenshots below show the 1.7.0 source build in English. Light/dark, keyboard accessible.
 
 | Appearance | Privacy & Vision | Personality (dark) |
 |---|---|---|
@@ -155,7 +155,7 @@ node node_modules/electron/install.js   # Electron 44 downloads its binary lazil
 npm run dev                             # development build + run (separate userData via --user-data-dir if desired)
 npm run typecheck; npm run lint; npm test
 npm run build; npx playwright test      # E2E: launches the real app (a cat appears briefly)
-npm run package                         # -> release/Desktop-Cat-Setup-<version>-x64.exe (+ release/win-unpacked)
+npm run package                         # -> release/GizeMate-Setup-<version>-x64.exe (+ release/win-unpacked)
 npm run package:win                     # x64 + ARM64 installers (stages the ARM64 koffi binary first)
 npm run package:linux                   # Linux AppImage + tar.gz (run on Linux; see docs/gizeverse/05-linux.md)
 npm run package:mac                     # macOS dmg + zip, x64 + arm64 (needs a Mac; not notarized without the owner's identity)

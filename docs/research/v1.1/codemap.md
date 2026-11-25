@@ -1,4 +1,4 @@
-# Desktop Cat v1.1: code map of what to extend (worktree `v1.1`)
+# GizeMate v1.1: code map of what to extend (worktree `v1.1`)
 
 Everything below was read in the source (VERIFIED) unless it is labelled INFERRED or MEASURED. No repository files were changed. The only scratch file is `<local scratch>\v11research\codemap\taskbar.ps1`.
 

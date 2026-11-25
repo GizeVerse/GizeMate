@@ -1,24 +1,24 @@
-# Windows code signing (Authenticode) for GizeCat
+# Windows code signing (Authenticode) for GizeMate
 
 How the Windows x64 and ARM64 installers get signed, which certificate route fits an individual developer in Türkiye with an MIT-licensed project, and exactly what the owner has to do. Status words: [README.md](README.md#status-vocabulary-for-140).
 
 **1.5.0 release candidate update.** The 1.5.0 installers, `release/1.5.0/windows/Desktop-Cat-Setup-1.5.0-x64.exe` and `-arm64.exe`, are **unsigned** (no certificate and no SignPath project exist; `electron-builder.yml` signs nothing without a certificate). They were built by `npm run package:win` and are COMPILED_OR_PACKAGED only: nobody has run them, and they have not yet been checked with `scripts/verify-windows-signature.ps1`. Nothing is published. The signing routes below are unchanged since 1.4.0 and still IMPLEMENTED, never run. Without a signature Windows shows no verified publisher, and SmartScreen or Smart App Control may warn or block (signing alone would not guarantee otherwise, section 3). Unsigned installers must never be described as having a verified publisher, SmartScreen trust or a malware-free guarantee. The 1.5.0 owner steps are in the [1.5.0 signing readiness report](../releases/1.5.0-signing-readiness.md). The 1.4.0 inventory and provenance in sections 10 and 11 below are historical and stay true for the 1.4.0 files only.
 
-**Nothing on this page has been signed or run.** No certificate exists, no SignPath project exists, and the signing workflow and scripts have never processed a GizeCat file.
+**Nothing on this page has been signed or run.** No certificate exists, no SignPath project exists, and the signing workflow and scripts have never processed a GizeMate file.
 
 | Item | Status |
 |---|---|
 | `Desktop-Cat-Setup-1.4.0-x64.exe`, `Desktop-Cat-Setup-1.4.0-arm64.exe` in `release/1.4.0/windows/` | COMPILED_OR_PACKAGED, **NotSigned**. Checked on 2026-11-10 with `Get-AuthenticodeSignature` and `signtool verify` through `scripts/verify-windows-signature.ps1`; both refused as unsigned |
 | CI signing through SignPath (`release.yml`, `windows_signing: signpath`) | IMPLEMENTED; never started; REQUIRES_OWNER_CREDENTIALS (SignPath acceptance, settings) |
 | Local signing with a token or cloud-HSM certificate (`scripts/sign-windows.ps1`) | IMPLEMENTED; never run; REQUIRES_OWNER_CREDENTIALS (a certificate) |
-| Signature checks (`scripts/verify-windows-signature.ps1`, `scripts/compare-signed-pe.mjs`) | IMPLEMENTED. Both refused the unsigned candidate installers, and the verifier accepted one correctly signed reference file (`node.exe`). Neither has seen a signed GizeCat file |
+| Signature checks (`scripts/verify-windows-signature.ps1`, `scripts/compare-signed-pe.mjs`) | IMPLEMENTED. Both refused the unsigned candidate installers, and the verifier accepted one correctly signed reference file (`node.exe`). Neither has seen a signed GizeMate file |
 | Microsoft Store (MSIX) | NOT_IMPLEMENTED (section 8) |
 
 ## 1. Certificate routes for an individual in Türkiye
 
 Researched on 2026-11-10. Prices, terms and eligibility change; check each provider before you decide. Nothing was bought or applied for.
 
-| Route | Who can get it | Publisher users see | Where the key lives; CI | Cost | Fit for GizeCat |
+| Route | Who can get it | Publisher users see | Where the key lives; CI | Cost | Fit for GizeMate |
 |---|---|---|---|---|---|
 | **SignPath Foundation** (open-source programme) | Open-source projects that meet its terms; no company needed | **SignPath Foundation** (the certificate is issued to the Foundation, not to you) | SignPath's HSM; built for CI (GitHub action) | Free | **Recommended first** |
 | **Certum Open Source Code Signing** | Natural persons only; the subscriber must be the applicant; document-based verification, including the project's website | "Open Source Developer, <your name>" | Smart card, or Certum's SimplySign cloud with an interactive login; suits local signing, not unattended CI | From €49 (SimplySign) or €69 gross in Certum's shop listings; card-reader sets more | **Fallback**, with `scripts/sign-windows.ps1` |
@@ -42,7 +42,7 @@ Researched on 2026-11-10. Prices, terms and eligibility change; check each provi
    - EV: no SmartScreen advantage.
    - The Store: a separate product decision with code changes.
 
-SignPath Foundation's [terms](https://signpath.org/terms) that matter for GizeCat:
+SignPath Foundation's [terms](https://signpath.org/terms) that matter for GizeMate:
 
 - **Verifiable builds.** Binaries must be built from source in a verifiable, automated way; build scripts and CI configuration count as source. The `signpath` path builds on GitHub-hosted runners in the same run that requests the signature.
 - **Own code only.** "Upstream binaries must not be signed under your subscription, though they may be included in signed packages." `DesktopCat.exe` is Electron's prebuilt executable, renamed and resource-edited by electron-builder, so under a Foundation subscription it should **not** be in round 1. Round 1 is optional and signs only `DesktopCatUia.exe` by default; the installers (round 2) contain the upstream binaries, which the terms allow.
@@ -52,9 +52,9 @@ SignPath Foundation's [terms](https://signpath.org/terms) that matter for GizeCa
   - It carries the credit that begins "Free code signing provided by", linking SignPath.io and SignPath Foundation.
   - It lists the team roles and members.
   - It links a privacy policy ([docs/PRIVACY.md](../PRIVACY.md) exists).
-- **Metadata.** Product name attributes must be set to the project name, with the product version identical across a build's files, enforced through metadata restrictions. Two facts to settle with SignPath:
-  - The installers' and the app's version resource says ProductName **"Desktop Cat"**, the frozen product name (src/shared/identity.ts), while the project is called GizeCat.
-  - `DesktopCatUia.exe` has **no version resource at all** (ProductName empty, 0.0.0.0). If its round 1 needs metadata, the helper's C# source (native/uia-helper) first needs assembly attributes. Otherwise leave round 1 off.
+- **Metadata.** Product name attributes must be set to the project name, with the product version identical across a build's files, enforced through metadata restrictions. Two facts about the files:
+  - The installers' and the app's version resource says ProductName **"GizeMate"** (set by `build/afterSign.cjs`; the frozen internal product name in src/shared/identity.ts is not written there).
+  - `DesktopCatUia.exe` says ProductName "GizeMate" but carries **no version** (0.0.0.0). If its round 1 needs a version, the helper's C# source (native/uia-helper) first needs a version attribute. Otherwise leave round 1 off.
 - Acceptance is at SignPath's discretion, and violations can lead to revocation.
 
 ## 3. SmartScreen, honestly
@@ -76,7 +76,7 @@ Every signing route here uses, and every check requires:
 
 - **SHA-256 file digest** (`signtool sign /fd sha256`). electron-builder's default is a SHA-1 pass plus a SHA-256 pass; `electron-builder.yml` now sets `win.signtoolOptions.signingHashAlgorithms: [sha256]`.
 - **An RFC 3161 timestamp with a SHA-256 digest** (`/tr <url> /td sha256`). The default service is DigiCert's `http://timestamp.digicert.com`, set explicitly in `electron-builder.yml` and in `scripts/sign-windows.ps1`. Prefer the issuing CA's own service when there is one (Certum: `http://time.certum.pl`). Timestamp services use plain HTTP by design: the response is itself signed.
-- **Why the timestamp matters:** a timestamped signature stays valid after the certificate expires. Observed on this machine on 2026-11-10: `node.exe` is signed with a certificate valid only from 2026-06-23 to 2026-06-26, and it still verifies because of its RFC 3161 timestamp. Without a timestamp, GizeCat's signatures would stop validating when the certificate expires.
+- **Why the timestamp matters:** a timestamped signature stays valid after the certificate expires. Observed on this machine on 2026-11-10: `node.exe` is signed with a certificate valid only from 2026-06-23 to 2026-06-26, and it still verifies because of its RFC 3161 timestamp. Without a timestamp, GizeMate's signatures would stop validating when the certificate expires.
 - `ELECTRON_BUILDER_OFFLINE=true` makes electron-builder skip the timestamp; `scripts/sign-windows.ps1` refuses to run with it.
 
 Checks, which you can run yourself on any signed file. They read files and run nothing:
@@ -97,7 +97,7 @@ node scripts/compare-signed-pe.mjs <unsigned.exe> <signed.exe>
 **What the job does:**
 
 1. Builds both app folders unsigned (`electron-builder --win dir --x64 --arm64`).
-2. *Round 1 (optional).* Uploads GizeCat's own executables from both folders as a GitHub artifact and submits them to SignPath. A SignPath approver approves the request, and the job waits up to two hours. The job then verifies each returned file, compares it byte for byte with what it uploaded, and puts it back into the app folder.
+2. *Round 1 (optional).* Uploads GizeMate's own executables from both folders as a GitHub artifact and submits them to SignPath. A SignPath approver approves the request, and the job waits up to two hours. The job then verifies each returned file, compares it byte for byte with what it uploaded, and puts it back into the app folder.
 3. Runs the static payload checks.
 4. Builds each NSIS installer from its app folder with `--prepackaged`. electron-builder then packs the folder as it is: it neither edits nor re-signs the executables.
 5. *Round 2.* Uploads the two installers, gets them signed through SignPath, then verifies and compares them the same way.
@@ -163,7 +163,7 @@ Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert | Format-List Subject, Issue
 powershell -ExecutionPolicy Bypass -File scripts\sign-windows.ps1 -CertificateThumbprint <THUMBPRINT> -TimestampUrl http://time.certum.pl
 ```
 
-- It copies `release\<version>\windows\Desktop-Cat-Setup-<version>-{x64,arm64}.exe` to `release\<version>\windows-signed\` and signs **the copies**; the originals are never touched.
+- It copies `release\<version>\windows\GizeMate-Setup-<version>-{x64,arm64}.exe` to `release\<version>\windows-signed\` and signs **the copies**; the originals are never touched.
 - It first checks:
   - each input against `release\<version>\SHA256SUMS.txt`, so only the inventoried candidate files are signed;
   - that each input is unsigned.
@@ -193,7 +193,7 @@ powershell -ExecutionPolicy Bypass -File scripts\sign-windows.ps1 -CertificateTh
 | File | SignPath, round 1 off | SignPath, round 1 default | Local `SignExisting` | Local `Rebuild` |
 |---|---|---|---|---|
 | The two installers | Signed | Signed | Signed | Signed |
-| `DesktopCatUia.exe` (GizeCat's helper) | Unsigned | Signed | Unsigned | Signed |
+| `DesktopCatUia.exe` (GizeMate's helper) | Unsigned | Signed | Unsigned | Signed |
 | `DesktopCat.exe` (Electron's executable) | Unsigned | Unsigned (signed only with `windows-app-helper-and-exe.xml` and a plan that allows it) | Unsigned | Signed |
 | The uninstaller inside each installer | Unsigned | Unsigned | Unsigned | Signed by electron-builder (UNVERIFIED: never run) |
 | Electron's DLLs, `elevate.exe`, `koffi.node` | As shipped by their vendors (Microsoft's two DLLs signed, the rest unsigned) | Same | Same | electron-builder signs only `.exe` files by default |
@@ -205,10 +205,10 @@ powershell -ExecutionPolicy Bypass -File scripts\sign-windows.ps1 -CertificateTh
   - Microsoft signs MSIX packages it distributes.
   - An MSI or EXE submission must already be Authenticode-signed with a certificate from a CA in the Microsoft Trusted Root Program ([code signing options](https://learn.microsoft.com/windows/apps/package-and-deploy/code-signing-options)).
   - So the Store does not avoid the certificate question for the existing NSIS installer.
-- **MSIX would change GizeCat's behaviour:**
+- **MSIX would change GizeMate's behaviour:**
   - **Data folder.** MSIX redirects `%APPDATA%` writes into the package's private storage. The frozen data folder `%APPDATA%\Desktop Cat` would no longer be shared with an NSIS installation, so a user moving between the two would need the profile transfer.
   - **Start with Windows.** An MSIX app cannot add itself to `HKCU\...\Run`; it needs a declared StartupTask.
-  - **Updates.** The package is updated by the Store, not by an in-app updater (GizeCat has none; it publishes nothing itself).
+  - **Updates.** The package is updated by the Store, not by an in-app updater (GizeMate has none; it publishes nothing itself).
   - **Packaging.** electron-builder builds MSIX/AppX packages ([AppX/MSIX target](https://www.electron.build/docs/appx)). The overlay, click-through and perception features have never been tried inside an MSIX package.
 - A Store release is a separate product decision with code and documentation changes. It is not prepared in 1.4.0.
 

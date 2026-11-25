@@ -1,13 +1,13 @@
-# Desktop Cat — User guide
+# GizeMate — User guide
 
 This guide describes the Windows app. For macOS, iPad and Android tablets (the 1.4.0 release candidate, never run on those devices), see [Other devices](#other-devices-140-release-candidate) and [docs/platforms/](platforms/README.md).
 
 ## First start
 
-1. Run `Desktop-Cat-Setup-<version>.exe` (from 1.4.0: `Desktop-Cat-Setup-<version>-x64.exe`, or `-arm64.exe` on a Windows on Arm PC; see [which installer](platforms/windows.md#which-installer)). It installs for your Windows account only (no administrator rights). The build is not code-signed, so SmartScreen may say "Windows protected your PC": choose **More info → Run anyway** if you trust the file you built or downloaded.
+1. Run `GizeMate-Setup-<version>-x64.exe`, or the `-arm64.exe` one on a Windows on Arm PC (see [which installer](platforms/windows.md#which-installer)). It installs for your Windows account only (no administrator rights). The build is not code-signed, so SmartScreen may say "Windows protected your PC": choose **More info → Run anyway** if you trust the file you built or downloaded.
 2. The cat wakes up with a stretch at the bottom of your screen. A **Welcome** page opens once: it explains the controls and confirms that screen analysis is **off**.
 3. The cat lives in the **notification area** (tray). If you don't see the icon, open the `^` overflow and drag it onto the taskbar.
-4. **Desktop Cat starts automatically when you sign in to Windows** (new in v1.1, on by default; a one-time notification tells you when this was switched on). Turn it off in Settings → General (Task Manager → Startup apps then lists Desktop Cat as *Disabled*), or directly in Task Manager → Startup apps. If you turn it off in Task Manager, Desktop Cat never turns it back on by itself; to re-enable it, enable it there again. It may appear a few seconds after sign-in, because Windows delays startup apps.
+4. **GizeMate starts automatically when you sign in to Windows** (new in v1.1, on by default; a one-time notification tells you when this was switched on). Turn it off in Settings → General (Task Manager → Startup apps then lists GizeMate as *Disabled*), or directly in Task Manager → Startup apps. If you turn it off in Task Manager, GizeMate never turns it back on by itself; to re-enable it, enable it there again. It may appear a few seconds after sign-in, because Windows delays startup apps.
 
 ## Interacting with the cat
 
@@ -63,7 +63,7 @@ Left-click the tray icon to show/hide your companion. The tooltip always shows t
 | Privacy & Vision | Screen analysis mode and consent, privacy pause, capture region, interval, excluded apps and window titles, "Preview what the cat sees" |
 | AI | Optional AI provider (Ollama, OpenAI-compatible server, Anthropic), model, API key, limits, connection test — see [AI_SETUP.md](AI_SETUP.md) |
 | Personality | (1.5.0 candidate) **Choose a personality**: seven profiles or Auto. Then: traits, current mood numbers, counters, learned preferences, recent memories; reset personality; clear history |
-| Diagnostics | Window-awareness mode, taskbar / window-surface / browser-tab-strip status (e.g. tab strips unavailable if the helper was blocked), **Surfaces** (v1.1.1: why the cat can or cannot leave the floor — edges found, usable and reachable, what it stands on, tab-strip helper state; optional on-desktop outlines of what it sees, off after a restart), **Behaviour** (v1.2: what the cat did since Desktop Cat started — time by activity, trips up high and how they ended, hunts, falls, slips, screen-edge climbs, reactions, time spent wary or scared, and how long you were typing or had a maximized window in front; counts and durations only, never which windows or apps), resource use, log level, export diagnostics (includes the Behaviour numbers), open logs folder, GPU compatibility switch |
+| Diagnostics | Window-awareness mode, taskbar / window-surface / browser-tab-strip status (e.g. tab strips unavailable if the helper was blocked), **Surfaces** (v1.1.1: why the cat can or cannot leave the floor — edges found, usable and reachable, what it stands on, tab-strip helper state; optional on-desktop outlines of what it sees, off after a restart), **Behaviour** (v1.2: what the cat did since GizeMate started — time by activity, trips up high and how they ended, hunts, falls, slips, screen-edge climbs, reactions, time spent wary or scared, and how long you were typing or had a maximized window in front; counts and durations only, never which windows or apps), resource use, log level, export diagnostics (includes the Behaviour numbers), open logs folder, GPU compatibility switch |
 | About | Version, license, privacy promise |
 
 ### Personality (v1.2)
@@ -75,7 +75,7 @@ Settings → Behavior → **Personality** sets how lively the cat is.
 - **Up front:** *Activity* (how often it gets up to something active; 0: mostly rests and watches), *Cursor hunting* (how keen it is to stalk and pounce on your pointer; 0: it only watches the pointer), *Play near my work* (how close to the pointer and your current window it plays; 0: it plays away from your work). It never hunts or plays near the pointer while you type or click, whatever these say.
 - **Fine-tune:** *Exploring* (0: explores rarely and stays close by), *Heights and climbing* (0: keeps low and climbs down carefully), *Mischief* (0: never cheeky), *Stays on windows and tabs* (0: short visits), *Reactions to rough handling* (0: mostly shrugs it off), and switches for the newer behaviours: pouncing on the pointer, climbing the screen edges, jumping between windows, hissing when handled roughly, chasing its tail, reacting to tab changes, walking on File Explorer and Windows Terminal tabs, and occasional slips. A switch under *Things your cat does* also covers the newer behaviours that belong to it: with *Chase the pointer* off it never pounces, with *Climb windows* off it never climbs the screen edges, with *Sit on windows* off it never jumps between windows, with *Walk on browser tabs* off it uses no tab strip at all (their switches show as off).
 - **Sound** (Settings → Appearance → Sound) is off by default. The sounds are made on this PC (no recordings, never the microphone), at most one every 1.5 seconds, none while an app is full screen or the cat is hidden or asleep (a purr excepted); Windows' volume and mute apply.
-- **Going back to 1.1.1.** 1.1.1 reads the newer settings file and keeps your v1.1 settings and switches. The v1.2-only sliders are not known to it, so after upgrading again they are back at their defaults. The newer behaviours you switched off stay off: Desktop Cat 1.2 also keeps that list in `behavior-opt-outs.json` in the data folder, which 1.1.1 never touches.
+- **Going back to 1.1.1.** 1.1.1 reads the newer settings file and keeps your v1.1 settings and switches. The v1.2-only sliders are not known to it, so after upgrading again they are back at their defaults. The newer behaviours you switched off stay off: GizeMate 1.2 also keeps that list in `behavior-opt-outs.json` in the data folder, which 1.1.1 never touches.
 
 ## Living Companion (1.5.0 release candidate)
 
@@ -89,10 +89,10 @@ World events and the Cat Journal of 1.5.0 and 1.6.0 were removed in 1.7.0. Setti
 
 ### Laser Mode
 
-A small red dot follows your pointer and the cat chases it, and **never catches it**: it stops short, reaches with a paw and sometimes hops, then tires, grooms or yawns and returns to the light later. It is off every time GizeCat starts (it is never saved).
+A small red dot follows your pointer and the cat chases it, and **never catches it**: it stops short, reaches with a paw and sometimes hops, then tires, grooms or yawns and returns to the light later. It is off every time GizeMate starts (it is never saved).
 
 - **Windows.** Start it with Settings → Companion → **Start laser mode**, the tray menu's **Laser mode**, or the cat's right-click menu. The dot is drawn on the overlay at your real pointer position; your system cursor is untouched, the dot never takes clicks, and the position is never saved or sent. A pressed button, typing, dragging, a pause, a hidden cat or a full-screen app make the cat let go of the light. **To stop:** right-click the cat or use the tray menu (**Stop laser mode**), or press **Stop laser mode** on the Companion page.
-- **Android.** Start it with **Laser mode** in the home panel's Interactions section. It needs **Hunt and pounce** (Behavior) to be on. Android lets GizeCat see only touches and a mouse or trackpad pointer on the cat's own small touch window, plus position hints from GizeCat's own app window, so over other apps the dot follows only those and goes away when they stop; it cannot follow your finger over other apps. Inside the GizeCat app the dot follows your finger or mouse on the page. No global tracking, no new permission. **To stop:** turn the switch off in the panel. It is also off every time you open the app.
+- **Android.** Start it with **Laser mode** in the home panel's Interactions section. It needs **Hunt and pounce** (Behavior) to be on. Android lets GizeMate see only touches and a mouse or trackpad pointer on the cat's own small touch window, plus position hints from GizeMate's own app window, so over other apps the dot follows only those and goes away when they stop; it cannot follow your finger over other apps. Inside the GizeMate app the dot follows your finger or mouse on the page. No global tracking, no new permission. **To stop:** turn the switch off in the panel. It is also off every time you open the app.
 
 ### Reduced motion and quiet settings
 
@@ -135,7 +135,7 @@ The cat stays in `cat-state.json`; every other character you have used has `char
 
 ## Uninstalling
 
-Windows Settings → Apps → Installed apps → **Desktop Cat** → Uninstall. Your cat (settings and memories in `%APPDATA%\Desktop Cat`) is kept so a reinstall brings it back; delete that folder to remove it completely. The uninstaller removes the launch-at-sign-in entry; if you reinstall later and the entry was on, startup is switched on again (a Task Manager disable is kept).
+Windows Settings → Apps → Installed apps → **GizeMate** → Uninstall. Your cat (settings and memories in the app's data folder; **Settings → About** shows its location, so note it before you uninstall) is kept so a reinstall brings it back; delete that folder to remove it completely. The uninstaller removes the launch-at-sign-in entry; if you reinstall later and the entry was on, startup is switched on again (a Task Manager disable is kept).
 
 ## Limits (by design of Windows)
 
@@ -149,10 +149,10 @@ The cat cannot appear above: exclusive-fullscreen games, the lock screen / UAC p
 
 - The cat walks on the floor of each screen, just above the Dock. It does not climb windows, ride the Dock or walk on browser tabs, and it does not hide for fullscreen apps (the fullscreen setting has no effect).
 - **Menu-bar icon:** a click opens its menu (Show/Hide is in the menu); a click does not hide the cat.
-- **Dock icon:** on by default. Settings → General → **Show GizeCat in the Dock** turns it off; the menu-bar icon stays.
+- **Dock icon:** on by default. Settings → General → **Show GizeMate in the Dock** turns it off; the menu-bar icon stays.
 - **Open at login:** off by default. Turn it on in Settings → General; it works only when the app is in the Applications folder, and macOS may ask you to approve it in System Settings → General → Login Items.
 - **Shortcut:** Control+Option+Shift+C shows or hides the cat. The shortcut field also accepts Command.
-- **Settings** use macOS terms ("this Mac", "menu bar", "Open at login"). Rows for things the Mac version cannot do, such as the taskbar, are left out where GizeCat reports them unavailable.
+- **Settings** use macOS terms ("this Mac", "menu bar", "Open at login"). Rows for things the Mac version cannot do, such as the taskbar, are left out where GizeMate reports them unavailable.
 - Screen analysis and AI vision are not available on macOS.
 
 ### iPad and Android tablets

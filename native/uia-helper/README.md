@@ -1,4 +1,4 @@
-# DesktopCatUia: the tab-strip helper
+# `DesktopCatUia`: the tab-strip helper
 
 A small C# 5 / .NET Framework 4.x console program. It reads the geometry of Edge and Chrome tab strips, and from protocol 2 the WinUI `TabView` title-bar strips of Windows Terminal and File Explorer, through UI Automation (`System.Windows.Automation`), so the cat can walk on them. Decisions: ADR 0002 §3, ADR 0003 §7. Measurements and traps: `docs/research/v1.1/uia-tabs.md`, `docs/research/v1.2/tab-discovery.md`.
 

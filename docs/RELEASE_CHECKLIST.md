@@ -2,7 +2,7 @@
 
 Run on a Windows 10/11 x64 machine. Heavy steps go through `node scripts/with-lock.mjs <label> -- …` on shared machines. Since 1.4.0, the macOS, web and Android artifacts have their own sections below; the exact commands are in [docs/platforms/building-and-packaging.md](platforms/building-and-packaging.md).
 
-**Install and upgrade tests (`scripts/install-test.ps1`, `scripts/upgrade-test.ps1`) run only on a disposable Windows user or VM, never on a PC where GizeCat is really used.**
+**Install and upgrade tests (`scripts/install-test.ps1`, `scripts/upgrade-test.ps1`) run only on a disposable Windows user or VM, never on a PC where GizeMate is really used.**
 
 ## Before tagging
 
@@ -23,7 +23,7 @@ Run on a Windows 10/11 x64 machine. Heavy steps go through `node scripts/with-lo
 ## Package: Windows (x64 and ARM64)
 
 - [ ] Stage the ARM64 koffi binary: `node scripts/stage-koffi-arch.mjs --arch arm64`, then `git diff --exit-code -- package.json package-lock.json` prints nothing. Do not run `npm ci` after staging.
-- [ ] For a release, package into the versioned folder: `npx electron-builder --win nsis --x64 --arm64 --publish never -c.directories.output=release/<version>/windows` (after `node scripts/build.mjs`; the arch flags are required) → `release/<version>/windows/Desktop-Cat-Setup-<version>-x64.exe`, `…-arm64.exe`, `win-unpacked/` and `win-arm64-unpacked/`. `npm run package:win` builds the same into `release/` instead, and `npm run package` alone builds x64 only. **`<release>` below is the folder you packaged into**: `release/<version>/windows` for a release (only installers there are covered by `npm run release:sums`), `release` after `npm run package:win`. Older builds left in the other folder are never evidence for this version.
+- [ ] For a release, package into the versioned folder: `npx electron-builder --win nsis --x64 --arm64 --publish never -c.directories.output=release/<version>/windows` (after `node scripts/build.mjs`; the arch flags are required) → `release/<version>/windows/GizeMate-Setup-<version>-x64.exe`, `…-arm64.exe`, `win-unpacked/` and `win-arm64-unpacked/`. `npm run package:win` builds the same into `release/` instead, and `npm run package` alone builds x64 only. **`<release>` below is the folder you packaged into**: `release/<version>/windows` for a release (only installers there are covered by `npm run release:sums`), `release` after `npm run package:win`. Older builds left in the other folder are never evidence for this version.
 - [ ] Code signing, if the owner has SignPath or a certificate:
   - run the manual `release.yml` workflow with `windows_signing: signpath` (environment `windows-signing` with a required reviewer);
   - or sign on your own computer with `scripts/sign-windows.ps1 -CertificateThumbprint <thumbprint>` (token or cloud-HSM certificate).
@@ -39,23 +39,23 @@ Run on a Windows 10/11 x64 machine. Heavy steps go through `node scripts/with-lo
 - [ ] `node scripts/login-item-probe.mjs` — Electron's Run-value quoting and StartupApproved rules still match the app's reader.
 - [ ] Manual: install the previous release, then upgrade → settings migrate (v1 → v2), startup is registered once with the installed path and the one-time notice appears; a Task Manager disable survives the upgrade.
 - [ ] Manual: reveal an auto-hide taskbar with the mouse next to the cat → it may hop on and ride, is set down calmly when it hides, and taskbar buttons stay clickable.
-- [ ] `powershell -File scripts/install-test.ps1 -Arch x64 -Installer <release>\Desktop-Cat-Setup-<version>-x64.exe` — exits 0: silent install, smoke, silent uninstall, shortcuts and uninstall entry removed. (Without `-Installer` it looks in `release\`, `release\<version>\` and `release\<version>\windows\` and refuses when it finds none or several copies.)
+- [ ] `powershell -File scripts/install-test.ps1 -Arch x64 -Installer <release>\GizeMate-Setup-<version>-x64.exe` — exits 0: silent install, smoke, silent uninstall, shortcuts and uninstall entry removed. (Without `-Installer` it looks in `release\`, `release\<version>\` and `release\<version>\windows\` and refuses when it finds none or several copies.)
 - [ ] Manual: install over the previous version → settings and cat memories preserved.
 - [ ] Manual: multi-monitor with different scale factors (drag the cat across), disconnect a monitor while the cat is on it.
 - [ ] Manual: tray left/right click, right-click menu on the cat, shortcut toggle, diagnostics export dialog.
-- [ ] ARM64, only on a Windows on Arm PC or disposable ARM64 VM: `node scripts/smoke-packaged.mjs <release>\win-arm64-unpacked\DesktopCat.exe`, `install-test.ps1 -Arch arm64 -Installer <release>\Desktop-Cat-Setup-<version>-arm64.exe`, `install-test.ps1 -Arch x64 -Installer <release>\Desktop-Cat-Setup-<version>-x64.exe` (emulation), `upgrade-test.ps1 -OldInstaller Desktop-Cat-Setup-1.3.0.exe -Arch arm64 -Installer <release>\Desktop-Cat-Setup-<version>-arm64.exe`. Until this runs, the ARM64 runtime stays THEORETICALLY_COMPATIBLE_NOT_EXECUTED.
+- [ ] ARM64, only on a Windows on Arm PC or disposable ARM64 VM: `node scripts/smoke-packaged.mjs <release>\win-arm64-unpacked\DesktopCat.exe`, `install-test.ps1 -Arch arm64 -Installer <release>\GizeMate-Setup-<version>-arm64.exe`, `install-test.ps1 -Arch x64 -Installer <release>\GizeMate-Setup-<version>-x64.exe` (emulation), `upgrade-test.ps1 -OldInstaller Desktop-Cat-Setup-1.3.0.exe -Arch arm64 -Installer <release>\GizeMate-Setup-<version>-arm64.exe`. Until this runs, the ARM64 runtime stays THEORETICALLY_COMPATIBLE_NOT_EXECUTED.
 
 ## Package: macOS
 
-- [ ] Commit first, then `npm run package:mac:adhoc-wsl` on a Windows PC with WSL 2, or `npm run package:mac:adhoc-docker` (Docker Desktop running). Start either one detached on a shared machine. → `release/<version>/mac/GizeCat-<version>-mac-x64-adhoc.zip`, `…-arm64-adhoc.zip`, `README-adhoc.txt`, `SHA256SUMS.txt` (a build by-product, not attached). Ad-hoc zips are never called Developer ID signed or notarized.
+- [ ] Commit first, then `npm run package:mac:adhoc-wsl` on a Windows PC with WSL 2, or `npm run package:mac:adhoc-docker` (Docker Desktop running). Start either one detached on a shared machine. → `release/<version>/mac/GizeMate-<version>-mac-x64-adhoc.zip`, `…-arm64-adhoc.zip`, `README-adhoc.txt`, `SHA256SUMS.txt` (a build by-product, not attached). Ad-hoc zips are never called Developer ID signed or notarized.
 - [ ] `node scripts/check-mac-payload.mjs --arch x64 --zip <zip>` and `--arch arm64 --zip <zip>` — exit 0. This reads the zip and runs nothing.
 - [ ] Optional, owner only: bring `.github/workflows/macos-packages.yml` to `main`, then dispatch it. Job `adhoc` needs no secrets and makes ad-hoc DMG and zip for x64, arm64 and universal, named `-adhoc`. Job `developer-id` (environment `macos-signing` with a required reviewer and the signing secrets) makes Developer ID signed and notarized DMG and zip. DMG and universal builds need a Mac.
 - [ ] On a real Mac (Apple Silicon and Intel), before any macOS status moves: the checklist in [docs/gizeverse/04-macos.md](gizeverse/04-macos.md#mac-checklist-additions-run-on-real-hardware-none-has-run).
 
 ## Package: web app
 
-- [ ] `npm run package:web` → `release/<version>/web/` (folder, `GizeCat-web-<version>.zip`, `README-web.txt`, `SHA256SUMS.txt`, a build by-product that is not attached). The build's own check must pass (exact file set, no test hook or key-listener code, pinned CSP, precache list).
-- [ ] Optional, owner only: bring `.github/workflows/pages.yml` to `main` and dispatch it (the Pages source is already set to GitHub Actions since 2026-11-08). The expected address is `https://gizeverse.github.io/GizeCat/`; the deploy job prints the real one. Only then may any document call the address live. A successful deployment is not evidence that the app works on an iPad or an Android tablet.
+- [ ] `npm run package:web` → `release/<version>/web/` (folder, `GizeMate-web-<version>.zip`, `README-web.txt`, `SHA256SUMS.txt`, a build by-product that is not attached). The build's own check must pass (exact file set, no test hook or key-listener code, pinned CSP, precache list).
+- [ ] Optional, owner only: bring `.github/workflows/pages.yml` to `main` and dispatch it (the Pages source is already set to GitHub Actions since 2026-11-08). The expected address is `https://gizeverse.github.io/GizeMate/`; the deploy job prints the real one. Only then may any document call the address live. A successful deployment is not evidence that the app works on an iPad or an Android tablet.
 
 ## Package: Android
 
@@ -63,7 +63,7 @@ Run on a Windows 10/11 x64 machine. Heavy steps go through `node scripts/with-lo
 - [ ] Inspect the merged manifest: since 1.4.1 exactly four `<uses-permission>` entries (`SYSTEM_ALERT_WINDOW`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE`, `POST_NOTIFICATIONS`), no network permission (an inspection, not a test). Confirm `licenses.html` is in the app's assets.
 - [ ] Owner only: sign the release APK and AAB with the owner's upload key. The key comes from the `ANDROID_KEYSTORE_FILE`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` environment variables, or else from `android/keystore.properties`; in CI, from the `android-signing` environment through `android-release.yml` ([android-signing.md](platforms/android-signing.md)). Unsigned outputs keep `-unsigned` in their names and are described as unsigned.
 - [ ] The trial APK, if attached at all, is labelled as debug-signed and for trials only.
-- [ ] Google Play, only if wanted: [docs/store/google-play/release-readiness.md](store/google-play/release-readiness.md). No document may say GizeCat is on Google Play until a listing is live.
+- [ ] Google Play, only if wanted: [docs/store/google-play/release-readiness.md](store/google-play/release-readiness.md). No document may say GizeMate is on Google Play until a listing is live.
 
 ## 1.5.0 (Living Companion) additions
 

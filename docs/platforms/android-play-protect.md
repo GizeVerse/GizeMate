@@ -87,7 +87,7 @@ Evidence to attach:
 
 ## Text for users
 
-> GizeCat asks for **Display over other apps** so the cat can walk over other apps, and shows one
+> GizeMate asks for **Display over other apps** so the cat can walk over other apps, and shows one
 > notification while it runs. It has no internet access, does not read your screen, your
 > touches in other apps, or your notifications, and has no ads or tracking. You start and stop the
 > floating cat yourself.

@@ -1,12 +1,12 @@
 # Take your cat to another device (1.4.0 release candidate)
 
-GizeCat can save your cat to a file and load that file on another computer, an iPad or an Android tablet. Nothing is uploaded and there is no account.
+GizeMate can save your cat to a file and load that file on another computer, an iPad or an Android tablet. Nothing is uploaded and there is no account.
 
 **Status:** IMPLEMENTED. Like everything in 1.4.0 it has **never run on a device**, so these steps come from the code. Statuses use the 1.4.0 vocabulary in [README.md](README.md#status-vocabulary-for-140).
 
 ## A copy, not a sync
 
-- The file goes only where you put it. GizeCat never sends it anywhere.
+- The file goes only where you put it. GizeMate never sends it anywhere.
 - After a load there are two separate cats. What one does later does not reach the other.
 - To bring changes back, save and load again.
 - Without a file, each device and each app has its own cat. A Safari tab and an iPad's Home Screen app can count as two places.
@@ -20,7 +20,7 @@ GizeCat can save your cat to a file and load that file on another computer, an i
 | Preferences | Behaviour, handling and sound settings, such as activity, chase length, patience and volume |
 | What it has learned | Counters, learned habits and bond. **Only if you tick "Include what it has learned"** |
 
-The file is named `gizecat-<name>-<YYYY-MM-DD>.json`. It is plain, unencrypted JSON of at most 64 KiB. Anyone who has it can read your cat's name and settings. Its format is `gizeverse-character-profile`, version 1.0 (`src/shared/profileTransfer.ts`).
+The file is named `gizemate-<name>-<YYYY-MM-DD>.json`. It is plain, unencrypted JSON of at most 64 KiB. Anyone who has it can read your cat's name and settings. Its format is `gizeverse-character-profile`, version 1.0 (`src/shared/profileTransfer.ts`).
 
 ## What it never holds
 
@@ -50,7 +50,7 @@ The iPad share-sheet route comes from platform knowledge and has not been checke
 To move a cat:
 
 1. On the first device, save the cat to a file.
-2. Move the file to the other device in any way you like: a USB stick, AirDrop, your own cloud folder. GizeCat is not involved.
+2. Move the file to the other device in any way you like: a USB stick, AirDrop, your own cloud folder. GizeMate is not involved.
 3. On the other device, load the file and confirm.
 
 ## Confirming a load

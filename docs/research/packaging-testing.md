@@ -1,4 +1,4 @@
-# Desktop Cat: build, packaging and test toolchain (researched 2026-10-28)
+# GizeMate: build, packaging and test toolchain (researched 2026-10-28)
 
 Tags: **[V]** means I read it today in the docs, the source or the npm registry. **[I]** means inference that I have not checked; confirm it on the first real run. I ran nothing locally: no Electron, no installs, no local services.
 

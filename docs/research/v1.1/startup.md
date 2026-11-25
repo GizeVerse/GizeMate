@@ -1,4 +1,4 @@
-# Launch at sign-in for Desktop Cat (Electron 44.9.3): technical brief
+# Launch at sign-in for GizeMate (Electron 44.9.3): technical brief
 
 v1's launch-at-login status check is wrong for the default install path, and v1 dev runs write a broken startup entry under the production value name. I propose a main-owned state model with a strict write gate. One product decision is needed from the owner: how to treat v1's `false` value.
 

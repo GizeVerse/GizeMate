@@ -1,6 +1,6 @@
 # Privacy and permissions on every device (1.4.0 release candidate; 1.5.0 section below)
 
-GizeCat has no account, ads, analytics, telemetry, crash upload or update check on any device. The full privacy policy is [docs/PRIVACY.md](../PRIVACY.md); this page compares the versions. Nothing in 1.4.0 has run on a device, so every line below describes what the code and its configuration do (IMPLEMENTED), not an observation.
+GizeMate has no account, ads, analytics, telemetry, crash upload or update check on any device. The full privacy policy is [docs/PRIVACY.md](../PRIVACY.md); this page compares the versions. Nothing in 1.4.0 has run on a device, so every line below describes what the code and its configuration do (IMPLEMENTED), not an observation.
 
 ## Permissions
 
@@ -14,7 +14,7 @@ GizeCat has no account, ads, analytics, telemetry, crash upload or update check 
 | Starts at sign-in | On by default, disclosed once, easy to turn off | Off by default; opt-in "Open at login" | No | No | No |
 | Asks the browser to keep storage | — | — | Yes, in the installed app only; no prompt | — | Yes, in the installed app only; no prompt |
 
-On macOS, 1.4.0 never asks for Accessibility, Screen Recording, Input Monitoring, camera, microphone or Bluetooth. Electron's built-in reasons for camera, microphone, audio capture and Bluetooth are replaced with "GizeCat never uses …; choose Don't Allow".
+On macOS, 1.4.0 never asks for Accessibility, Screen Recording, Input Monitoring, camera, microphone or Bluetooth. Electron's built-in reasons for camera, microphone, audio capture and Bluetooth are replaced with "GizeMate never uses …; choose Don't Allow".
 
 ## Network
 
@@ -30,13 +30,13 @@ On macOS, 1.4.0 never asks for Accessibility, Screen Recording, Input Monitoring
 | Version | Where | What |
 |---|---|---|
 | Windows | `%APPDATA%\Desktop Cat` | Settings, the cat's state, logs; an encrypted API key only if you enter one ([details](../PRIVACY.md#what-is-stored-on-disk)) |
-| macOS | `~/Library/Application Support/Desktop Cat`; Keychain item "Desktop Cat Safe Storage" | The same files as on Windows; API keys, if any, are protected by the macOS Keychain. With no key saved, GizeCat does not ask the Keychain for its status |
+| macOS | `~/Library/Application Support/Desktop Cat`; Keychain item `Desktop Cat Safe Storage` | The same files as on Windows; API keys, if any, are protected by the macOS Keychain. With no key saved, GizeMate does not ask the Keychain for its status |
 | Web app | The browser's storage for the hosting site: `gizecat.web.cat.v1` and `gizecat.web.settings.v1` (localStorage); a service-worker cache `gizecat-shell-<scope hash>-<version>-<hash>` | The cat and its settings; the cache holds only the app's own files |
 | Android app | The app's private WebView storage on the tablet | The same two localStorage keys. No cloud backup; Android 12+ device-to-device transfer may copy them; uninstalling offers to keep them |
 
 Nothing syncs between devices. There is no server.
 
-**Shared web origin.** If the web app is hosted as a GitHub project site (`<owner>.github.io/<repository>/`), it shares its browser storage and caches with every other GitHub Pages site of the same owner. That is how the expected address, `https://gizeverse.github.io/GizeCat/`, would work; it is not deployed. GizeCat only deletes older caches of its own copy (`gizecat-shell-<scope hash>-*`). A custom domain avoids the sharing; that is an owner decision.
+**Shared web origin.** If the web app is hosted as a GitHub project site (`<owner>.github.io/<repository>/`), it shares its browser storage and caches with every other GitHub Pages site of the same owner. That is how the expected address, `https://gizeverse.github.io/GizeMate/`, would work; it is not deployed. GizeMate only deletes older caches of its own copy (`gizecat-shell-<scope hash>-*`). A custom domain avoids the sharing; that is an owner decision.
 
 ## The Android floating cat (1.4.1)
 
@@ -56,7 +56,7 @@ A foreground service draws the cat in a small transparent window above other app
   | `FOREGROUND_SERVICE_SPECIAL_USE` | The declared type Android 14+ requires for that service |
   | `POST_NOTIFICATIONS` (Android 13+) | The service's notification (Pause, Hide, Stop) |
 
-- **What the stage window and the laser do not need:** the stage (the wider, not-touchable strip the floating window becomes while the dot exists) takes no touches and no permission; it is the same overlay window, resized. The laser needs no accessibility service, screen capture, usage access, notification listener or global pointer hook: on Android the dot follows only touches and mouse hover that Android delivers to the cat's own small touch window and position hints from GizeCat's own app window. It cannot follow your finger over other apps.
+- **What the stage window and the laser do not need:** the stage (the wider, not-touchable strip the floating window becomes while the dot exists) takes no touches and no permission; it is the same overlay window, resized. The laser needs no accessibility service, screen capture, usage access, notification listener or global pointer hook: on Android the dot follows only touches and mouse hover that Android delivers to the cat's own small touch window and position hints from GizeMate's own app window. It cannot follow your finger over other apps.
 - **Network:** none added; there is still no internet permission on Android.
 - **Storage:** mood is not stored. Laser Mode is a session switch; on Android a record of one boolean in the app's private storage hands it to the floating page and is cleared at every app start.
 - **Sound:** still off by default; the companion's sounds have their own switch, which matters only once sound is on.

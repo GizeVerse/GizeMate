@@ -1,4 +1,4 @@
-# ADR 0001 — Architecture of Desktop Cat
+# ADR 0001 — Architecture of GizeMate
 
 - Status: accepted (2026-10-28)
 - Context: one persistent, animated cat living on the Windows 10/11 desktop; must never get in the way of normal computer use; optional, opt-in screen perception; no mandatory network or paid service.

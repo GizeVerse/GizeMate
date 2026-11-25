@@ -1,6 +1,6 @@
-# Contributing to GizeCat
+# Contributing to GizeMate
 
-GizeCat (formerly Desktop Cat) is the first character of GizeVerse: one animated cat that lives in transparent, always-on-top, click-through overlays on your desktop, with optional, opt-in screen perception. The code is MIT-licensed. So far Windows 11 is the only platform where the app has run on real hardware.
+GizeMate is a GizeVerse companion: one animated character at a time that lives in transparent, always-on-top, click-through overlays on your desktop, with optional, opt-in screen perception. The code is MIT-licensed. So far Windows 11 is the only platform where the app has run on real hardware.
 
 Thanks for helping. Please read this page before your first pull request; it is short on purpose.
 
@@ -93,11 +93,11 @@ Do not break these. If a change seems to need one of them to move, open an issue
 
 Persistent identifiers are frozen too ([ADR 0004 §9](docs/adr/0004-gizeverse-platform.md) has the full list, and tests pin each one). Among them:
 - the appId `io.github.enesiltas.desktopcat`;
-- the package `productName` "Desktop Cat", which is the app name, the user-data folder, the single-instance lock and the macOS Keychain item;
+- the package `productName` (`Desktop Cat`), which is the app name, the user-data folder, the single-instance lock and the macOS Keychain item;
 - the executable names `DesktopCat` and `desktop-cat`;
 - the `DESKTOP_CAT_*` environment variables and the `desktop-cat://` scheme.
 
-Renaming any of them loses users' cats, settings, API keys or startup entries. The GizeCat branding changes display strings only, and the Windows installer keeps the name "Desktop Cat" until an upgrade test on a disposable machine has passed.
+Renaming any of them loses users' cats, settings, API keys or startup entries. They are technical names and are never shown as the product name: everything a user reads says GizeMate (`src/shared/brand.ts`; `tests/unit/shared/formerNames.test.ts` checks it).
 
 ## Where code goes
 
@@ -135,5 +135,5 @@ Renaming any of them loses users' cats, settings, API keys or startup entries. T
 - `npm run build` wipes `out/`, including previews, QA images and benchmark output. Copy anything you want to keep first.
 - Overlay windows are never hidden or moved (that works around Electron's transparent-window bugs). Display changes recreate them.
 - Tests never contact real AI providers or a local AI server running on your machine. The adapters are tested against mock servers.
-- `scripts/install-test.ps1` and `scripts/upgrade-test.ps1` install the app and touch the per-user startup entry. Run them only on a disposable Windows user or VM, never on a machine where you use GizeCat.
+- `scripts/install-test.ps1` and `scripts/upgrade-test.ps1` install the app and touch the per-user startup entry. Run them only on a disposable Windows user or VM, never on a machine where you use GizeMate.
 - Multi-monitor, mixed DPI and Windows 10 have not been tested on hardware. Reports are welcome (use the platform report issue template).

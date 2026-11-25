@@ -18,8 +18,8 @@ Status: 2026-11-06, branch `feat/gizeverse-foundation`. Research and design only
 
 ## The short answer
 
-- A desktop-style GizeCat **over other apps is not possible on iOS**. On Android a full-screen click-through overlay is not possible either; the owner asked for the nearest thing, a small floating window behind the "Display over other apps" permission, and 1.4.1 implements it (never run on a device; [android-overlay.md](../platforms/android-overlay.md)).
-- The mobile GizeCat is the **web host**: the same character, simulation and renderer, inside a page, driven by touch (ADR 0004 §8). Status: see the web, Android and iOS columns of the [capability matrix](capability-matrix.md).
+- A desktop-style GizeMate **over other apps is not possible on iOS**. On Android a full-screen click-through overlay is not possible either; the owner asked for the nearest thing, a small floating window behind the "Display over other apps" permission, and 1.4.1 implements it (never run on a device; [android-overlay.md](../platforms/android-overlay.md)).
+- The mobile GizeMate is the **web host**: the same character, simulation and renderer, inside a page, driven by touch (ADR 0004 §8). Status: see the web, Android and iOS columns of the [capability matrix](capability-matrix.md).
 
 ## Android
 
@@ -27,7 +27,7 @@ Status: 2026-11-06, branch `feat/gizeverse-foundation`. Research and design only
 |---|---|---|---|
 | Web host in Chrome for Android | The full character in a tab; touch gestures; persistence | In-page only; throttled or frozen in the background (M2, M3) | Built as the web host. On Android: SIMULATED_OR_MOCK_TESTED via desktop Chrome's device emulation at best; real Android Chrome not run unless an own-AVD emulator run is recorded in the web-host report |
 | Capacitor/WebView app wrapping the web host | Store distribution, home-screen icon | A second build and store review; same in-app limits (M5) | NOT_IMPLEMENTED |
-| `SYSTEM_ALERT_WINDOW` overlay over other apps | Something close to the desktop cat | Needs the "Display over other apps" permission, which Play reviews (M9). Since Android 12, touches pass through an overlay only if it is at most 80 % opaque (M6), so a full-screen click-through overlay is ruled out. A visible overlay also needs a foreground service whose type Play accepts (M7, M8). Impossible on Go devices. | BLOCKED_BY_PLATFORM_OR_PERMISSION for the desktop design; a small touchable bubble window is a different product: NOT_IMPLEMENTED |
+| `SYSTEM_ALERT_WINDOW` overlay over other apps | Something close to the cat on a desktop | Needs the "Display over other apps" permission, which Play reviews (M9). Since Android 12, touches pass through an overlay only if it is at most 80 % opaque (M6), so a full-screen click-through overlay is ruled out. A visible overlay also needs a foreground service whose type Play accepts (M7, M8). Impossible on Go devices. | BLOCKED_BY_PLATFORM_OR_PERMISSION for the desktop design; a small touchable bubble window is a different product: NOT_IMPLEMENTED |
 | Live wallpaper | A cat living on the home screen | Home screen only; animates only while visible (M10) | NOT_IMPLEMENTED; research candidate |
 | Widgets, bubbles, picture-in-picture | — | Widgets are not continuously animated (M11); bubbles are for conversations (M12); picture-in-picture is for video (M13). Using them for a pet risks policy rejection. | Not recommended |
 
@@ -47,7 +47,7 @@ Status: 2026-11-06, branch `feat/gizeverse-foundation`. Research and design only
 - **Touch.** The web host translates touch into the gesture recognizer's vocabulary (tap, stroke to pet, hold to drag, fling to throw) without changing the desktop's gesture rules.
 - **Not shared yet:**
   - Persistence formats stay per host (desktop JSON files, web localStorage). A cross-device sync of the cat's memory would need a server, and that is outside the privacy design: no network by default.
-  - Perception is desktop-only and off by default. Mobile screen capture needs per-session OS consent (Android MediaProjection) or does not exist for third-party apps (iOS), so GizeCat does not offer it on mobile.
+  - Perception is desktop-only and off by default. Mobile screen capture needs per-session OS consent (Android MediaProjection) or does not exist for third-party apps (iOS), so GizeMate does not offer it on mobile.
 
 ## Recommendation
 
