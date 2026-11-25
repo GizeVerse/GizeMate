@@ -1,8 +1,8 @@
 // Each character's own movement in the whole simulation (real modules, seeded, SIMULATED desktop):
 // long runs on a lived-in desktop (never stuck, never off the screen, its signature behaviours really
 // happen and the others' do not), the interruptions (a grab, a pet, windows moving and closing,
-// reduced motion) and the readiness of rocket flight for a later character. The cat is covered by
-// the golden (catGolden.test.ts).
+// reduced motion) and rocket flight (the robot, and any module that declares it). The cat is covered
+// by the golden (catGolden.test.ts).
 import { describe, expect, it, vi } from 'vitest';
 import type * as RegistryModule_ from '../../../../src/shared/characters/registry';
 import type { CharacterModule } from '../../../../src/shared/characters/types';
@@ -18,6 +18,7 @@ vi.mock('../../../../src/shared/characters/registry', async (importOriginal) => 
 import { needsHoverDwell } from '../../../../src/core/interaction/clickThrough';
 import { MAX_BODY_EFFECTS } from '../../../../src/shared/cat';
 import { FOX_MODULE } from '../../../../src/shared/characters/fox';
+import { ROBOT_MODULE } from '../../../../src/shared/characters/robot';
 import type { CharacterId } from '../../../../src/shared/characters/types';
 import type { Rect } from '../../../../src/shared/geometry';
 import type { SimEvent, SimOutput } from '../../../../src/shared/sim';
@@ -472,6 +473,70 @@ describe('the alien', () => {
     });
     expect(watched).toBeGreaterThan(40);
   }, slow(120_000));
+});
+
+describe('the robot (real module, SIMULATED)', () => {
+  it('walks, patrols and reaches window tops on its boosters; it never climbs, hovers or uses a portal', () => {
+    const r = lives('robot');
+    has(r.supports, 'floor', 'flight:rocket', 'windowTop');
+    lacks(r.supports, ...NO_CLIMBING, 'flight:hover', 'portal', 'stuck');
+    has(r.stances, 'rocket');
+    has(r.signatures, 'patrol', 'rocketBoost', 'areaScan');
+    // The boosters are drawn exactly while it flies on them, with the ignition, burst and braking poses.
+    const clips = new Set<string>();
+    for (const o of r.outs) {
+      const flying = o.support.kind === 'flight';
+      expect(o.stance === 'rocket').toBe(flying);
+      if (flying) {
+        clips.add(o.clip);
+        expect(needsHoverDwell(o.support)).toBe(true);
+      }
+    }
+    expect([...clips].sort()).toEqual(['crouch', 'fall', 'jump']);
+    // It lands: after a burst it stands on a window top or the floor again.
+    let tops = 0;
+    for (let i = 1; i < r.outs.length; i++) if (r.outs[i - 1]!.support.kind === 'flight' && supportOf(r.outs[i]!) === 'windowTop') tops++;
+    expect(tops).toBeGreaterThan(0);
+  }, slow(180_000));
+
+  it('a patrol is regular: evenly spaced stops out and back, each with a scan', () => {
+    const only: CharacterModule = Object.freeze({
+      ...ROBOT_MODULE,
+      behavior: Object.freeze({ ...ROBOT_MODULE.behavior, signatures: Object.freeze([{ id: 'patrol', clip: 'scan' as const, weight: 60, cooldownMs: 1000, durationMs: [500, 600] as const, movement: 'patrol' as const }]) }),
+    });
+    overrides.set('robot', only);
+    try {
+      const h = new Harness({ seed: 3, character: 'robot' });
+      h.keepOutputs = true;
+      h.run(12 * MIN, 50);
+      // Runs of standing scans: where it stopped, in order, with the time between them.
+      const stops: Array<{ x: number; from: number; to: number }> = [];
+      for (let i = 0; i < h.outputs.length; i++) {
+        const o = h.outputs[i]!;
+        if (o.clip !== 'scan' || o.speed > 0.05) continue;
+        const last = stops[stops.length - 1];
+        if (last && i - last.to <= 1 && Math.abs(o.x - last.x) < 1) last.to = i;
+        else stops.push({ x: o.x, from: i, to: i });
+      }
+      expect(stops.length).toBeGreaterThan(6);
+      // Somewhere two consecutive legs of one patrol: outward stops the same distance apart.
+      let even = 0;
+      for (let i = 2; i < stops.length; i++) {
+        const [a, b, c] = [stops[i - 2]!, stops[i - 1]!, stops[i]!];
+        const d1 = b.x - a.x;
+        const d2 = c.x - b.x;
+        if (Math.abs(d1) > 40 && Math.sign(d1) === Math.sign(d2) && Math.abs(d1 - d2) < 14 && c.from - b.to < 200) even++;
+      }
+      expect(even).toBeGreaterThan(0);
+      expect(h.sim.debugInfo().invalidRequests).toBe(0);
+    } finally {
+      overrides.delete('robot');
+    }
+  }, slow(120_000));
+
+  it('keeps its restraint: it reports mild moods for a pet, a grab and a startle', () => {
+    for (const r of Object.values(ROBOT_MODULE.reactions)) expect(['excited', 'startled', 'scared']).not.toContain(r?.mood);
+  });
 });
 
 describe('rocket flight is ready for a character that has it', () => {

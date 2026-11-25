@@ -134,7 +134,7 @@ export const LANDING_IMPACTS = ['soft', 'medium', 'hard'] as const;
 export type LandingImpact = (typeof LANDING_IMPACTS)[number];
 
 /** v1.2: optional procedural sounds (ADR 0003 §10). Off unless settings.sound.enabled. */
-export const SOUND_CUES = ['meow', 'chirp', 'trill', 'purr', 'hiss', 'growl', 'thud', 'squeak', 'chime', 'chatter', 'yip', 'boing', 'whoo', 'bleep', 'squelch'] as const;
+export const SOUND_CUES = ['meow', 'chirp', 'trill', 'purr', 'hiss', 'growl', 'thud', 'squeak', 'chime', 'chatter', 'yip', 'boing', 'whoo', 'bleep', 'squelch', 'servo'] as const;
 export type SoundCue = (typeof SOUND_CUES)[number];
 /**
  * A one-off sound; the renderer plays it once per distinct `at` (sim time, ms) and never a cue
@@ -178,8 +178,9 @@ export interface CatReaction {
  *   stick      stuck flat against a screen side or the top
  *   scare      puffed up for a harmless boo
  *   observe    leaning in to watch
+ *   rocket     flying on boosters (igniting, bursting or braking: the clip says which)
  */
-export const BODY_STANCES = ['hang', 'hang-one', 'hang-flip', 'hang-still', 'sniff', 'crawl', 'stick', 'scare', 'observe'] as const;
+export const BODY_STANCES = ['hang', 'hang-one', 'hang-flip', 'hang-still', 'sniff', 'crawl', 'stick', 'scare', 'observe', 'rocket'] as const;
 export type BodyStance = (typeof BODY_STANCES)[number];
 
 /** One hop of a hopping gait: how far through it (0..1), its height (DIP at size 1) and its pace (hops per second). */

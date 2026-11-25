@@ -6,7 +6,7 @@
 // Four areas behind a tab bar at the top of the sheet (the same structure as the Android panel,
 // androidPanel.ts, and built from the same parts in ui/):
 //   HOME        the active character live, quick switches, how to play;
-//   CHARACTERS  the seven companions, animated, with descriptions and badges; choosing one restarts the page;
+//   CHARACTERS  the eight companions, animated, with descriptions and badges; choosing one restarts the page;
 //   CUSTOMIZE   the active companion's name, palette, size, personality, behaviour, animation, interactions;
 //   SETTINGS    language, sound, accessibility, performance, privacy and data (where data lives, saving to
 //               a file and loading one), install and the offline copy, advanced (reset, start over), About.

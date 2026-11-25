@@ -113,7 +113,7 @@ Its **mood** (Happy, Curious, Sleepy, Startled, Scared, Excited, Relaxed or Conf
 
 Settings opens on four areas: **Home** (the active character, its live status and everyday controls), **Characters**, **Customize** and **Settings**.
 
-- **Characters** shows the cat, Monkey, Fox, Rabbit, Ghost, Slime and Alien, each drawn small. Pick one to read about it and press its select button. **One character lives on the desktop at a time**; switching saves the current one and starts the other from its own saved state (a character you have never chosen starts fresh).
+- **Characters** shows the cat, Monkey, Fox, Rabbit, Ghost, Slime, Alien and (unreleased 1.7.0) Robot, each drawn small. Pick one to read about it and press its select button. **One character lives on the desktop at a time**; switching saves the current one and starts the other from its own saved state (a character you have never chosen starts fresh).
 - **Customize** (tabs Appearance, Personality, Behavior, Animation, Interaction) changes the **active** character: its palette, its name and the usual personality and behaviour choices.
 - **Settings** (tabs Language, Sound, Privacy, Data & memory, Performance, Accessibility, Desktop, Advanced, About) holds everything that belongs to the whole app. The older pages (General, Appearance, Privacy and so on) are now tabs of these areas, and their old links still open the right tab.
 - Each character has its **own memory**, so Fox does not remember what the cat did. Names: the cat keeps the name it had; for the other characters you may set a name, and clearing the field returns the default.

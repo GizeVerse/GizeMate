@@ -3,7 +3,7 @@
 // has the test hooks (out/main/index.js, GizeMate 1.6.0 or later). Uses only hooks that exist in 1.6.0.
 //
 //   node scripts/with-lock.mjs measure -- node scripts/measure-resources.mjs --label=v1.6.0 [--root=<checkout>] [--phase-sec=90]
-//        [--characters=cat,monkey,fox,rabbit,ghost,slime,alien] [--soak-sec=300] [--runs=1] [--out=<file>]
+//        [--characters=cat,monkey,fox,rabbit,ghost,slime,alien,robot] [--soak-sec=300] [--runs=1] [--out=<file>]
 //
 // Scenarios, in order, one app launch per run, a fresh temporary userData, the cat first:
 //   resting        the character is told to sleep, no input: the idle floor.
@@ -27,7 +27,7 @@ const label = str('label', 'unlabelled');
 const phaseSec = Number(str('phase-sec', '90'));
 const soakSec = Number(str('soak-sec', '300'));
 const runs = Number(str('runs', '1'));
-const characters = str('characters', 'cat,monkey,fox,rabbit,ghost,slime,alien').split(',');
+const characters = str('characters', 'cat,monkey,fox,rabbit,ghost,slime,alien,robot').split(',');
 const outFile = str('out', path.join(root, 'out', 'bench', `resources-${label}.json`));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const SAMPLE_MS = 5000;

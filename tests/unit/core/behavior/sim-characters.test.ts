@@ -53,7 +53,7 @@ const ALL_CLIPS = [
 ] as const;
 
 /** Runs a Harness and returns every output; the harness records the decisions through the hook. */
-function run(opts: { seed: number; character?: 'cat' | 'ghost' | 'fox' | 'slime' | 'alien' | 'rabbit' | 'monkey'; ms: number; env?: Harness['env']; settings?: ReturnType<typeof settingsWith>; dt?: number }): { h: Harness; outs: SimOutput[]; decisions: Array<{ at: number; state: string; variant: string | null; cause: string }> } {
+function run(opts: { seed: number; character?: CharacterModule['id']; ms: number; env?: Harness['env']; settings?: ReturnType<typeof settingsWith>; dt?: number }): { h: Harness; outs: SimOutput[]; decisions: Array<{ at: number; state: string; variant: string | null; cause: string }> } {
   const decisions: Array<{ at: number; state: string; variant: string | null; cause: string }> = [];
   const h = new Harness({ seed: opts.seed, ...(opts.character ? { character: opts.character } : {}), ...(opts.settings ? { settings: opts.settings } : {}), hooks: { onDecision: (r) => decisions.push({ at: r.at, state: r.state, variant: r.variant, cause: r.cause }) } });
   h.keepOutputs = true;

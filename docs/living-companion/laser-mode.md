@@ -20,7 +20,7 @@ Laser Mode is a game you start on purpose. A small red dot follows a pointer, an
 
 ## Per character (unreleased 1.6.0)
 
-Laser mode is shared. What the active character does about the dot comes from its module's `laser` reaction: the rabbit hops after it, the monkey crouches and chatters, the fox crouches and yips, the slime bounces, the ghost crouches with a note, and the alien tracks and scans it for up to six seconds. The cat keeps the behaviour described below. See [the characters](../characters/README.md). Not run in the real app.
+Laser mode is shared. What the active character does about the dot comes from its module's `laser` reaction: the rabbit hops after it, the monkey crouches and chatters, the fox crouches and yips, the slime bounces, the ghost crouches with a note, the alien tracks and scans it for up to six seconds, and the robot (1.7.0) scans it. The cat keeps the behaviour described below. See [the characters](../characters/README.md). Not run in the real app.
 
 ## What you see
 

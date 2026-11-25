@@ -1,7 +1,7 @@
 // The cat simulation, the movement layer above the characters: everything a character's movement
 // profile (CharacterModule.movement) changes about the way its body lives. The body-move scripts of
 // the signature actions (free flight, rocket, grips on the screen top and under windows, portals,
-// crawling, sniffing, big jumps, indirect approaches), a flyer's altitude, personal space, a
+// crawling, sniffing, patrols, big jumps, indirect approaches), a flyer's altitude, personal space, a
 // ghost's size and transparency and its harmless scare, a slime's temporary trail, a rabbit's hops,
 // watching the cursor and seeking the hand after a pet.
 //
@@ -36,6 +36,9 @@ const FLY_DEADLINE_MS = 14_000;
 const HANG_DEADLINE_MS = 40_000;
 /** The cursor moving faster than this (DIP/s) toward a shy body's space makes it back off. */
 const SPACE_STARTLE_SPEED_DIP = 420;
+/** A patrol's stops are this many body widths apart, and it looks about for this long at each. */
+export const PATROL_STEP_BODY_WIDTHS = 2.4;
+export const PATROL_SCAN_MS = 1600;
 /** Pause between two retreats out of the way of the cursor. */
 const SPACE_RETREAT_GAP_MS = 9000;
 /** A pet this recent keeps a shy body near. */
@@ -247,7 +250,8 @@ export abstract class SimMoves extends SimCharacter {
   // ---- body moves ------------------------------------------------------------------------------------
 
   protected override allowedOnStay(def: SignatureAction): boolean {
-    // A portal leaves from a window top as well as from the floor.
+    // A portal and a rocket leave from a window top as well as from the floor.
+    if (def.movement === 'rocket' && this.profileOf?.flight?.kind === 'rocket') return true;
     return super.allowedOnStay(def) || (this.usesPortal() && (def.movement === 'portal' || def.movement === 'teleport'));
   }
 
@@ -272,7 +276,8 @@ export abstract class SimMoves extends SimCharacter {
       case 'teleport':
         return p.portal !== undefined && standing;
       case 'crawl':
-      case 'sniff': {
+      case 'sniff':
+      case 'patrol': {
         const r = m.walkRange;
         return standing && r !== null && r.x1 - r.x0 >= 3 * m.bodyWidth;
       }
@@ -362,6 +367,16 @@ export abstract class SimMoves extends SimCharacter {
         run.deadline = this.now + APPROACH_DEADLINE_MS;
         break;
       }
+      case 'patrol': {
+        const spots = this.patrolSpots();
+        const first = spots.shift();
+        if (!first) return false;
+        run.goal = first;
+        run.spots = spots;
+        run.stage = 'approach';
+        run.deadline = this.now + APPROACH_DEADLINE_MS;
+        break;
+      }
       case 'big-jump': {
         run.stage = 'pause';
         run.left = 1 + Math.floor(this.moveRandom() * 3);
@@ -414,10 +429,11 @@ export abstract class SimMoves extends SimCharacter {
       }
       case 'approach': {
         if (!arrived) return true;
-        if (run.def.movement === 'sniff' || run.def.movement === 'circle') {
+        if (run.def.movement === 'sniff' || run.def.movement === 'circle' || run.def.movement === 'patrol') {
           this.stop();
           run.stage = 'pause';
-          run.until = this.now + 1200 + this.moveRandom() * 1400;
+          // A patrol keeps exact time; the others linger as long as they like.
+          run.until = this.now + (run.def.movement === 'patrol' ? PATROL_SCAN_MS : 1200 + this.moveRandom() * 1400);
           return true;
         }
         const t = run.hang;
@@ -483,7 +499,8 @@ export abstract class SimMoves extends SimCharacter {
           if (!m.leap(this.now, (j[0] + this.moveRandom() * (j[1] - j[0])) * 2.6, (this.moveRandom() - 0.5) * 0.8 * m.bodyWidth)) return false;
           return true;
         }
-        const look = run.def.movement === 'sniff' ? { x: m.x + m.facing * m.bodyWidth, y: m.y } : this.cursorPoint();
+        // A patrol and a sniff look ahead of themselves; the indirect approach watches the cursor.
+        const look = run.def.movement === 'circle' ? this.cursorPoint() : { x: m.x + m.facing * m.bodyWidth, y: run.def.movement === 'patrol' ? m.y - 0.6 * m.bodyHeight : m.y };
         if (look) {
           m.faceToward(look.x, this.now);
           this.setGlance(look, 300);
@@ -596,6 +613,19 @@ export abstract class SimMoves extends SimCharacter {
     return Math.abs(x - m.x) >= 0.8 * m.bodyWidth ? x : this.spotAlong(1.2, 3.5);
   }
 
+  /** A patrol's stops: two evenly spaced ones toward the side with more room, then back to the start. */
+  private patrolSpots(): Point[] {
+    const m = this.mover;
+    const r = m.walkRange;
+    if (!r) return [];
+    const dir = r.x1 - m.x >= m.x - r.x0 ? 1 : -1;
+    const room = dir > 0 ? r.x1 - m.x : m.x - r.x0;
+    const step = Math.min(PATROL_STEP_BODY_WIDTHS * m.bodyWidth, room / 2);
+    if (step < 0.8 * m.bodyWidth) return [];
+    const x0 = m.x;
+    return [x0 + dir * step, x0 + 2 * dir * step, x0].map((x) => ({ x: clamp(x, r.x0, r.x1), y: m.y }));
+  }
+
   /** Waypoints around the cursor that never come inside the personal space. */
   private circleSpots(keepBodyWidths: number): Point[] {
     const m = this.mover;
@@ -688,6 +718,7 @@ export abstract class SimMoves extends SimCharacter {
     if (m.stuckOn !== null) return 'squish';
     if (this.scaring()) return 'beam';
     if (this.move?.stage === 'pause' && this.move.def.movement === 'sniff') return 'stand';
+    if (this.move?.stage === 'pause' && this.move.def.movement === 'patrol' && !PHYSICAL_STATES.has(this.act.state)) return 'scan';
     return null;
   }
 
@@ -697,6 +728,7 @@ export abstract class SimMoves extends SimCharacter {
 
   private stance(): BodyStance | null {
     const m = this.mover;
+    if (m.rocketPhase !== null) return 'rocket';
     if (m.hangView) {
       if (m.hangView.phase !== 'grip') return m.hangView.below ? 'hang' : null;
       if (this.act.state === 'beingPetted' || this.reducedNow()) return 'hang-still';

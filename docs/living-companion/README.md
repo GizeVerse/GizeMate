@@ -10,7 +10,7 @@ This page is the overview. The details are in the other pages of this folder:
 - [Laser Mode](laser-mode.md): what it does on Windows and on Android, and its honest limits.
 - [Animation system](animation-system.md): the clip metadata contract, the posture model and the behaviour catalogue.
 - [Architecture](architecture.md): the developer view, and how to add a personality or a clip.
-- [The characters](../characters/README.md): the seven companions and the contract each one follows.
+- [The characters](../characters/README.md): the eight companions and the contract each one follows.
 - [Living Companion in the sim](../gizeverse/living-companion-sim.md): a design record of the 1.5.0 sim layers (it predates the 1.7.0 removal).
 
 ## Status of 1.5.0 (read this first)

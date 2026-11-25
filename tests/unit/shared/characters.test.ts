@@ -22,7 +22,8 @@ const CLIP_SET: ReadonlySet<string> = new Set(ANIM_CLIPS);
 const CUE_SET: ReadonlySet<string> = new Set(SOUND_CUES);
 
 describe('the registry', () => {
-  it('lists the seven characters in order, each module under its own id, the cat first', () => {
+  it('lists the eight characters in order, each module under its own id, the cat first', () => {
+    expect(CHARACTER_IDS).toEqual(['cat', 'monkey', 'fox', 'rabbit', 'ghost', 'slime', 'alien', 'robot']);
     expect(CHARACTERS.map((c) => c.id)).toEqual([...CHARACTER_IDS]);
     expect(CHARACTERS[0]?.id).toBe('cat');
     for (const id of CHARACTER_IDS) expect(getCharacter(id).id).toBe(id);

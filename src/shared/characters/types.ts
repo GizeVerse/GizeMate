@@ -6,7 +6,7 @@
 import type { AnimClip, Emote, SoundCue } from '../cat';
 import type { Mood } from '../companion';
 
-export const CHARACTER_IDS = ['cat', 'monkey', 'fox', 'rabbit', 'ghost', 'slime', 'alien'] as const;
+export const CHARACTER_IDS = ['cat', 'monkey', 'fox', 'rabbit', 'ghost', 'slime', 'alien', 'robot'] as const;
 export type CharacterId = (typeof CHARACTER_IDS)[number];
 /** The companion every existing install has; also the fallback for any unknown id. */
 export const DEFAULT_CHARACTER: CharacterId = 'cat';
@@ -37,6 +37,7 @@ export type TraitName = keyof SevenTraits;
  *   fly         free flight to a point anywhere in the work area (hover flyers)
  *   fly-cursor  drifts to a spot near the cursor, never onto it (hover flyers)
  *   rocket      burst flight to a window top or a floor spot, then a landing (rocket flight)
+ *   patrol      walks to evenly spaced stops along the surface and back, scanning at each
  *   hang-top    climbs a screen side and goes hand over hand along the top edge of the screen
  *   hang-under  leaps up, grips the underside of a window and moves along it
  *   portal      opens a pair of portals and steps through to a window top, a tab strip or the floor
@@ -54,6 +55,7 @@ export type SignatureMovement =
   | 'fly'
   | 'fly-cursor'
   | 'rocket'
+  | 'patrol'
   | 'hang-top'
   | 'hang-under'
   | 'portal'

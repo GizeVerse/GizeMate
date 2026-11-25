@@ -4,7 +4,7 @@
 //               large Start/Stop, Pause and Hide, and the in-app explanation that precedes Android's own
 //               settings page), what it is doing right now, a few quick switches, and the way to the other
 //               areas;
-//   CHARACTERS  the seven companions, each animated, with description, personality, what it likes to do
+//   CHARACTERS  the eight companions, each animated, with description, personality, what it likes to do
 //               and capability badges; choosing one restarts the page (main.ts);
 //   CUSTOMIZE   the active companion: name, palette and size, personality, behaviour (activity, speed, rest
 //               and sleep, screen edges, hunting), animation and interactions (petting, carrying, throwing,

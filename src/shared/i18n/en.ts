@@ -6,6 +6,7 @@ import { foxEn } from './characters/fox';
 import { ghostEn } from './characters/ghost';
 import { monkeyEn } from './characters/monkey';
 import { rabbitEn } from './characters/rabbit';
+import { robotEn } from './characters/robot';
 import { slimeEn } from './characters/slime';
 import { systemEn } from './system';
 
@@ -23,5 +24,6 @@ export const en = {
     ghost: ghostEn,
     slime: slimeEn,
     alien: alienEn,
+    robot: robotEn,
   },
 };

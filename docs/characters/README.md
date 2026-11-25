@@ -17,8 +17,9 @@ One character lives on the desktop at a time. The cat is the original companion 
 | Ghost | fantasy | floats | The harmless haunter | [ghost](ghost.md) |
 | Slime | fantasy | bounces | The bouncy blob | [slime](slime.md) |
 | Alien | fantasy | glides, a little above the ground | The curious visitor | [alien](alien.md) |
+| Robot | fantasy (a machine) | walks; rocket boosters | The tidy rocketeer | [robot](robot.md) |
 
-The names above are the English copy. Turkish names are Kedi, Maymun, Tilki, Tavşan, Hayalet, Jöle (the slime) and Uzaylı; the authoritative text is in `src/shared/i18n/characters/*.ts`, and a unit test requires every key to exist in both languages.
+The names above are the English copy. Turkish names are Kedi, Maymun, Tilki, Tavşan, Hayalet, Jöle (the slime), Uzaylı and Robot; the authoritative text is in `src/shared/i18n/characters/*.ts`, and a unit test requires every key to exist in both languages.
 
 ## The contract in plain words
 

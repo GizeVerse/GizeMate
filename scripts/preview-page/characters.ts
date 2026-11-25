@@ -43,6 +43,10 @@ interface Spec {
   yRef?: 'start' | 'capture';
   /** Per-character movement hints added to every snapshot (stance, size, opacity, hop). */
   extra?: Partial<Pick<CatRenderState, 'stance' | 'bodyScale' | 'bodyAlpha' | 'hop' | 'shadow'>>;
+  /** Where the pointer is, relative to the anchor (DIP at scale 1, y negative = above), and the mood. */
+  look?: { dx: number; dy: number };
+  mood?: CatRenderState['mood'];
+  reducedMotion?: boolean;
   /** World marks, relative to the anchor (DIP). */
   marks?: Array<{ kind: 'trail' | 'portal'; dx: number; dy: number; size: number; alpha: number }>;
 }
@@ -53,6 +57,8 @@ interface Cell {
   spec: Spec;
   /** Scrolling ground ticks (motion strips). */
   ticks?: boolean;
+  /** No bounds or hit rects (the faces sheet: the drawing alone). */
+  bare?: boolean;
 }
 
 interface Row {
@@ -130,7 +136,9 @@ function simulate(spec: Spec, cx: number, gy: number): { scene: CatScene; worldX
       clipStartedAt: T0 + starts[k]!,
       speed: seg.speed ?? 0,
       vy: (seg.vy ?? 0) * spec.scale,
-      look: null,
+      look: spec.look ? { x: x + spec.look.dx * spec.scale, y: y + spec.look.dy * spec.scale } : null,
+      ...(spec.mood ? { mood: spec.mood } : {}),
+      ...(spec.reducedMotion ? { reducedMotion: true } : {}),
       arousal: 0.2,
       contentment: 0.6,
       emote: null,
@@ -244,7 +252,7 @@ function renderSheet(s: SheetDef, dpr: number): string {
         ctx.stroke();
       }
       scene.draw(ctx, dpr, layers);
-      drawOverlays(ctx, scene, dpr);
+      if (!c.bare) drawOverlays(ctx, scene, dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.font = '12px Segoe UI, sans-serif';
       ctx.fillStyle = dark ? '#d5dcec' : '#3a4152';
@@ -508,10 +516,63 @@ function movementSheet(id: CharacterId): Record<string, SheetDef> {
       cells.push(cell('sit (compare)', 'sit', 1.4, {}, bg));
     }
   }
+  if (id === 'robot') {
+    for (const bg of ['light', 'dark'] as Bg[]) {
+      cells.push(cell('ignition', 'crouch', 0.22, { extra: { stance: 'rocket' } }, bg));
+      cells.push(cell('burst', 'jump', 0.5, { extra: { stance: 'rocket', shadow: false } }, bg));
+      cells.push(cell('braking descent', 'fall', 0.7, { extra: { stance: 'rocket', shadow: false } }, bg));
+      cells.push(cell('landing settle', 'land', 0.14, {}, bg));
+    }
+    cells.push(cell('scan a', 'scan', 0.4), cell('scan b', 'scan', 1.3), cell('charging', 'loaf', 2.6), cell('asleep, charging', 'sleep', 6));
+  }
   return cells.length === 0 ? {} : { movement: { title: `${id}: movement poses and effects (scale 1.5)`, cols: 4, cellW: 300, cellH: 230, ground, rows: chunk(cells, 4).map((c) => ({ cells: c })) } };
 }
 
-const KINDS = ['clips', 'skins', 'pixel', 'motion', 'poses', 'focus', 'accessory', 'movement'] as const;
+/** Close-ups of the expressions, without outlines: moods, gaze, blinking and the reaction clips. */
+function facesSheet(id: CharacterId): Record<string, SheetDef> {
+  const cell = (label: string, clip: AnimClip, t: number, o: Partial<Spec> = {}, bg: Bg = 'light'): Cell => ({ label, bg, bare: true, spec: one(id, clip, t, { scale: 2.6, ...o }) });
+  const cells: Cell[] = [
+    cell('neutral', 'sit', 1.2),
+    cell('look ahead-up', 'sit', 1.6, { look: { dx: 140, dy: -150 } }),
+    cell('look behind-low', 'sit', 1.6, { look: { dx: -150, dy: -5 } }),
+    cell('happy (petted)', 'petted', 1.2, { mood: 'happy' }),
+    cell('sleepy mood', 'sit', 2.4, { mood: 'sleepy' }),
+    cell('asleep', 'sleep', 2.4),
+    cell('surprised', 'startle', 0.28, { mood: 'startled' }),
+    cell('annoyed', 'annoyed', 1.1),
+    cell('curious', 'stand', 2.2, { mood: 'curious' }),
+    cell('confused', 'confused', 1.4, { mood: 'confused' }),
+    cell('held', 'held', 1.1),
+    cell('dark neutral', 'stand', 1.2, {}, 'dark'),
+  ];
+  return { faces: { title: `${id}: expressions at 2.6x (no outlines)`, cols: 4, cellW: 330, cellH: 290, ground: 0.88, rows: chunk(cells, 4).map((c) => ({ cells: c })) } };
+}
+
+/** Squash and stretch through one jump, and the start of a clip change (nothing may pop). */
+function squashSheet(id: CharacterId): Record<string, SheetDef> {
+  const arc = 330;
+  const segs: Seg[] = [
+    { clip: 'stand', ms: 300 },
+    { clip: 'crouch', ms: 300 },
+    { clip: 'jump', ms: 300, vy: -420, vyDip: -arc },
+    { clip: 'fall', ms: 300, vy: 420, vyDip: arc },
+    { clip: 'land', ms: 250 },
+    { clip: 'stand', ms: 350 },
+  ];
+  const times = [200, 450, 590, 640, 750, 890, 960, 1150, 1215, 1260, 1330, 1450, 1500, 1560, 1700, 1800];
+  const cells: Cell[] = times.map((at) => {
+    let acc = 0;
+    let clip: AnimClip = 'stand';
+    for (const s of segs) {
+      if (at >= acc) clip = s.clip;
+      acc += s.ms;
+    }
+    return { label: `${at} ms ${clip}`, bg: 'light', bare: true, spec: { ...one(id, 'stand', 0, { scale: 1.6 }), segs, at, yRef: 'start' } };
+  });
+  return { squash: { title: `${id}: one hop, frame by frame (scale 1.6)`, cols: 8, cellW: 190, cellH: 300, ground: 0.9, rows: chunk(cells, 8).map((c) => ({ cells: c })) } };
+}
+
+const KINDS = ['clips', 'skins', 'pixel', 'motion', 'poses', 'focus', 'accessory', 'movement', 'faces', 'squash'] as const;
 
 const built = new Map<string, SheetDef>();
 
@@ -536,6 +597,8 @@ window.__cp = {
       if (k === 'focus') Object.assign(all, focusSheets(cid));
       if (k === 'accessory') Object.assign(all, accessorySheet(cid));
       if (k === 'movement') Object.assign(all, movementSheet(cid));
+      if (k === 'faces') Object.assign(all, facesSheet(cid));
+      if (k === 'squash') Object.assign(all, squashSheet(cid));
     }
     for (const [n, s] of Object.entries(all)) built.set(n, s);
     return [...built.keys()];

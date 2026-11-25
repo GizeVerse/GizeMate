@@ -4,7 +4,7 @@
 
 GizeMate (formerly GizeCat, and before that Desktop Cat) is a desktop and Android companion from **GizeVerse**, a small, open-source home for playful digital characters that share your screen. It is free, MIT-licensed, and honest about where it has actually been tested.
 
-Pick one of seven companions: the original **cat**, a **monkey**, a **fox**, a **rabbit**, a **ghost**, a **slime** and an **alien**. One companion lives on your screen at a time. Each has its own look, way of moving (walk, hop, float, bounce, glide), personality, memory, voice and special behaviours, and each keeps its own memory. The interface comes in **English and Turkish** (Automatic follows your system language).
+Pick one of eight companions: the original **cat**, a **monkey**, a **fox**, a **rabbit**, a **ghost**, a **slime**, an **alien** and a **robot** (the robot is new in the unreleased 1.7.0; the 1.6.0 downloads below have the first seven). One companion lives on your screen at a time. Each has its own look, way of moving (walk, hop, float, bounce, glide), personality, memory, voice and special behaviours, and each keeps its own memory. The interface comes in **English and Turkish** (Automatic follows your system language).
 
 On a desktop, everything except the companion's own body stays clickable. On Windows it climbs the sides of windows, walks along their tops and browser tab strips, rides an auto-hiding taskbar and chases your cursor. On Android it floats over your launcher and other apps. If you already have a cat from an earlier version, it is kept: name, coat, personality and memory carry over.
 

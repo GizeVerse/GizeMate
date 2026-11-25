@@ -77,7 +77,7 @@ export const WS_EN = {
     interactions: 'Likes to',
     kind: { animal: 'Animal', fantasy: 'Fantasy' },
     locomotion: { walk: 'Walks', hop: 'Hops', float: 'Floats', bounce: 'Bounces', glide: 'Glides' },
-    capability: { climbsEdges: 'Climbs screen edges', flies: 'Flies', passesThrough: 'Passes through things', squashes: 'Squashes and stretches' },
+    capability: { climbsEdges: 'Climbs screen edges', flies: 'Flies', passesThrough: 'Passes through things', squashes: 'Squashes and stretches', rocketFlight: 'Flies on rocket boosters' },
   },
   customize: {
     title: 'Customize',
@@ -116,6 +116,9 @@ export const WS_EN = {
     green: 'Green',
     blue: 'Blue',
     violet: 'Violet',
+    steel: 'Steel blue',
+    sunny: 'Sunny',
+    coral: 'Coral',
     silver: 'Silver',
     red: 'Red',
     arctic: 'Arctic',

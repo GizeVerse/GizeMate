@@ -17,13 +17,13 @@ The same as the label on the launcher icon.
 ## Short description (73 of 80)
 
 ```text
-Seven living companions for your screen. No account, no ads, no internet.
+Eight living companions for your screen. No account, no ads, no internet.
 ```
 
 ## Full description (1,969 of 4,000)
 
 ```text
-GizeMate is a small animated companion that lives in its own window on your Android device, and, if you let it, floats over your other apps. Choose your cat, a monkey, a fox, a rabbit, a ghost, a slime or an alien. It is part of GizeVerse.
+GizeMate is a small animated companion that lives in its own window on your Android device, and, if you let it, floats over your other apps. Choose your cat, a monkey, a fox, a rabbit, a ghost, a slime, an alien or a robot. It is part of GizeVerse.
 
 Your companion has a name, a look and a personality of its own. It wanders, rests and naps at its own pace, and it remembers what it has learned from one visit to the next.
 

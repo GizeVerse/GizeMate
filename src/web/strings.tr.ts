@@ -65,7 +65,7 @@ export const WS_TR: Mirror<typeof WS_EN> = {
     interactions: 'Sevdiği şeyler',
     kind: { animal: 'Hayvan', fantasy: 'Fantastik' },
     locomotion: { walk: 'Yürür', hop: 'Zıplar', float: 'Süzülür', bounce: 'Sekerek gider', glide: 'Kayar' },
-    capability: { climbsEdges: 'Ekran kenarlarına tırmanır', flies: 'Uçar', passesThrough: 'Nesnelerin içinden geçer', squashes: 'Yassılıp uzar' },
+    capability: { climbsEdges: 'Ekran kenarlarına tırmanır', flies: 'Uçar', passesThrough: 'Nesnelerin içinden geçer', squashes: 'Yassılıp uzar', rocketFlight: 'Roket iticileriyle uçar' },
   },
   customize: {
     title: 'Özelleştir',
@@ -104,6 +104,9 @@ export const WS_TR: Mirror<typeof WS_EN> = {
     green: 'Yeşil',
     blue: 'Mavi',
     violet: 'Mor',
+    steel: 'Çelik mavisi',
+    sunny: 'Güneş sarısı',
+    coral: 'Mercan',
     silver: 'Gümüş',
     red: 'Kızıl',
     arctic: 'Kutup',

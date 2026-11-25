@@ -1,4 +1,4 @@
-// Accelerated character soak (GizeMate 1.6.0): each of the seven characters runs in the real app for a bounded
+// Accelerated character soak (GizeMate 1.6.0): each of the eight characters runs in the real app for a bounded
 // wall-clock period at sim time scale 12 (default 100 s per character = about 20 sim-minutes each), sampled every
 // 5 s. This is NOT a multi-hour soak: it shows bounded CPU, memory and event-loop behaviour over about 12 minutes
 // of wall time, and that the clip variety and the overlay stay healthy.

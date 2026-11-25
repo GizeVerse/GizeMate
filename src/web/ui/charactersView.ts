@@ -1,4 +1,4 @@
-// The CHARACTERS area (and the active-character card of HOME): each of the seven companions on a small
+// The CHARACTERS area (and the active-character card of HOME): each of the eight companions on a small
 // canvas drawn by its real renderer (scenePreview.ts) through the one shared loop (previewLoop.ts), with
 // its description, personality, what it likes to do and capability badges. Choosing one goes through
 // deps.choose (the web allow-list's activeCharacter patch; the page restarts on a swap, main.ts).

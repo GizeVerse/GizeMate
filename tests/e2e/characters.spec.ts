@@ -1,5 +1,5 @@
 // GizeMate 1.6.0 live validation: the real Electron app (own temp userData, test hooks, no installer, no
-// installed app, no owner data) runs each of the seven characters in the real transparent overlay. Default-on.
+// installed app, no owner data) runs each of the eight characters in the real transparent overlay. Default-on.
 //   node scripts/with-lock.mjs gm-chars -- npx playwright test tests/e2e/characters.spec.ts
 // Every test seeds its own settings.json in a fresh temp userData (the fixture), so the single-instance lock
 // and the owner's data are never involved. Surfaces are restricted to the app's own pid, so no window of the
@@ -891,8 +891,8 @@ test.describe('GizeMate characters in the real overlay (app REAL, pointer input 
     });
   }
 
-  // ---- switching through all seven characters, three times ----------------------------------------------------
-  test('switching A->B->...->cat through all seven characters three times: saved, uncorrupted, one overlay, no leaks', async ({ userData }, info) => {
+  // ---- switching through all the characters, three times ----------------------------------------------------
+  test('switching A->B->...->cat through all the characters three times: saved, uncorrupted, one overlay, no leaks', async ({ userData }, info) => {
     test.setTimeout(420_000);
     const { app } = await boot(userData, 'cat');
     try {

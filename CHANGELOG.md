@@ -2,6 +2,16 @@
 
 GizeCat (formerly Desktop Cat). Versions follow semantic versioning. 1.3.0 is the first public release; earlier versions were built and tested locally but not published.
 
+## 1.7.0 (unreleased; the package version is still 1.6.0; not run in the real app)
+
+### Added
+- **Robot**, the eighth character: walks in even lines, runs scanning patrols, flies to window tops and tab strips on rocket boosters, charges, and has its own visor face, four palettes and its own synthesized voice cue. [docs/characters/robot.md](docs/characters/robot.md).
+- **Each character moves in its own way** (monkey grips, fox personal space, rabbit hops, ghost free flight, slime trails and sticking, alien portals); see the character pages.
+
+### Changed
+- A flying character that hovers still is clickable at once; while it moves, and while it hangs or clings, the 300 ms hover rest still applies.
+- The world-event system and the Cat Journal were removed.
+
 ## 1.6.0 (GizeMate; GitHub release v1.6.0)
 
 **Released as GitHub release v1.6.0 (2026-11-18): Windows x64 and ARM64 installers (unsigned) and a release-signed Android APK and AAB.** Desktop and web version 1.6.0 (`package.json`); Android 1.6.0, versionCode 10600. GizeMate is now the product name (final, no longer provisional); the Windows installer, shortcuts and exe description, and the Android app carry it, while the persistent identifiers (application id, install and data folders, executable name, Android `applicationId`) are unchanged so existing installs update in place. **How it was verified:** `verify fast`, the desktop, accessibility and web suites, packaged x64 launches of all seven characters and static installer and APK/AAB inspection; see [docs/releases/1.6.0-validation-record.md](docs/releases/1.6.0-validation-record.md) and [docs/TEST_REPORT.md](docs/TEST_REPORT.md). **Not verified:** the installers were never executed, ARM64 never ran, the Android build was not run on a device or emulator, sound was measured but not heard. See [docs/releases/1.6.0-known-limitations.md](docs/releases/1.6.0-known-limitations.md); release notes: [docs/releases/1.6.0-release-notes.md](docs/releases/1.6.0-release-notes.md).

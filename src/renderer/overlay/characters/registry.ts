@@ -9,6 +9,7 @@ import { createRabbitRenderer } from './rabbit';
 import { createGhostRenderer } from './ghost';
 import { createSlimeRenderer } from './slime';
 import { createAlienRenderer } from './alien';
+import { createRobotRenderer } from './robot';
 
 /** Registered factories; ids without an entry use the cat's. Add entries here (one line per character). */
 const FACTORIES: Partial<Record<CharacterId, CharacterRendererFactory>> = {
@@ -19,6 +20,7 @@ const FACTORIES: Partial<Record<CharacterId, CharacterRendererFactory>> = {
   ghost: createGhostRenderer,
   slime: createSlimeRenderer,
   alien: createAlienRenderer,
+  robot: createRobotRenderer,
 };
 
 const OWN = new Map<CharacterId, boolean>();

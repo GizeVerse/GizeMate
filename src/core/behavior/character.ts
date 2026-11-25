@@ -151,7 +151,7 @@ export interface SignatureContext {
 }
 
 /** The movements the movement engine runs as a script of its own (types.ts SignatureMovement). */
-const BODY_MOVES: ReadonlySet<SignatureMovement> = new Set<SignatureMovement>(['fly', 'fly-cursor', 'rocket', 'hang-top', 'hang-under', 'portal', 'crawl', 'sniff', 'big-jump', 'circle']);
+const BODY_MOVES: ReadonlySet<SignatureMovement> = new Set<SignatureMovement>(['fly', 'fly-cursor', 'rocket', 'patrol', 'hang-top', 'hang-under', 'portal', 'crawl', 'sniff', 'big-jump', 'circle']);
 export const isBodyMove = (m: SignatureMovement | undefined): boolean => m !== undefined && BODY_MOVES.has(m);
 /** Longest one body move may take (ms): its own script ends it much sooner. */
 export const MOVE_MAX_MS = 60_000;

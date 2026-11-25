@@ -52,9 +52,13 @@ describe('audio defaults and mappings', () => {
     }
   });
 
-  it('the six new voices are each used by some character\'s sound profile (voice, happy, startled or move cue)', () => {
+  it('the character voices are each used by some character\'s sound profile (voice, happy, startled or move cue)', () => {
     const own = new Set<string>(CHARACTERS.flatMap((c) => [c.sound.cues.voice, c.sound.cues.happy, c.sound.cues.startled, c.sound.cues.move ?? c.sound.cues.voice]));
-    for (const cue of ['chatter', 'yip', 'boing', 'whoo', 'bleep', 'squelch']) expect(own.has(cue), cue).toBe(true);
+    for (const cue of ['chatter', 'yip', 'boing', 'whoo', 'bleep', 'squelch', 'servo']) expect(own.has(cue), cue).toBe(true);
+  });
+
+  it('the servo voice belongs to the robot alone: no other character emits it', () => {
+    for (const c of CHARACTERS) expect(emittedBy(c).has('servo'), c.id).toBe(c.id === 'robot');
   });
 
   it('per-character cooldowns are at least the shared sim gap and not absurd', () => {

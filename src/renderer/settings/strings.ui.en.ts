@@ -50,6 +50,7 @@ export const UI_EN = {
       abilities: {
         climbsEdges: 'Climbs edges',
         flies: 'Floats in the air',
+        rocketFlight: 'Flies on rocket boosters',
         passesThrough: 'Passes through things',
         squashes: 'Squashes and stretches',
       },
@@ -103,6 +104,9 @@ export const UI_EN = {
         green: 'Green',
         blue: 'Blue',
         violet: 'Violet',
+        steel: 'Steel blue',
+        sunny: 'Sunny',
+        coral: 'Coral',
       } as Readonly<Record<string, string>>,
     },
     settings: {

@@ -42,6 +42,7 @@ export const CUE_DURATION_S: Readonly<Record<SoundCue, number>> = {
   whoo: 0.9,
   bleep: 0.35,
   squelch: 0.5,
+  servo: 0.42,
 };
 
 // The slice of Web Audio this player uses (the real AudioContext satisfies it; tests use a fake).
@@ -708,6 +709,28 @@ function synth(a: AudioContextLike, kind: SoundCue, out: GainNodeLike, t0: numbe
         env.gain.linearRampToValueAtTime(0.25, s0 + 0.06);
         env.gain.linearRampToValueAtTime(0, s0 + (i === notes.length - 1 ? 0.12 : 0.072));
       }
+      break;
+    }
+    case 'servo': {
+      // A small robot's voice: a motor whirr stepping up through two gears, then a confirming double tick.
+      const o = pv(a, sh, 'square', 240, t0, dur);
+      o.to('exp', 330, t0 + 0.1);
+      o.to('set', 392, t0 + 0.13);
+      o.to('exp', 494, t0 + 0.23);
+      o.to('set', 740, t0 + 0.28);
+      o.to('set', 988, t0 + 0.35);
+      const lp = filter(a, 'lowpass', 1700, 1.2, t0);
+      o.o.connect(lp);
+      lp.connect(env);
+      lfoInto(a, 31, 9 * sh.p, o.o.frequency, t0, 0.26);
+      env.gain.setValueAtTime(0, t0);
+      env.gain.linearRampToValueAtTime(0.4, t0 + 0.02);
+      env.gain.linearRampToValueAtTime(0.32, t0 + 0.22);
+      env.gain.linearRampToValueAtTime(0, t0 + 0.26);
+      env.gain.linearRampToValueAtTime(0.45, t0 + 0.292);
+      env.gain.linearRampToValueAtTime(0, t0 + 0.335);
+      env.gain.linearRampToValueAtTime(0.4, t0 + 0.362);
+      env.gain.linearRampToValueAtTime(0, t0 + dur);
       break;
     }
     case 'squelch': {

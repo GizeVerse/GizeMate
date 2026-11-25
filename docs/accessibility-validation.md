@@ -21,7 +21,7 @@ Run these on a real Windows 11 PC (and, for the web panel, a real phone or table
 - [ ] Navigation: the rail is announced as navigation, the current page as current; arrow keys move between items and speech is not chatty.
 - [ ] Each page: headings navigate sensibly (H key in NVDA); the order read matches the visual order.
 - [ ] Switches read as "switch, on/off" with their title and description. Sliders read a value in words (for example a percentage or a label), not a bare number.
-- [ ] Characters: the seven characters read as one group; the active one is announced as active; "Make ... my companion" announces the result once (status line) and does not repeat the whole description.
+- [ ] Characters: the eight characters read as one group; the active one is announced as active; "Make ... my companion" announces the result once (status line) and does not repeat the whole description.
 - [ ] A confirmation dialog: title and text are read on open; Escape closes; focus returns to the control that opened it.
 - [ ] Changing the language: the new language is spoken with the right voice (lang attribute) and focus stays where you were.
 - [ ] Character previews: they are either silent or described as a picture of the character; they must not be read as "unlabelled graphic".

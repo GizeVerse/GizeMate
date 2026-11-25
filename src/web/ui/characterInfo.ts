@@ -45,7 +45,7 @@ export function badgesFor(id: CharacterId): string[] {
   const out: string[] = [WS.characters.kind[mod.kind], WS.characters.locomotion[mod.locomotion]];
   const caps = mod.capabilities;
   if (caps.climbsEdges) out.push(WS.characters.capability.climbsEdges);
-  if (caps.flies) out.push(WS.characters.capability.flies);
+  if (caps.flies) out.push(mod.movement?.flight?.kind === 'rocket' ? WS.characters.capability.rocketFlight : WS.characters.capability.flies);
   if (caps.passesThrough) out.push(WS.characters.capability.passesThrough);
   if (caps.squashes) out.push(WS.characters.capability.squashes);
   return out;
