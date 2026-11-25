@@ -198,7 +198,7 @@ describe('the field policy is exhaustive', () => {
     expect(PROFILE_SETTINGS_FIELDS.interaction).toHaveLength(5);
     expect(PROFILE_SETTINGS_FIELDS.sound).toEqual(['enabled', 'volume', 'cat']);
     expect(PROFILE_SETTINGS_FIELDS.companion).toEqual(['personality', 'reducedMotion']);
-    expect(leaves('carry')).toHaveLength(7 + 17 + 5 + 4 + 4);
+    expect(leaves('carry')).toHaveLength(7 + 17 + 5 + 3 + 2);
   });
 
   it('the cat policy classifies every persisted cat field: identity and traits travel, memory only as memory', () => {

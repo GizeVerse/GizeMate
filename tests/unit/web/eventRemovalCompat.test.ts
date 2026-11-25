@@ -10,7 +10,7 @@ import type { Logger } from '../../../src/main/contracts';
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 const fixture = (name: string): Json => JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../fixtures/v1.6.0', name), 'utf8')) as Json;
-const silent: Logger = { debug() {}, info() {}, warn() {}, error() {}, child: () => silent } as unknown as Logger;
+const silent: Logger = { debug() {}, info() {}, warn() {}, error() {}, child: () => silent };
 const NOW = 1_789_000_000_000;
 
 function withoutWorld(cat: Json): Json {
