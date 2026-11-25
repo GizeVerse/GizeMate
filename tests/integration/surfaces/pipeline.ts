@@ -787,7 +787,8 @@ export class Pipeline {
 
 function sampleOf(out: SimOutput, t: number): Sample {
   const s = out.support;
-  const support: Sample['support'] = s.kind === 'surface' ? s.surfaceKind : s.kind;
+  // The other characters' flight, grip, portal and stick supports count as airborne here (the cat has none).
+  const support: Sample['support'] = s.kind === 'surface' ? s.surfaceKind : s.kind === 'flight' || s.kind === 'hang' || s.kind === 'portal' || s.kind === 'stuck' ? 'air' : s.kind;
   return { t, x: out.x, y: out.y, state: out.state, clip: out.clip, support, surfaceId: s.kind === 'surface' ? s.surfaceId : null, snap: out.snap, visible: out.visible };
 }
 

@@ -167,6 +167,45 @@ export interface CatReaction {
 }
 
 /**
+ * How the body carries itself on top of the clip, for the characters whose movement needs it (the
+ * cat never sends one). A renderer that does not know a stance draws the clip alone.
+ *   hang       gripping a line above with both hands (the clip 'swing')
+ *   hang-one   dangling from one hand, an acrobatic pose
+ *   hang-flip  hanging head down by tail and feet
+ *   hang-still gripping calmly, no swing (reduced motion, being petted up there)
+ *   sniff      nose down, sniffing at something
+ *   crawl      flattened, creeping
+ *   stick      stuck flat against a screen side or the top
+ *   scare      puffed up for a harmless boo
+ *   observe    leaning in to watch
+ */
+export const BODY_STANCES = ['hang', 'hang-one', 'hang-flip', 'hang-still', 'sniff', 'crawl', 'stick', 'scare', 'observe'] as const;
+export type BodyStance = (typeof BODY_STANCES)[number];
+
+/** One hop of a hopping gait: how far through it (0..1), its height (DIP at size 1) and its pace (hops per second). */
+export interface BodyHop {
+  phase: number;
+  height: number;
+  rate: number;
+}
+
+/** A temporary mark a character leaves in the world: a slime trail blot or one end of a portal. */
+export const BODY_EFFECT_KINDS = ['trail', 'portal'] as const;
+export type BodyEffectKind = (typeof BODY_EFFECT_KINDS)[number];
+/** Most effects in one snapshot (the trail's bound plus a portal pair). */
+export const MAX_BODY_EFFECTS = 20;
+export interface BodyEffectMark {
+  kind: BodyEffectKind;
+  /** Trail: where the blot lies on the surface. Portal: its centre. Sim output: physical px; render state: overlay-local DIP. */
+  x: number;
+  y: number;
+  /** Half width, DIP at the character's size 1 (the renderer scales it with the snapshot's scale). */
+  size: number;
+  /** 0..1 strength: fades a trail out, opens and closes a portal. */
+  alpha: number;
+}
+
+/**
  * Nominal footprint of the cat at size 1.0 in DIP. The brain uses it for
  * movement limits; the renderer reports the exact pose bounds via hitboxes.
  */
@@ -265,6 +304,17 @@ export interface CatRenderState {
   accessory?: CatAccessory;
   /** GizeMate: the character this snapshot draws; absent (or unknown) = the cat. */
   character?: CharacterId;
+  // ---- per-character movement (all optional; the cat sends none) ------------------------------
+  /** The body's size on top of `scale` (a ghost grows and shrinks, a portal swallows the alien); absent = 1. */
+  bodyScale?: number;
+  /** The body's own opacity (partial invisibility; effects are not dimmed by it); absent = 1. Near 0 the body takes no pointer. */
+  bodyAlpha?: number;
+  /** How the body carries itself on top of the clip. */
+  stance?: BodyStance;
+  /** A hopping gait's current hop (its height varies from hop to hop). */
+  hop?: BodyHop;
+  /** Temporary marks in the world (trail blots, portals), overlay-local DIP; at most MAX_BODY_EFFECTS. */
+  effects?: BodyEffectMark[];
 }
 
 /** Accessories the renderer can draw on the cat. */

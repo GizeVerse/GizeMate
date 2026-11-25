@@ -22,7 +22,10 @@ export type {
 export { impactClass, impactLevel } from './landing';
 export type { JumpDownLimits, TakeoffGeometry } from './limits';
 export { clampedClimbDip, clampedPaceDip, classifyJump, descentClearancePx, dropImpact, dropRisk, HARD_DROP_DIP, jumpDownLimits, leaveLimits, PACE_GAIT, takeoffRisk } from './limits';
-export { Mover } from './mover';
+export { Mover, STICK_MIN_IMPACT_DIP, STICK_RELEASE_BW } from './mover';
+export type { HangView } from './mover';
+export type { HangPhase, HangRelease, HangTarget, PortalPhase, PortalTimes, RocketRun } from './modes';
+export { CALM_FLIGHT_FACTOR, HOVER_PACE, PORTAL_CLOSE_MS, ROCKET_IGNITE_MS } from './modes';
 export type { GraphEdge, GraphEdgeKind, GraphNode, GraphNodeKind, Route, RouteParams, RouteStep } from './surfaceGraph';
 export { edgeId, SurfaceGraph } from './surfaceGraph';
 export type { FloorPiece, Surface, SurfacePoint, WallTrack, WorldOptions } from './world';

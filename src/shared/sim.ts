@@ -1,14 +1,14 @@
 // Contract between the main-process host and the pure cat simulation (src/core).
 // All coordinates here are PHYSICAL virtual-screen pixels ("px").
 import type { BehaviorProfileSnapshot } from './behaviorProfile';
-import type { AnimClip, BehaviorState, CatReaction, CatSoundCue, Emote, Facing, JumpKind } from './cat';
+import type { AnimClip, BehaviorState, BodyEffectMark, BodyHop, BodyStance, CatReaction, CatSoundCue, Emote, Facing, JumpKind } from './cat';
 import type { PersistedCat } from './catState';
 import type { CharacterId } from './characters/types';
 import type { Point, Rect } from './geometry';
 import type { SceneReport, VisualSummary } from './perception';
 import type { Settings } from './settings';
 import type { DecisionDiagnostics, NavDiagnostics, SurfaceDebugLine } from './surfaceDiagnostics';
-import type { ScreenEdgeBand, Surface, SupportSurfaceKind, TaskbarEdge } from './surfaces';
+import type { ScreenEdgeBand, Surface, SupportSurfaceKind, TaskbarEdge, Underside } from './surfaces';
 import type { AppCategory, WindowInfo, WorldGeometry } from './world';
 import type { Mood, PersonalityId } from './companion';
 
@@ -140,6 +140,12 @@ export interface SimEnv {
    * flashes. Default false.
    */
   reducedMotion?: boolean;
+  /**
+   * Open window bottom edges, supplied only while the active character can grip them (absent =
+   * none: the host does not offer undersides), and a live lookup for the one it holds on to.
+   */
+  undersides?: readonly Underside[];
+  getUnderside?: (id: string) => Underside | null;
 }
 
 export type SimSupport =
@@ -148,7 +154,16 @@ export type SimSupport =
   /** Attached to an environmental surface (v1.1): standing on a ledge or clinging to a wall. */
   | { kind: 'surface'; surfaceId: string; surfaceKind: SupportSurfaceKind; orientation: Surface['orientation'] }
   | { kind: 'air' }
-  | { kind: 'held' };
+  | { kind: 'held' }
+  // ---- per-character movement. The host gives these the screen-edge hover dwell (never a click in passing).
+  /** Flying: hovering anywhere, or a rocket burst. */
+  | { kind: 'flight'; mode: 'hover' | 'rocket' }
+  /** Gripping: a screen side on the way up or down, the top of the screen, or a window's underside. */
+  | { kind: 'hang'; on: 'screenSide' | 'screenTop' | 'underside' }
+  /** Passing through a portal pair. */
+  | { kind: 'portal' }
+  /** Stuck flat against a screen side or the top after a throw. */
+  | { kind: 'stuck' };
 
 export type SimRequest =
   | { type: 'perception'; reason: 'curious' | 'watching' | 'periodic'; focus: Point }
@@ -201,6 +216,13 @@ export interface SimOutput {
   mood?: Mood;
   /** 0..1 how deeply it sleeps (0 just dozing, 1 deep sleep); only meaningful while asleep. */
   sleepDepth?: number;
+  // ---- per-character movement (absent for the cat; see CatRenderState) ----------------------------
+  bodyScale?: number;
+  bodyAlpha?: number;
+  stance?: BodyStance;
+  hop?: BodyHop;
+  /** World-space marks, physical px. */
+  effects?: BodyEffectMark[];
 }
 
 export interface CatSimOptions {

@@ -102,6 +102,25 @@ export interface WallSurface extends SurfaceBase {
 
 export type Surface = LedgeSurface | WallSurface;
 
+/**
+ * The open part of a window's bottom edge, with room under it: only characters that grip from
+ * below use it. Deliberately not a Surface (nothing stands, walks or lands on it, and the provider
+ * lists it only while such a character is active). Physical px.
+ */
+export interface Underside {
+  /** `windowBottom:<ownerId>`. */
+  id: string;
+  ownerId: string;
+  /** The edge (the bottom of the window's visible frame). */
+  y: number;
+  x0: number;
+  x1: number;
+  confidence: number;
+  excluded: boolean;
+}
+
+export const undersideId = (ownerId: string): string => `windowBottom:${ownerId}`;
+
 export const isLedge = (s: Surface): s is LedgeSurface => s.orientation === 'ledge';
 export const isWall = (s: Surface): s is WallSurface => s.orientation === 'wall';
 

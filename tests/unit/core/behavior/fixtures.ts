@@ -6,7 +6,7 @@ import type { Rect } from '../../../../src/shared/geometry';
 import type { Settings } from '../../../../src/shared/settings';
 import { defaultSettings } from '../../../../src/shared/settings';
 import type { SimEnv, SimEvent, SimOutput, SimSupport } from '../../../../src/shared/sim';
-import type { LedgeSurface, Surface, SurfaceKind, TaskbarEdge, WallSurface } from '../../../../src/shared/surfaces';
+import type { LedgeSurface, Surface, SurfaceKind, TaskbarEdge, Underside, WallSurface } from '../../../../src/shared/surfaces';
 import type { DisplayGeometry, Platform, WorldGeometry } from '../../../../src/shared/world';
 import { createInstrumentedCatSim, mulberry32 } from '../../../../src/core/behavior';
 import type { DecisionView } from '../../../../src/core/behavior/decide';
@@ -14,7 +14,7 @@ import { scoreAll } from '../../../../src/core/behavior/utility';
 import type { SimHooks, TransitionRecord } from '../../../../src/core/behavior';
 import type { CatSimImpl } from '../../../../src/core/behavior/sim';
 import { simWorld } from '../../../../src/core/display/simWorld';
-import { buildWindowSurfaces, computeOpenSpans, coversWorkArea, type StripPlacement, type SurfaceMeta, type WindowSurfaceOptions } from '../../../../src/main/surfaces/windowSurfaces';
+import { buildWindowSurfaces, computeOpenSpans, coversWorkArea, openUnderside, type StripPlacement, type SurfaceMeta, type WindowSurfaceOptions } from '../../../../src/main/surfaces/windowSurfaces';
 
 export function display(id: string, x: number, y: number, w: number, h: number, opts: { scale?: number; primary?: boolean; taskbar?: number } = {}): DisplayGeometry {
   const scale = opts.scale ?? 1;
@@ -44,7 +44,9 @@ export const DUAL_MIXED = world(
 /** Two identical side-by-side displays whose floors meet (walkable across). */
 export const DUAL_FLAT = world(display('1', 0, 0, 1920, 1080, { primary: true, taskbar: 40 }), display('2', 1920, 0, 1920, 1080, { taskbar: 40 }));
 
-export interface EnvOverrides extends Partial<Omit<SimEnv, 'now' | 'dt'>> {
+export interface EnvOverrides extends Partial<Omit<SimEnv, 'now' | 'dt' | 'undersides'>> {
+  /** true: offer the windows' open bottom edges (as the provider does for a character that grips them), with live lookup. */
+  undersides?: boolean | readonly Underside[];
   /** Plain app windows, front first: the fixture's provider turns them into window-top ledges and side walls. */
   windows?: Record<string, Rect | null>;
   /** Tab strips measured on some of those windows (browsers): listed in place of their tops, as the provider does. */
@@ -147,7 +149,14 @@ export class Harness {
       // Living Companion optional fields: passed through only when a test sets them.
       ...(e.reducedMotion !== undefined ? { reducedMotion: e.reducedMotion } : {}),
       ...(e.laserMode !== undefined ? { laserMode: e.laserMode } : {}),
+      ...this.undersideEnv(e, windows),
     };
+  }
+
+  private undersideEnv(e: EnvOverrides, windows: Record<string, Rect | null>): Pick<SimEnv, 'undersides' | 'getUnderside'> {
+    if (e.undersides === undefined || e.undersides === false) return {};
+    const list = e.undersides === true ? undersidesFromWindows(windows, this.worldGeometry) : e.undersides;
+    return { undersides: list, getUnderside: e.getUnderside ?? ((id: string) => list.find((u) => u.id === id) ?? null) };
   }
 
   /** Ticks that delivered events (sim time and the events), for tests that attribute reactions to events. */
@@ -296,6 +305,21 @@ export function providerSurfacesFromWindows(
     }
     const b = buildWindowSurfaces(id, r, spans, displays, meta, strip, null);
     for (const s of [b.top, b.left, b.right]) if (s) out.push(s);
+    above.push(r);
+  }
+  return out;
+}
+
+/** The open bottom edges of app windows given front first, built with the app's own geometry code. */
+export function undersidesFromWindows(windows: Record<string, Rect | null>, geometry: WorldGeometry): Underside[] {
+  const out: Underside[] = [];
+  const above: Rect[] = [];
+  for (const [id, r] of Object.entries(windows)) {
+    if (!r) continue;
+    if (!coversWorkArea(r, geometry.displays)) {
+      const u = openUnderside(id, r, above, geometry.displays, PROVIDER_OPTS, { confidence: 1, excluded: false });
+      if (u) out.push(u);
+    }
     above.push(r);
   }
   return out;

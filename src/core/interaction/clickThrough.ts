@@ -4,6 +4,8 @@
 // edge, wallGuardRects); everything uncertain resolves to "click-through" so the cat can
 // never block the desktop. v1.2: an optional hover dwell delays interactivity.
 import type { Point, Rect } from '../../shared/geometry';
+import type { SimSupport } from '../../shared/sim';
+import { SCREEN_EDGE_KIND } from '../../shared/surfaces';
 
 export interface ClickThroughInput {
   /** Cursor in px, null when unknown. */
@@ -99,6 +101,27 @@ export function clipRects(rects: readonly Rect[], holes: readonly Rect[]): Rect[
 const grow = (r: Rect, m: number): Rect => (m === 0 ? r : { x: r.x - m, y: r.y - m, width: r.width + 2 * m, height: r.height + 2 * m });
 
 const overlaps = (a: Rect, b: Rect): boolean => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+/**
+ * Supports on which the character covers things the user may be about to click, only passing by or
+ * hanging over them: an outer screen edge, free or rocket flight, a grip on a screen side, the top
+ * of the screen or under a window, a portal passage and a stick against the screen's border. There
+ * it takes the mouse only after the pointer rested on it (the hover dwell), never in passing.
+ */
+export function needsHoverDwell(support: SimSupport | null | undefined): boolean {
+  if (!support) return false;
+  switch (support.kind) {
+    case 'flight':
+    case 'hang':
+    case 'portal':
+    case 'stuck':
+      return true;
+    case 'surface':
+      return support.surfaceKind === SCREEN_EDGE_KIND;
+    default:
+      return false;
+  }
+}
 
 /**
  * v1.2 T8 screen-edge guard (ADR 0003 §6.1 (a)): the obstacle windows (px, already grown by their

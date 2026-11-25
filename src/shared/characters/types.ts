@@ -30,6 +30,89 @@ export interface SevenTraits {
 }
 export type TraitName = keyof SevenTraits;
 
+/**
+ * What a signature action does with the body. The first five are the shared ones; the others are
+ * physical moves the movement engine runs for characters whose movement profile supports them
+ * (a move that is not possible right now is simply not offered):
+ *   fly         free flight to a point anywhere in the work area (hover flyers)
+ *   fly-cursor  drifts to a spot near the cursor, never onto it (hover flyers)
+ *   rocket      burst flight to a window top or a floor spot, then a landing (rocket flight)
+ *   hang-top    climbs a screen side and goes hand over hand along the top edge of the screen
+ *   hang-under  leaps up, grips the underside of a window and moves along it
+ *   portal      opens a pair of portals and steps through to a window top, a tab strip or the floor
+ *   crawl       creeps slowly along the surface
+ *   sniff       visits a few spots and sniffs each
+ *   big-jump    one high jump in place (the height varies)
+ *   circle      an indirect approach around the cursor that keeps its distance
+ */
+export type SignatureMovement =
+  | 'none'
+  | 'toward-cursor'
+  | 'away-from-cursor'
+  | 'random-hop'
+  | 'teleport'
+  | 'fly'
+  | 'fly-cursor'
+  | 'rocket'
+  | 'hang-top'
+  | 'hang-under'
+  | 'portal'
+  | 'crawl'
+  | 'sniff'
+  | 'big-jump'
+  | 'circle';
+
+/** A change of the body's look while an action plays (characters with a `shape` profile). */
+export type BodyEffect = 'fade' | 'grow' | 'shrink';
+
+/**
+ * How a character's body moves, beyond the shared walking, jumping and falling. Absent (the cat):
+ * exactly the shared physics, and not one random draw more. Every field is optional; the engine and
+ * the renderers select behaviour by these fields, never by a character id. Distances are DIP at
+ * size 1, times are ms.
+ */
+export interface MovementProfile {
+  /** Planned jumps: `upScale` x the highest jump, `clearance` = [min, max] factor on the arc height, drawn per jump. */
+  readonly jump?: { readonly upScale?: number; readonly clearance?: readonly [number, number] };
+  /** Multiplier on ground acceleration and braking (agile > 1, sluggish < 1). */
+  readonly agility?: number;
+  /** Multiplier on climbing speed up and down walls (still within the climb clip's limit). */
+  readonly climbScale?: number;
+  /** Travels in discrete hops whose height and length vary (the anchor leaves the ground in each hop). */
+  readonly hops?: { readonly heightDip: readonly [number, number]; readonly lengthDip: readonly [number, number] };
+  /** Grips and moves hand over hand: along the top edge of the screen and under windows. */
+  readonly hang?: {
+    readonly screenTop: boolean;
+    readonly undersides: boolean;
+    /** Highest grip it can leap to, above its feet and beyond its own height. */
+    readonly reachDip: number;
+    /** Speed up and down a screen side, and along a grip line. */
+    readonly climbDip: number;
+    readonly traverseDip: number;
+    /** Stays this far from the screen's top corners (window controls live there). */
+    readonly cornerClearDip: number;
+  };
+  /**
+   * Flight. 'hover': always airborne, anywhere in the work area, no ground needed. 'rocket': a
+   * walker that can burst to a window top or a floor spot and land there.
+   */
+  readonly flight?: { readonly kind: 'hover' | 'rocket'; readonly speedDip: number; readonly accelDip: number };
+  /** Variable transparency and size: [min, max] factors, and the size of a (harmless) scare. */
+  readonly shape?: { readonly alpha: readonly [number, number]; readonly scale: readonly [number, number]; readonly scare: number };
+  /** Leaves a temporary trail where it goes (at most `max` marks, each fading out over `lifeMs`). */
+  readonly trail?: { readonly spacingDip: number; readonly lifeMs: number; readonly max: number; readonly sizeDip: number };
+  /** Sticks where it is thrown against a screen side or the top, slides a little, then peels off. */
+  readonly stick?: { readonly holdMs: number; readonly slideDip: number };
+  /** Keeps its personal space: this many body widths from the cursor, and approaches it indirectly. */
+  readonly space?: { readonly keepBodyWidths: number };
+  /** Travels by a portal device (instead of climbing). */
+  readonly portal?: { readonly openMs: number; readonly enterMs: number; readonly transitMs: number; readonly exitMs: number };
+  /** Watches the cursor (looking and turning only: nothing new is observed or recorded). */
+  readonly observes?: boolean;
+  /** Seeks the hand out after being petted: a little hop closer and a flop beside it. */
+  readonly nuzzles?: boolean;
+}
+
 /** A signature behaviour: an autonomous action only this character performs, picked by the shared weighted engine. */
 export interface SignatureAction {
   /** Unique within the character; also the persisted counter token (content-free). */
@@ -54,8 +137,10 @@ export interface SignatureAction {
   };
   /** Weight multiplier per trait: 1 + bias * (trait - 0.5) * 2, clamped to 0.1..3. */
   readonly traitBias?: Readonly<Partial<Record<TraitName, number>>>;
-  /** What happens to the anchor during the action. 'teleport' relocates it while hidden (ghost). */
-  readonly movement?: 'none' | 'toward-cursor' | 'away-from-cursor' | 'random-hop' | 'teleport';
+  /** What happens to the anchor during the action. 'teleport' relocates it while hidden (through a portal, with a portal profile). */
+  readonly movement?: SignatureMovement;
+  /** The body's look while the action plays (needs a `shape` profile). */
+  readonly effect?: BodyEffect;
   readonly emote?: Emote;
   readonly sound?: SoundCue;
 }
@@ -126,6 +211,8 @@ export interface CharacterModule {
   };
   readonly reactions: Readonly<Partial<Record<StimulusKey, ReactionSpec>>>;
   readonly sound: SoundProfile;
+  /** The body's own movement and physics (absent: the cat's, i.e. the shared engine unchanged). */
+  readonly movement?: MovementProfile;
   /** Which content-free memory kinds this character records ('all' = every kind the engine knows). */
   readonly memory: { readonly kinds: 'all' | readonly string[] };
   readonly capabilities: {
