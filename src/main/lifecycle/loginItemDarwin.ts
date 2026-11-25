@@ -64,8 +64,8 @@ export interface DarwinLoginItemService extends LoginItemPort {
   readonly gate: { writable: boolean; blockedBy: DarwinLoginGateBlock[] };
 }
 
-// What the user reads. The bundle (Login Items list, Dock, Finder) is still named "Desktop Cat"
-// (frozen, ADR 0004 §9), so text about what to find in System Settings names that.
+// What the user reads. Text about what to find in System Settings uses BRAND.installedName. The macOS
+// bundle folder keeps the frozen productName (identity.ts); no macOS build has been run.
 const PRODUCT = BRAND.product;
 const LISTED = BRAND.installedName;
 const PLACE = 'System Settings › General › Login Items';

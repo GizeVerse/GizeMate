@@ -1,13 +1,13 @@
 name: Platform report
-description: Tell us what happened when you ran GizeCat on macOS, Linux, Wayland, Windows 10, several monitors or other untested hardware.
+description: Tell us what happened when you ran GizeMate on macOS, Linux, Wayland, Windows 10, several monitors or other untested hardware.
 title: "[Platform]: "
 body:
   - type: markdown
     attributes:
       value: |
-        GizeCat has only been verified on one Windows 11 machine. Your report is how other setups get real evidence. A maintainer records what you saw, together with your setup, in the test report. It counts as evidence for that setup only, not for the platform as a whole.
+        GizeMate has only been verified on one Windows 11 machine. Your report is how other setups get real evidence. A maintainer records what you saw, together with your setup, in the test report. It counts as evidence for that setup only, not for the platform as a whole.
 
-        **If the overlay ever blocks clicks to your desktop,** quit GizeCat from its tray menu or end the process (Task Manager, Activity Monitor, or `pkill` in a terminal), and say so first in your report. That is the most important result.
+        **If the overlay ever blocks clicks to your desktop,** quit GizeMate from its tray menu or end the process (Task Manager, Activity Monitor, or `pkill` in a terminal), and say so first in your report. That is the most important result.
   - type: dropdown
     id: os
     attributes:
@@ -31,7 +31,7 @@ body:
     id: session
     attributes:
       label: Session type (Linux)
-      description: "On Linux, `echo $XDG_SESSION_TYPE` prints it. If you started GizeCat with an `--ozone-platform` flag, say so under What you observed."
+      description: "On Linux, `echo $XDG_SESSION_TYPE` prints it. If you started GizeMate with an `--ozone-platform` flag, say so under What you observed."
       options:
         - X11
         - Wayland
@@ -55,7 +55,7 @@ body:
   - type: input
     id: build
     attributes:
-      label: GizeCat version and build
+      label: GizeMate version and build
       description: Settings → About for the version; and where the build came from (installer, AppImage, tar.gz, or built from source at which commit).
       placeholder: "1.2.0, built from source at <commit>"
     validations:
@@ -81,7 +81,7 @@ body:
     attributes:
       label: Diagnostics export and logs
       description: |
-        Settings → Diagnostics → export diagnostics writes a JSON file; attach it here. The export contains no window titles, API keys or screen images, and paths inside your user profile are replaced with %USERPROFILE%. It does contain your display sizes and scaling and the cat's position. Check it before sharing. If you started GizeCat from a terminal, the terminal output helps too.
+        Settings → Diagnostics → export diagnostics writes a JSON file; attach it here. The export contains no window titles, API keys or screen images, and paths inside your user profile are replaced with %USERPROFILE%. It does contain your display sizes and scaling and the cat's position. Check it before sharing. If you started GizeMate from a terminal, the terminal output helps too.
   - type: checkboxes
     id: checks
     attributes:

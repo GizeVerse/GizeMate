@@ -11,8 +11,8 @@
   run, built from the app folders (whose own executables round 1 signed, when round 1 is enabled).
   Each include must match exactly one file. The uninstaller that NSIS embeds in each installer is not
   reachable from here and stays unsigned on this route (a documented limitation). The installers'
-  version resource says ProductName "Desktop Cat" (the frozen product name) and ProductVersion
-  <version>; agree with SignPath how a product-name restriction treats it.
+  version resource says ProductName "GizeMate" (set by build/afterSign.cjs) and ProductVersion
+  <version>.
 -->
 <artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
   <zip-file>

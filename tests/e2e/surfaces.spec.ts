@@ -80,7 +80,7 @@ app.whenReady().then(() => {
   const fixed = typical ? { movable: false, resizable: false, minimizable: false, maximizable: false } : {};
   const w = new BrowserWindow({ ...bounds(), ...fixed, show: false, alwaysOnTop: true, backgroundColor: '#ffffff', title: 'dcat-e2e' });
   w.showInactive();
-  w.loadURL(typical ? 'data:text/html,' + encodeURIComponent('<!doctype html><meta charset="utf-8"><body style="font:20px sans-serif;margin:40px">Desktop Cat end-to-end test window. It closes by itself within a few minutes; please leave it where it is.</body>') : 'about:blank');
+  w.loadURL(typical ? 'data:text/html,' + encodeURIComponent('<!doctype html><meta charset="utf-8"><body style="font:20px sans-serif;margin:40px">GizeMate end-to-end test window. It closes by itself within a few minutes; please leave it where it is.</body>') : 'about:blank');
   const hwnd = w.getNativeWindowHandle().readBigUInt64LE(0);
   let seq = 0;
   const report = () => {

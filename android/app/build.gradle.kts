@@ -1,4 +1,4 @@
-// GizeCat for Android tablets: a native WebView that serves the production web bundle (out/web,
+// GizeMate for Android tablets: a native WebView that serves the production web bundle (out/web,
 // copied into src/main/assets by scripts/build-web-app.mjs). Guide: android/README.md.
 import groovy.json.JsonSlurper
 import java.util.Properties
@@ -120,7 +120,7 @@ android {
             vcsInfo { include = false }
         }
         // Sideload trials only, never for distribution: release code signed with the SDK debug
-        // keystore, its own applicationId (and so its own cat), labelled "GizeCat (trial)".
+        // keystore, its own applicationId (and so its own cat), labelled "GizeMate (trial)".
         create("trial") {
             initWith(getByName("release"))
             applicationIdSuffix = ".trial"

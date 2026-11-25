@@ -156,19 +156,19 @@ describe('platform services factory', () => {
   });
 
   it('the macOS menu uses roles only (no custom handlers or key listeners) and has no Hide item (1.4.0, D8)', () => {
-    const menu = darwinApplicationMenu('GizeCat');
+    const menu = darwinApplicationMenu('GizeMate');
     expect(menu).toEqual([
       {
-        label: 'GizeCat',
+        label: 'GizeMate',
         submenu: [
-          { role: 'about', label: 'About GizeCat' },
+          { role: 'about', label: 'About GizeMate' },
           { type: 'separator' },
           { role: 'services' },
           { type: 'separator' },
           { role: 'hideOthers' },
           { role: 'unhide' },
           { type: 'separator' },
-          { role: 'quit', label: 'Quit GizeCat' },
+          { role: 'quit', label: 'Quit GizeMate' },
         ],
       },
       { role: 'editMenu' },
@@ -299,7 +299,7 @@ describe('runtime capabilities', () => {
   });
 
   it('macOS login item: whatever the table declares, a darwin service that cannot write narrows it with its reason', () => {
-    const r = runtimeCapabilities('darwin', { ...base, loginItemWritable: false, loginItemReason: 'Move Desktop Cat to the Applications folder.' });
+    const r = runtimeCapabilities('darwin', { ...base, loginItemWritable: false, loginItemReason: 'Move GizeMate to the Applications folder.' });
     expect(r.capabilities.loginItem.available).toBe(false);
     expect(r.capabilities.loginItem.reason).toBeTruthy();
   });

@@ -10,18 +10,12 @@ export const BRAND = Object.freeze({
   /**
    * The name Windows shows for the installed app: the Start menu and desktop shortcuts, Settings › Apps ›
    * Installed apps and Task Manager › Startup apps. Since 1.6.0 it is the product name: the installer sets the
-   * shortcut and uninstall names, and build/afterSign.cjs sets the exe's version strings. Frozen identifiers
-   * (productName, app id, folders, executable) keep the old names. Text that tells the user what to find or
-   * click in Windows names this, not `product`, so the two can differ again if a rename is ever staged.
+   * shortcut and uninstall names, and build/afterSign.cjs sets the version strings and the installer's name.
+   * Frozen identifiers (productName, app id, folders, executable) are not display names (identity.ts). Text
+   * that tells the user what to find or click in Windows names this, not `product`, so the two can differ
+   * again if a rename is ever staged.
    */
   installedName: 'GizeMate',
-  /** The name the product had before GizeVerse ("formerly ..." on the About page). */
-  formerName: 'Desktop Cat',
-  /** The display name immediately before the current one ("formerly GizeCat" on the About page). */
-  previousName: 'GizeCat',
 } as const);
-
-/** Every earlier display name, most recent first (About page, "formerly ..."); never used as an identifier. */
-export const FORMER_NAMES: readonly string[] = Object.freeze([BRAND.previousName, BRAND.formerName]);
 
 export type Brand = typeof BRAND;

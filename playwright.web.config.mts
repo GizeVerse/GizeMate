@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// GizeCat web host E2E (ADR 0004 §8): the real page in the installed Chrome and Edge (channel; the
+// GizeMate web host E2E (ADR 0004 §8): the real page in the installed Chrome and Edge (channel; the
 // bundled Chromium is not installed here), served by scripts/serve-web.mjs on 127.0.0.1 from
 // out/web-test. Mobile and tablets are Chrome's device emulation (SIMULATED): the iPad project is the
 // iPad Pro 11 viewport and user agent in Chrome, not WebKit and not iPadOS Safari (a WebKit project

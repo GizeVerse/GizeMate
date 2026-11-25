@@ -1,4 +1,4 @@
-/* GizeCat web host (1.4.0: the installable tablet app). The document never scrolls: the viewport is
+/* GizeMate web host (1.4.0: the installable tablet app). The document never scrolls: the viewport is
    the cat's room, its canvas covers it exactly, and the floor is the bottom of the screen (above the
    home indicator or gesture bar: src/web/safeArea.ts). A fixed toolbar sits on top; settings,
    privacy and About live in a sheet (a native <dialog>): a bottom sheet on narrow windows, a side

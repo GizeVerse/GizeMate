@@ -69,7 +69,7 @@ export type PointerKind = (typeof POINTER_KINDS)[number];
 /**
  * Native -> overlay page. Pointer positions are raw screen coordinates in dp: the world's own. `ms`
  * is the event's own time on native's uptime clock (MotionEvent.getEventTime), so a flick's speed is
- * the finger's, not the message queue's. `hint` is a touch inside GizeCat's OWN app window (the only
+ * the finger's, not the message queue's. `hint` is a touch inside GizeMate's OWN app window (the only
  * touches an app is allowed to see besides the cat's), offered to the cat as something to look at.
  */
 export type OverlayInbound =

@@ -773,7 +773,7 @@ export const S_TR_B: Part = {
   },
   about: {
     title: 'Hakkında',
-    identity: ` — bir ${BRAND.platform} karakteri (eski adı ${BRAND.formerName})`,
+    identity: ` — bir ${BRAND.platform} karakteri`,
     tagline: 'Yaşayan bir masaüstü arkadaşı.',
     version: (v) => `Sürüm ${v}`,
     license: 'MIT Lisansı ile yayımlanmıştır.',

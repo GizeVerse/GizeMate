@@ -10,7 +10,7 @@
 //   parseProfile(text) / parseProfileValue(raw)  -> { ok, profile, skipped } | { ok: false, reason }
 //   previewImport(profile, settings, cat, notes) -> what an import would change (plain data)
 //   applyProfile(profile, parts, settings, cat)  -> { settings, catState, patch, ... } (in memory)
-//   suggestedFileName(profile)                   -> 'gizecat-<name>-<YYYY-MM-DD>.json'
+//   suggestedFileName(profile)                   -> 'gizemate-<name>-<YYYY-MM-DD>.json'
 //
 // Bundle size: this module runs zod at load (through settings.ts and catState.ts). Renderers that
 // must stay small (the desktop settings window, the preloads) import TYPES only and let main build,
@@ -72,7 +72,7 @@ export const MAX_PROFILE_BYTES = 65536;
 export const PROFILE_MIME = 'application/json';
 export const PROFILE_FILE_EXTENSION = 'json';
 /** Prefix of suggested file names (display text, not an identifier). */
-export const PROFILE_FILE_PREFIX = 'gizecat';
+export const PROFILE_FILE_PREFIX = 'gizemate';
 /** Same limit as settings.general.catName (UTF-16 code units). */
 export const PROFILE_NAME_MAX_LENGTH = 24;
 /** catIds the import accepts ('cat-' + 16 hex digits today); the cat schema allows 8..64 chars. */
@@ -524,7 +524,7 @@ export function prepareProfileExport(settings: Settings, cat: PersistedCat, opts
   return { ok: true, profile, text, fileName: suggestedFileName(profile) };
 }
 
-/** 'gizecat-<name>-<YYYY-MM-DD>.json' (the export's local date), or without the date when unknown. */
+/** 'gizemate-<name>-<YYYY-MM-DD>.json' (the export's local date), or without the date when unknown. */
 export function suggestedFileName(profile: Pick<GizeProfile, 'cat' | 'exportedAt'>): string {
   const slug = fileNameSlug(profile.cat.name);
   const t = profile.exportedAt === null ? Number.NaN : Date.parse(profile.exportedAt);

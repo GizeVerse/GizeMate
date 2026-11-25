@@ -1,4 +1,4 @@
-// macOS Dock icon (ADR 0004 §6, decision D4): "Show GizeCat in the Dock" (general.showDockIcon,
+// macOS Dock icon (ADR 0004 §6, decision D4): "Show GizeMate in the Dock" (general.showDockIcon,
 // on by default) switches the activation policy at run time. 'regular' is the default policy of
 // every Electron app (Dock icon and menu bar); 'accessory' removes the Dock icon and leaves the
 // menu-bar icon. Never LSUIElement: it is static, would take the menu bar from everyone, and would

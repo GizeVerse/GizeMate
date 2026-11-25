@@ -1,7 +1,7 @@
 // Service worker registration (src/web/swRegister.ts): after load, with the scope and update policy
-// the design asks for; failures are warnings; the sheet's offline state follows GizeCat's own
+// the design asks for; failures are warnings; the sheet's offline state follows GizeMate's own
 // worker, never another worker with a broader scope on the same origin; an update is announced only
-// when GizeCat's worker already controlled the page. MOCKED: the container is a fake.
+// when GizeMate's worker already controlled the page. MOCKED: the container is a fake.
 import { describe, expect, it } from 'vitest';
 import {
   registerServiceWorker,
@@ -94,7 +94,7 @@ describe('service worker registration', () => {
     expect(warnings).toHaveLength(1);
   });
 
-  it("announces an update once, and only when GizeCat's worker already controlled the page", () => {
+  it("announces an update once, and only when GizeMate's worker already controlled the page", () => {
     const first = fakeContainer(null);
     const states = run(first.c, notLoaded);
     first.fire(OWN);
@@ -192,7 +192,7 @@ describe('a worker with a broader scope on the same origin', () => {
     expect(run(fakeContainer(OUTER).c, notLoaded)).toEqual(['preparing']);
   });
 
-  it("does not make GizeCat's first install look like an update", () => {
+  it("does not make GizeMate's first install look like an update", () => {
     const f = fakeContainer(OUTER);
     const states = run(f.c, notLoaded);
     f.fire(OWN);

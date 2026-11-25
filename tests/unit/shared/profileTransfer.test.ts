@@ -656,7 +656,7 @@ describe('export helpers', () => {
     const r = prepareProfileExport(patched(defaultSettings(), { general: { catName: 'Miso' } }), makeCat(), OPTS);
     if (!r.ok) throw new Error(r.reason);
     expect(parseProfile(r.text).ok).toBe(true);
-    expect(r.fileName).toMatch(/^gizecat-miso-\d{4}-\d{2}-\d{2}\.json$/);
+    expect(r.fileName).toMatch(/^gizemate-miso-\d{4}-\d{2}-\d{2}\.json$/);
   });
 
   it('refuses to produce a file this build could not load (a catId outside the pattern)', () => {
@@ -669,11 +669,11 @@ describe('export helpers', () => {
     const date = `${String(d.getFullYear())}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const at = new Date(NOW).toISOString();
     const cat = buildProfile(defaultSettings(), makeCat(), OPTS).cat;
-    expect(suggestedFileName({ cat: { ...cat, name: 'Miso' }, exportedAt: at })).toBe(`gizecat-miso-${date}.json`);
-    expect(suggestedFileName({ cat: { ...cat, name: 'Ünal Kedi!' }, exportedAt: at })).toBe(`gizecat-ünal-kedi-${date}.json`);
-    expect(suggestedFileName({ cat: { ...cat, name: '../../CON' }, exportedAt: at })).toBe(`gizecat-con-${date}.json`);
-    expect(suggestedFileName({ cat: { ...cat, name: '***' }, exportedAt: at })).toBe(`gizecat-cat-${date}.json`);
-    expect(suggestedFileName({ cat: { ...cat, name: 'Miso' }, exportedAt: null })).toBe('gizecat-miso.json');
+    expect(suggestedFileName({ cat: { ...cat, name: 'Miso' }, exportedAt: at })).toBe(`gizemate-miso-${date}.json`);
+    expect(suggestedFileName({ cat: { ...cat, name: 'Ünal Kedi!' }, exportedAt: at })).toBe(`gizemate-ünal-kedi-${date}.json`);
+    expect(suggestedFileName({ cat: { ...cat, name: '../../CON' }, exportedAt: at })).toBe(`gizemate-con-${date}.json`);
+    expect(suggestedFileName({ cat: { ...cat, name: '***' }, exportedAt: at })).toBe(`gizemate-cat-${date}.json`);
+    expect(suggestedFileName({ cat: { ...cat, name: 'Miso' }, exportedAt: null })).toBe('gizemate-miso.json');
   });
 
   it('a name that cleans to nothing exports as the default name', () => {

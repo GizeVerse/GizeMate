@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Tiny static server for the GizeCat web host's browser tests (playwright.web.config.mts). Binds
+// Tiny static server for the GizeMate web host's browser tests (playwright.web.config.mts). Binds
 // 127.0.0.1 only, serves one directory (default out/web-test), GET and HEAD only, with correct MIME
 // types and the page's Content-Security-Policy sent as a header as well. No directory listings, no
 // paths outside the directory, nothing cached.

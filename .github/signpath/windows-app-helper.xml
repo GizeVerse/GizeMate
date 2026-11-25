@@ -7,10 +7,10 @@
   validates the XML when it is saved; this file has never been submitted
   (docs/platforms/windows-signing.md).
 
-  DesktopCatUia.exe is GizeCat's own UI Automation helper, compiled in the same workflow run from
-  native/uia-helper by scripts/build-uia-helper.mjs. As of 1.4.0 it carries no version resource
-  (ProductName empty, version 0.0.0.0): if the signing policy restricts product name or version, the
-  helper needs assembly attributes in its C# source first.
+  DesktopCatUia.exe is GizeMate's own UI Automation helper, compiled in the same workflow run from
+  native/uia-helper by scripts/build-uia-helper.mjs. Its version resource says ProductName
+  "GizeMate" but version 0.0.0.0: if the signing policy restricts the version, the helper needs a
+  version attribute in its C# source first.
 
   The workflow uploads one GitHub artifact (a zip) holding exactly these two files from the same run.
   Each include must match exactly one file (SignPath's default min-matches and max-matches are 1).

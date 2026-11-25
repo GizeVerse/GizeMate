@@ -1,4 +1,4 @@
-// Where a GizeCat profile file goes and comes from in the web host (1.4.0, "Take your cat to
+// Where a GizeMate profile file goes and comes from in the web host (1.4.0, "Take your cat to
 // another device"). Local files only: nothing here makes a network request (the page's CSP has
 // connect-src 'none'), and nothing is read without the user picking a file.
 //

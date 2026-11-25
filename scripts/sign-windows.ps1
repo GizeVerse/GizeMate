@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  OWNER TOOL. Signs GizeCat's Windows installers with a publicly trusted code-signing certificate
+  OWNER TOOL. Signs GizeMate's Windows installers with a publicly trusted code-signing certificate
   from the Windows certificate store, then verifies the result. Agents never run it.
 
 .DESCRIPTION
@@ -175,7 +175,7 @@ try {
       $pairs += , @($f, $target)
       $storeArgs = if ($machineStore) { @('/sm') } else { @() }
       Invoke-Native "signtool sign $(Split-Path -Leaf $target)" {
-        & $Signtool sign @storeArgs /sha1 $thumb /fd sha256 /tr $TimestampUrl /td sha256 /d 'GizeCat' /du $projectUrl $target
+        & $Signtool sign @storeArgs /sha1 $thumb /fd sha256 /tr $TimestampUrl /td sha256 /d 'GizeMate' /du $projectUrl $target
       }
     }
     $signed = @($pairs | ForEach-Object { $_[1] })
@@ -221,7 +221,7 @@ try {
   $sums = ($signed | Sort-Object | ForEach-Object { '{0}  {1}' -f (Get-Sha256 $_), (Split-Path -Leaf $_) }) -join "`n"
   [IO.File]::WriteAllText((Join-Path $OutputDir 'SHA256SUMS-windows-signed.txt'), $sums + "`n")
   $provenance = @(
-    "GizeCat $Version Windows installers, Authenticode signed",
+    "GizeMate $Version Windows installers, Authenticode signed",
     "mode: $Mode",
     "signed: $(Get-Date -Format o)",
     "repository commit at signing time: $commit",

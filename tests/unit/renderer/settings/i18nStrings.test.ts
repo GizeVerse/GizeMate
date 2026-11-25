@@ -67,11 +67,9 @@ describe('settings strings: Turkish mirror', () => {
     expect(bad).toEqual([]);
   });
 
-  it('never hard-codes the old product name and names the product through the brand layer', () => {
+  it('never hard-codes an earlier product name and names the product through the brand layer', () => {
     const json = JSON.stringify(STRING_TABLES.tr, (_k, v) => (typeof v === 'function' ? undefined : v));
-    // The installed name (Start menu, Apps list) and the former name are the only places an older name may appear.
-    const withoutAllowed = json.split(BRAND.installedName).join('').split(BRAND.formerName).join('');
-    expect(withoutAllowed).not.toMatch(/GizeCat|Desktop Cat/);
+    expect(json).not.toMatch(/GizeCat|Desktop Cat/);
     expect(STRING_TABLES.tr.app.title).toContain(BRAND.product);
     expect(STRING_TABLES.tr.app.brand).toBe(BRAND.product);
   });

@@ -85,7 +85,7 @@ async function stageOne() {
   // Recorded BEFORE anything can write, so a run that dies can still be cleaned up by hand.
   fs.writeFileSync(
     recordFile,
-    JSON.stringify({ purpose: 'Desktop Cat login-item probe; delete these HKCU values if this file is still here', name, keys: [RUN_KEY, APPROVED_KEY], pid: process.pid, at: new Date().toISOString() }, null, 1),
+    JSON.stringify({ purpose: 'GizeMate login-item probe; delete these HKCU values if this file is still here', name, keys: [RUN_KEY, APPROVED_KEY], pid: process.pid, at: new Date().toISOString() }, null, 1),
   );
 
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'desktop-cat-login-probe-'));

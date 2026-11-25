@@ -75,8 +75,12 @@ linux:
   # Frozen with the other identifiers (ADR 0004 §9): launchers and later autostart entries use it.
   executableName: desktop-cat
   synopsis: GizeMate, desktop companions (GizeVerse)
-  description: An animated cat in a transparent, click-through overlay. Shown only on X11 sessions with a compositing window manager.
-  artifactName: GizeCat-${version}-linux-${arch}.${ext}
+  description: Animated companions in a transparent, click-through overlay. Shown only on X11 sessions with a compositing window manager.
+  artifactName: GizeMate-${version}-linux-${arch}.${ext}
+  # The launcher entry would otherwise be named from the frozen productName.
+  desktop:
+    entry:
+      Name: GizeMate
   # koffi binds libX11 for the compositor check (src/main/linux/x11Compositor.ts).
   asarUnpack:
     - node_modules/koffi/**
@@ -95,12 +99,13 @@ linux:
 # macOS (ADR 0004 §11; 1.4.0): THEORETICALLY_COMPATIBLE_NOT_EXECUTED (never run on a Mac).
 # - Floor-only (decision D1): no window climbing and no FFI, so koffi is not shipped and the payload
 #   has no native module; universal builds only need lipo for Electron's own binaries.
-# - Bundle 'Desktop Cat.app' with the frozen appId (D15: Keychain items and login items are keyed
-#   by bundle); artifacts are named GizeCat-*. mac.artifactName also names the DMGs (the dmg target
+# - The bundle folder keeps the frozen productName, with the frozen appId (D15: Keychain items and
+#   login items are keyed by bundle); CFBundleDisplayName and the artifact names (GizeMate-*) say
+#   GizeMate. mac.artifactName also names the DMGs (the dmg target
 #   falls back to it: app-builder-lib 26.18.1 platformPackager.artifactPatternConfig).
 # - Targets (D11): dmg and zip for x64, arm64 and universal. DMG and universal need a macOS host
 #   (dmgbuild, lipo); the Linux container route (scripts/package-mac-docker.mjs) builds `--mac dir`
-#   for x64 and arm64 only and re-signs ad hoc (GizeCat-<v>-mac-<arch>-adhoc.zip).
+#   for x64 and arm64 only and re-signs ad hoc (GizeMate-<v>-mac-<arch>-adhoc.zip).
 # - Signing and notarization: REQUIRES_OWNER_CREDENTIALS (Developer ID Application certificate,
 #   App Store Connect API key or Apple ID). `notarize` is deliberately unset: electron-builder 26
 #   then notarizes after it has signed with an identity (it does not check that the identity is a
@@ -127,12 +132,13 @@ mac:
       arch: [x64, arm64, universal]
   category: public.app-category.utilities
   icon: build/icon.png
-  artifactName: GizeCat-${version}-mac-${arch}.${ext}
+  artifactName: GizeMate-${version}-mac-${arch}.${ext}
   hardenedRuntime: true
   gatekeeperAssess: false
   entitlements: build/entitlements.mac.plist
   entitlementsInherit: build/entitlements.mac.inherit.plist
   extendInfo:
+    CFBundleDisplayName: GizeMate
     NSCameraUsageDescription: "GizeMate never uses the camera. If macOS asks, choose Don't Allow."
     NSMicrophoneUsageDescription: "GizeMate never uses the microphone. If macOS asks, choose Don't Allow."
     NSAudioCaptureUsageDescription: "GizeMate never records audio. If macOS asks, choose Don't Allow."

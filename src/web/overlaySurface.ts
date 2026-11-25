@@ -94,7 +94,7 @@ export function touchRectFor(bounds: Rect, density: number): Rect {
   return { x, y, width: up(bounds.width + 2 * TOUCH_PAD_DP), height: up(bounds.height + 2 * TOUCH_PAD_DP) };
 }
 
-/** A touch hint (a touch inside GizeCat's own app window) is something to look at for this long, ms. */
+/** A touch hint (a touch inside GizeMate's own app window) is something to look at for this long, ms. */
 export const HINT_TTL_MS = 1800;
 
 /** The bridge the surface talks through (floatingBridges.ts connects it to window.gizecatOverlay). */
@@ -137,9 +137,9 @@ export interface OverlaySurface {
   /** Starts listening to native and says hello. Call once the cat runs. */
   connect(targets: OverlayTargets): () => void;
   /**
-   * Where the cat may look or run to, or null: the last touch inside GizeCat's OWN app window (native's
+   * Where the cat may look or run to, or null: the last touch inside GizeMate's OWN app window (native's
    * `hint`), while it is fresh. The page offers it to the sim as the "pointer". It is never a touch
-   * outside GizeCat: Android does not let an app see those.
+   * outside GizeMate: Android does not let an app see those.
    */
   cursorHint(): Point | null;
 }

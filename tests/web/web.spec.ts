@@ -1,4 +1,4 @@
-// GizeCat web host E2E (ADR 0004 §8): the real page (out/web-test) in the installed Chrome and Edge
+// GizeMate web host E2E (ADR 0004 §8): the real page (out/web-test) in the installed Chrome and Edge
 // and in Chrome's Pixel 7, iPad Pro 11 and Galaxy Tab S9 emulations. Labels: the browsers, the page,
 // the sim, the renderer and the router are REAL; pointer and touch input is synthesized through the
 // DevTools protocol (trusted events through the browser's input pipeline, but no physical device);

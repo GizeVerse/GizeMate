@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Builds the ad-hoc macOS zips (GizeCat-<version>-mac-<x64|arm64>-adhoc.zip) in a DISPOSABLE WSL 2
+// Builds the ad-hoc macOS zips (GizeMate-<version>-mac-<x64|arm64>-adhoc.zip) in a DISPOSABLE WSL 2
 // distro on a Windows host, for when Docker is not available (scripts/package-mac-docker.mjs is the
 // same build in a container). electron-builder refuses Mac targets on Windows but allows them on
 // Linux; DMG and universal builds need a real Mac (.github/workflows/macos-packages.yml).
@@ -85,7 +85,7 @@ const name = `gizecat-mac-build-${Date.now()}`;
 const stage = fs.mkdtempSync(path.join(os.tmpdir(), 'gizecat-mac-wsl-'));
 const cacheDir = path.join(os.tmpdir(), 'gizecat-wsl-cache');
 fs.mkdirSync(cacheDir, { recursive: true });
-console.log(`package-mac-wsl: GizeCat ${version} at ${commit}; distro ${name}; stage ${stage}`);
+console.log(`package-mac-wsl: GizeMate ${version} at ${commit}; distro ${name}; stage ${stage}`);
 
 // A distro left by an earlier run is reported and never removed. wsl.exe may print UTF-16 or UTF-8.
 const registered = String(wsl(['--list', '--quiet']).stdout ?? '').replace(/\0/g, '');

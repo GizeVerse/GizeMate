@@ -149,7 +149,7 @@ function bounds() {
 app.whenReady().then(() => {
   const fixed = layout === 'maximized' || layout === 'hidden' ? {} : { movable: false, resizable: false, minimizable: false, maximizable: false };
   const w = new BrowserWindow({ ...bounds(), ...fixed, show: false, skipTaskbar: true, alwaysOnTop: true, backgroundColor: '#ffffff', title: 'dcat-e2e' });
-  w.loadURL('data:text/html,' + encodeURIComponent('<!doctype html><meta charset="utf-8"><body style="font:20px sans-serif;margin:40px">Desktop Cat end-to-end test window. It closes by itself within a few minutes; please leave it where it is.</body>'));
+  w.loadURL('data:text/html,' + encodeURIComponent('<!doctype html><meta charset="utf-8"><body style="font:20px sans-serif;margin:40px">GizeMate end-to-end test window. It closes by itself within a few minutes; please leave it where it is.</body>'));
   if (layout === 'maximized') w.maximize();
   else if (layout !== 'hidden') w.showInactive();
   const hwnd = w.getNativeWindowHandle().readBigUInt64LE(0).toString();

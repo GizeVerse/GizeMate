@@ -4,7 +4,7 @@
 // Apps, Task Manager › Startup apps), used only where the text says what to find or click there.
 import type { ActionMessageKey } from '../../shared/i18n/actionMessages';
 import type { MemoryDetail, MemoryKind } from '../../core/behavior/memory';
-import { BRAND, FORMER_NAMES } from '../../shared/brand';
+import { BRAND } from '../../shared/brand';
 import type { ActivityClass, FallCause, HuntOutcome, LeaveKind, MoodExposure, ProfileContext, StayEndReason, StaySurfaceKind, ThrowReactionKind } from '../../shared/behaviorProfile';
 import type { BehaviorState, LandingImpact, RenderStyle, SkinId } from '../../shared/cat';
 import type { Counters, Preferences, Stats, Traits } from '../../shared/catState';
@@ -1250,8 +1250,8 @@ export const S_EN = {
   },
   about: {
     title: 'About',
-    /** Follows the product name in the heading: "<product> — a <platform> character (formerly <previous names>)". */
-    identity: ` — a ${BRAND.platform} character (formerly ${FORMER_NAMES.join(' and ')})`,
+    /** Follows the product name in the heading: "<product> — a <platform> character". */
+    identity: ` — a ${BRAND.platform} character`,
     tagline: 'A living desktop companion.',
     version: (v: string) => `Version ${v}`,
     license: 'Released under the MIT License.',

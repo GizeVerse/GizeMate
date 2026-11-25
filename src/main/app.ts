@@ -133,7 +133,7 @@ export function startApp(boot: AppBootstrap): RunningApp {
     Menu.setApplicationMenu(platform.applicationMenu === 'darwin-minimal' ? Menu.buildFromTemplate(darwinApplicationMenu(BRAND.product, lang)) : null);
   };
   applyApplicationMenu(effectiveLocale(settings.get(), app.getLocale()));
-  // macOS (1.4.0, D4): "Show GizeCat in the Dock" (general.showDockIcon, on by default). 'regular' is
+  // macOS (1.4.0, D4): "Show GizeMate in the Dock" (general.showDockIcon, on by default). 'regular' is
   // Electron's default policy, so only an 'off' choice needs a call at start (no Dock flicker otherwise).
   if (platform.dockPolicyConfigurable && !settings.get().general.showDockIcon) applyDockPolicy(app, false, logger.child('dock'));
   installSecurity(app, session.defaultSession, logger.child('security'));

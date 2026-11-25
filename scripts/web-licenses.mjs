@@ -126,7 +126,7 @@ export function renderLicensesHtml({ notices, apacheTerms }) {
   <body>
     ${BACK_LINK}
     <main>
-<p class="note">GizeMate was formerly named GizeCat and Desktop Cat. This page is generated from the project's notices file and covers every GizeMate package, so it also names components that are not part of this copy.</p>
+<p class="note">This page is generated from the project's notices file and covers every GizeMate package, so it also names components that are not part of this copy.</p>
 ${markdownToHtml(notices)}
 <h2>Apache License, Version 2.0</h2>
 <p>The terms that apply to every component listed above as Apache-2.0.</p>

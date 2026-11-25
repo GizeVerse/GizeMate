@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Bundles the main process, preloads and renderers with esbuild into out/, and the GizeCat web host
+// Bundles the main process, preloads and renderers with esbuild into out/, and the GizeMate web host
 // (ADR 0004 §8) into out/web.
 // Usage: node scripts/build.mjs [--dev] [--watch] [--web-only] [--web-test]
 //   --web-only  build only the web host; out/web (and out/web-test) are replaced, the rest of out/ is kept

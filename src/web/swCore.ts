@@ -3,7 +3,7 @@
 // offline. It never caches anything else (no runtime caching), never touches a request outside its
 // scope or origin, answers only the app's own pages (the scope root, its index.html and the static
 // licenses and privacy pages), and on activation deletes only older caches of its own scope: other
-// apps on a shared origin (e.g. a github.io organization site), and other GizeCat copies at other
+// apps on a shared origin (e.g. a github.io organization site), and other GizeMate copies at other
 // paths, keep theirs.
 
 /** Every cache this app creates starts with this; nothing else is ever deleted. */
@@ -15,7 +15,7 @@ export const STATIC_PAGES: readonly string[] = ['licenses.html', 'privacy.html']
 /**
  * A short, stable hash of the worker's registration scope (FNV-1a, 32 bits, 8 lowercase hex
  * digits). CacheStorage is shared per origin, so the scope in the cache name keeps two copies of
- * GizeCat at different paths of one origin from deleting each other's caches.
+ * GizeMate at different paths of one origin from deleting each other's caches.
  */
 export function scopeHash(scopeUrl: string): string {
   let h = 0x811c9dc5;
@@ -92,7 +92,7 @@ export function routeRequest(req: RouteInput, scopeUrl: string, files: readonly 
 
 /**
  * The caches to delete on activation: this scope's (by its prefix) other than the current one.
- * Caches of other scopes (another GizeCat copy on the same origin) and of other apps are kept.
+ * Caches of other scopes (another GizeMate copy on the same origin) and of other apps are kept.
  */
 export function staleCaches(names: readonly string[], scopeUrl: string, current: string): string[] {
   const prefix = scopeCachePrefix(scopeUrl);

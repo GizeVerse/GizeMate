@@ -46,7 +46,7 @@ internal class FileBridge(private val activity: Activity) {
         private const val MAX_MESSAGE_CHARS = 2 * MAX_TEXT_BYTES + 4096
 
         private const val MAX_NAME_CHARS = 100
-        private const val DEFAULT_NAME = "gizecat-profile"
+        private const val DEFAULT_NAME = "gizemate-profile"
         private const val REQUEST_OPEN = 0x6A01
         private const val REQUEST_SAVE = 0x6A02
 

@@ -19,7 +19,7 @@ export async function exportDiagnosticsToFile(opts: {
 }): Promise<ActionResult> {
   const locale = opts.locale ?? DEFAULT_LOCALE;
   const stamp = (opts.now ?? (() => new Date()))().toISOString().slice(0, 19).replace(/[:T]/g, '-');
-  const defaultPath = path.join(opts.defaultDir, `desktop-cat-diagnostics-${stamp}.json`);
+  const defaultPath = path.join(opts.defaultDir, `gizemate-diagnostics-${stamp}.json`);
   const dialogOptions = {
     title: t(locale, 'dialog.diagnosticsTitle'),
     defaultPath,

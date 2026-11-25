@@ -1,9 +1,8 @@
-// The settings window's product names (ADR 0004 §9): BRAND.product everywhere, the installed name only where
-// the text tells the user what to find or click in Windows (the installed name) and in the About
-// heading's "formerly". DOM-free: walks every string the window can show.
+// The settings window's product names (ADR 0004 §9): BRAND.product everywhere, the installed name where the
+// text tells the user what to find or click in Windows. DOM-free: walks every string the window can show.
 import { describe, expect, it } from 'vitest';
 import { BRAND } from '../../../../src/shared/brand';
-import { S } from '../../../../src/renderer/settings/strings';
+import { S, STRING_TABLES } from '../../../../src/renderer/settings/strings';
 
 /** Every string in S, by path; functions are called with placeholder arguments where they allow it. */
 function leaves(value: unknown, at: string, out: Array<readonly [string, string]>): void {
@@ -35,31 +34,19 @@ describe('settings window: product names', () => {
     expect(S.diagnostics.versions.app).toBe(BRAND.product);
   });
 
-  it('About reads "<product> — a <platform> character (formerly <previous names>)"', () => {
-    expect(`${S.app.brand}${S.about.identity}`).toBe(`${BRAND.product} — a ${BRAND.platform} character (formerly ${BRAND.previousName} and ${BRAND.formerName})`);
+  it('About reads "<product> — a <platform> character", and nothing more', () => {
+    expect(`${S.app.brand}${S.about.identity}`).toBe(`${BRAND.product} — a ${BRAND.platform} character`);
+    expect(STRING_TABLES.tr.about.identity).toBe(` — bir ${BRAND.platform} karakteri`);
   });
 
-  it('no string spells an earlier display name except the About heading (and the installed name where Windows shows it)', () => {
-    const stale = ALL.filter(([, s]) => s.includes(BRAND.previousName)).map(([at]) => at);
-    expect(stale).toEqual(['about.identity']);
-  });
-
-  it('names the installed name only where Windows (or macOS Finder) shows that name, or as the former name', () => {
+  it('names the installed name where Windows (or macOS Finder) shows that name', () => {
     // Task Manager › Startup apps and Settings › Apps list the installed name (BRAND.installedName).
     expect(text('general.launchStatus.windowsDisabled')).toContain(`open Task Manager › Startup apps and enable the ${BRAND.installedName} entry`);
     expect(text('about.uninstall')).toContain(`Settings › Apps › Installed apps, find ${BRAND.installedName} and choose Uninstall`);
-    const old = ALL.filter(([, s]) => s.includes(BRAND.installedName)).map(([at]) => at);
     // 1.4.0: macOS Finder shows the app under the same installed name (Applications › ${BRAND.installedName}).
     expect(text('about.uninstallMac')).toContain(`drag ${BRAND.installedName} from Applications to the Trash`);
     // 1.4.0: the Dock row tells where to reopen Settings: the Applications folder lists the app as installed.
     expect(text('general.dockDesc')).toContain(`open ${BRAND.installedName} from the Applications folder`);
-    // loginText.*: main's startup codes, worded where Windows or macOS shows the installed name (Task Manager, Applications, Login Items).
-    const expected = ['about.identity', 'about.uninstall', 'about.uninstallMac', 'general.dockDesc', 'general.launchStatus.windowsDisabled'];
-    const login = ['macApproval', 'macNotFound', 'macNotInApplications', 'macRequiresApproval', 'stillStarts', 'windowsDisabled', 'windowsDisabledRestored', 'windowsDisabledSaved', 'wrongLocation'].map((k) => `loginText.${k}`);
-    // Since 1.6.0 the installed name IS the product name, so "strings naming it" is every string naming the product and the
-    // exact-list check only applies if the two are ever staged apart again (ADR 0004 §9); the explicit text checks above
-    // still cover the Windows and macOS statements.
-    if (BRAND.installedName !== BRAND.product) expect(old.sort()).toEqual([...expected, ...login].sort());
   });
 
   it('the walk reaches the strings it checks', () => {

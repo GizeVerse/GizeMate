@@ -28,7 +28,7 @@ import androidx.webkit.WebViewAssetLoader
 import java.io.ByteArrayInputStream
 
 /**
- * GizeCat on Android: one Activity hosting one WebView that serves the production web bundle
+ * GizeMate on Android: one Activity hosting one WebView that serves the production web bundle
  * (copied into the APK's assets by scripts/build-web-app.mjs) from the reserved
  * WebViewAssetLoader origin. The page is the same web host as the browser version; this class only
  * gives it a safe, offline home:
@@ -278,9 +278,9 @@ class MainActivity : Activity() {
     private var lastHintAt = 0L
 
     /**
-     * While the floating cat runs, a touch inside GizeCat's own window is offered to the cat as
+     * While the floating cat runs, a touch inside GizeMate's own window is offered to the cat as
      * something to look at (a "hint", screen dp, at most about every 60 ms). This is the one place the
-     * app sees a touch that is not on the cat, and it is only ever GizeCat's own window: Android lets
+     * app sees a touch that is not on the cat, and it is only ever GizeMate's own window: Android lets
      * no app watch touches in other apps, and nothing here tries to (no accessibility service, no
      * screen reading). The event itself is passed on untouched.
      */
@@ -374,7 +374,7 @@ class MainActivity : Activity() {
      * roots by default. A second Back before the page has answered (a busy page) leaves at once.
      *
      * The history is never consulted on the cat's page: after a notices page's own "Back to
-     * GizeCat" link it still holds that page, so Back would reopen the notices instead of leaving.
+     * GizeMate" link it still holds that page, so Back would reopen the notices instead of leaving.
      */
     private fun onBack() {
         val wv = webView

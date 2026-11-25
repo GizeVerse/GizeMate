@@ -61,12 +61,12 @@ export function launchRowView(status: Pick<AppStatus, 'platform'>): LaunchRowVie
   return { showSwitch: false, title: mac ? G.launchTitleMac : G.launchTitleElsewhere, reason: cap.reason ?? G.launchStatus.unsupported };
 }
 
-/** macOS only (1.4.0): the "Show GizeCat in the Dock" row (general.showDockIcon); hidden elsewhere. */
+/** macOS only (1.4.0): the "Show GizeMate in the Dock" row (general.showDockIcon); hidden elsewhere. */
 export function dockRowVisible(status: Pick<AppStatus, 'platform'>): boolean {
   return status.platform?.id === 'darwin';
 }
 
-/** The description of "When GizeCat starts" (1.4.0): Windows keeps its text; macOS says "at login". */
+/** The description of "When GizeMate starts" (1.4.0): Windows keeps its text; macOS says "at login". */
 export function startupStateDesc(wording: PlatformWording): string {
   if (wording === 'mac') return G.startupStateDescMac;
   return wording === 'elsewhere' ? G.startupStateDescElsewhere : G.startupStateDesc;

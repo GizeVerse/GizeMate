@@ -3,10 +3,10 @@
 // failure is a warning and never stops the cat: the page works without a worker, it just does not
 // start offline. The sheet's offline line follows the worker's state (`onState`): getting ready,
 // ready, a new version ready (it took over while the page ran; the page is never reloaded for it
-// and it starts the next time GizeCat opens), or failed.
+// and it starts the next time GizeMate opens), or failed.
 //
-// Only GizeCat's own worker counts. On a shared origin (a github.io site, a nested copy) a worker
-// with a broader scope can control this page too, and says nothing about GizeCat's offline copy;
+// Only GizeMate's own worker counts. On a shared origin (a github.io site, a nested copy) a worker
+// with a broader scope can control this page too, and says nothing about GizeMate's offline copy;
 // navigator.serviceWorker.ready is not used for the same reason (it can settle on that worker, and
 // it settles only once).
 //
@@ -15,7 +15,7 @@
 /**
  * - unavailable: no worker here (this browser, an insecure origin, a development build);
  * - preparing: the worker is installing, the offline copy is not complete yet;
- * - ready: GizeCat's worker has the full copy of the app and is active;
+ * - ready: GizeMate's worker has the full copy of the app and is active;
  * - update-ready: a newer version took over while the page ran;
  * - failed: the worker could not be installed, there is no offline copy.
  */
@@ -31,7 +31,7 @@ export interface ServiceWorkerLike {
 }
 
 export interface ServiceWorkerContainerLike {
-  /** The worker controlling this page, which may not be GizeCat's. */
+  /** The worker controlling this page, which may not be GizeMate's. */
   readonly controller: ServiceWorkerLike | null;
   register(url: string, options: { scope: string; updateViaCache: 'none' }): Promise<unknown>;
   addEventListener(type: 'controllerchange', listener: () => void): void;
@@ -40,7 +40,7 @@ export interface ServiceWorkerContainerLike {
 export interface SwRegisterEnv {
   /** navigator.serviceWorker, undefined where unsupported. */
   container: ServiceWorkerContainerLike | undefined;
-  /** This page's address (location.href): GizeCat's own worker is the sw.js next to it. */
+  /** This page's address (location.href): GizeMate's own worker is the sw.js next to it. */
   pageUrl: string;
   /** Runs `cb` after the window's load event (at once when it already fired). */
   whenLoaded: (cb: () => void) => void;
@@ -58,11 +58,11 @@ export function registerServiceWorker(env: SwRegisterEnv): SwRegisterResult {
   if (!c || typeof c.register !== 'function') return 'unsupported';
   const ownScript = new URL(SW_FILE, env.pageUrl).href;
   const isOwn = (controller: ServiceWorkerLike | null): boolean => controller?.scriptURL === ownScript;
-  // GizeCat's worker already controls this page: the app is already kept offline, and a later
+  // GizeMate's worker already controls this page: the app is already kept offline, and a later
   // controllerchange is a new version taking over. The first install (not ours yet) also changes
   // the controller; that is the copy becoming ready, not an update.
   let controlled = isOwn(c.controller);
-  /** GizeCat's worker is active, so a full copy exists, whether or not it controls this page yet. */
+  /** GizeMate's worker is active, so a full copy exists, whether or not it controls this page yet. */
   let hasCopy = controlled;
   let state: OfflineState = controlled ? 'ready' : 'preparing';
   const report = (): void => {
@@ -85,7 +85,7 @@ export function registerServiceWorker(env: SwRegisterEnv): SwRegisterResult {
   report();
   try {
     c.addEventListener('controllerchange', () => {
-      // Another worker taking the page says nothing about GizeCat's copy.
+      // Another worker taking the page says nothing about GizeMate's copy.
       if (!isOwn(c.controller)) return;
       if (controlled) {
         set('update-ready');

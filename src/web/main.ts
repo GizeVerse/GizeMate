@@ -1,4 +1,4 @@
-// GizeCat web host entry point (bundled to out/web/main.js; ADR 0004 §8). Composes the real cat in
+// GizeMate web host entry point (bundled to out/web/main.js; ADR 0004 §8). Composes the real cat in
 // the browser viewport: createCatSim and createCatHost, the real overlay renderer (OverlayRuntime)
 // over an in-page OverlayApi, the real gesture recognizer behind the page's pointer router, and the
 // renderMapping rules, on one logical display (the viewport). The cat walks on the bottom of the
@@ -324,7 +324,7 @@ function boot(): void {
     logger: log.child('host'),
     getSettings: () => settings,
     // The floating cat sees a pointer only while one is on its own window (a press or a mouse hover) or
-    // as a fresh hint from a touch inside GizeCat's own app window; a touch that ended is not a pointer
+    // as a fresh hint from a touch inside GizeMate's own app window; a touch that ended is not a pointer
     // left standing there (Android shows an app nothing outside its own windows).
     // The same source feeds Laser Mode's dot (the host hands it on only while that mode is on): the page's
     // own pointer in the app and the browser, and in the floating window only what Android delivers there.

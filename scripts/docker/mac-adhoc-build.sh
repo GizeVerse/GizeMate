@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# GizeCat 1.4.0: ad-hoc macOS test builds from a Linux container (ADR 0004 §11, decision D11).
+# GizeMate 1.4.0: ad-hoc macOS test builds from a Linux container (ADR 0004 §11, decision D11).
 #
 # Runs INSIDE a throwaway node:24-bookworm-slim container started by scripts/package-mac-docker.mjs,
 # never on the host. Input: /stage/src.tar (git archive of the committed HEAD). Output: /stage/out.
 #
 # What it produces, and what it does not:
-# - GizeCat-<version>-mac-x64-adhoc.zip and GizeCat-<version>-mac-arm64-adhoc.zip: 'Desktop Cat.app'
+# - GizeMate-<version>-mac-x64-adhoc.zip and GizeMate-<version>-mac-arm64-adhoc.zip: 'Desktop Cat.app'
 #   bundles built with `electron-builder --mac dir`, then re-signed AD HOC with rcodesign (no
 #   identity, no hardened runtime, no notarization). Electron's fuses are flipped after packing,
 #   which breaks the framework's original signature, and Apple Silicon refuses unsigned code, so the
@@ -79,7 +79,7 @@ for pair in "mac:x64" "mac-arm64:arm64"; do
   "$RCODESIGN" print-signature-info "$app/Contents/MacOS/Desktop Cat" > "/tmp/signature-$arch.txt" 2>&1 || true
   sed -n '1,30p' "/tmp/signature-$arch.txt"
 
-  zip_name="GizeCat-${VERSION}-mac-${arch}-adhoc.zip"
+  zip_name="GizeMate-${VERSION}-mac-${arch}-adhoc.zip"
   log "zipping $zip_name (-y keeps the framework symlinks)"
   rm -f "$OUT/$zip_name"
   (cd "release/$dir" && zip -q -r -y -X "$OUT/$zip_name" "Desktop Cat.app")
@@ -89,7 +89,7 @@ for pair in "mac:x64" "mac-arm64:arm64"; do
 done
 
 cat > "$OUT/README-adhoc.txt" <<EOF
-GizeCat $VERSION for macOS: UNSIGNED AD-HOC TEST BUILDS, NOT NOTARIZED.
+GizeMate $VERSION for macOS: UNSIGNED AD-HOC TEST BUILDS, NOT NOTARIZED.
 
 Built from commit $COMMIT in $BUILD_ENV with
 electron-builder --mac dir, then re-signed ad hoc with rcodesign $RCODESIGN_VERSION.
@@ -97,11 +97,12 @@ No Developer ID signature, no hardened runtime, no notarization. Never run here:
 a build is not a test.
 
 Files:
-  GizeCat-$VERSION-mac-arm64-adhoc.zip  Apple Silicon
-  GizeCat-$VERSION-mac-x64-adhoc.zip    Intel
+  GizeMate-$VERSION-mac-arm64-adhoc.zip  Apple Silicon
+  GizeMate-$VERSION-mac-x64-adhoc.zip    Intel
   SHA256SUMS.txt                        sha256sum -c SHA256SUMS.txt
 
-To try one on a Mac: unzip it, move "Desktop Cat.app" to /Applications, try to open it once,
+To try one on a Mac: unzip it, move the app bundle to /Applications (the bundle file keeps the
+internal name "Desktop Cat.app"), try to open it once,
 then allow it in System Settings > Privacy & Security > Open Anyway (macOS 15 and later no longer
 offer Control-click > Open). Alternatively, for a build you trust:
   xattr -dr com.apple.quarantine "/Applications/Desktop Cat.app"

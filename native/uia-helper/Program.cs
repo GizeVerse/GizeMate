@@ -1,4 +1,4 @@
-// DesktopCatUia: geometry-only UI Automation helper for Desktop Cat.
+// DesktopCatUia: geometry-only UI Automation helper for GizeMate.
 //
 // Protocol: one JSON object per line on stdin/stdout (UTF-8, '\n').
 //   requests  {"id":1,"op":"ping"} | {"id":2,"op":"strip","hwnd":"<decimal>"} |
@@ -13,8 +13,13 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
 using System.Text;
 using System.Threading;
+
+// The version resource Windows shows for the process (Task Manager, file properties); the file name is frozen.
+[assembly: AssemblyTitle("GizeMate window helper")]
+[assembly: AssemblyProduct("GizeMate")]
 
 namespace DesktopCat.Uia
 {

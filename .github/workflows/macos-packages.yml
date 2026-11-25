@@ -1,6 +1,6 @@
 name: macos-packages
 
-# NEVER STARTED (written 2026-11-08 for GizeCat 1.4.0). GitHub Actions has never run this workflow,
+# NEVER STARTED (written 2026-11-08 for GizeMate 1.4.0). GitHub Actions has never run this workflow,
 # and nothing below has been observed to pass or fail on a hosted runner. A person must check its
 # first real run step by step, and inspect every file it produces, before any of them is shared.
 #
@@ -16,8 +16,8 @@ name: macos-packages
 #
 # Two paths (input `signing`):
 # - adhoc (default, no secrets): DMG and zip for x64, arm64 and universal, ad-hoc signed and NOT
-#   notarized, named GizeCat-<version>-mac-<arch>-adhoc-macrunner.dmg/.zip so they cannot be
-#   confused with notarized files or with the Linux routes' GizeCat-<version>-mac-<arch>-adhoc.zip
+#   notarized, named GizeMate-<version>-mac-<arch>-adhoc-macrunner.dmg/.zip so they cannot be
+#   confused with notarized files or with the Linux routes' GizeMate-<version>-mac-<arch>-adhoc.zip
 #   (rcodesign signature, different bytes, scripts/docker/mac-adhoc-build.sh).
 #   Ad-hoc signing is explicit (`-c.mac.identity=-`): electron-builder 26 has no
 #   automatic ad-hoc fallback (app-builder-lib scheme.json, mac.identity), and Apple Silicon only
@@ -25,7 +25,7 @@ name: macos-packages
 #   validation rejects an ad-hoc signed app's frameworks. macOS still blocks these files until the
 #   user allows them.
 # - developer-id: Developer ID signed, hardened, notarized and stapled DMG and zip, named
-#   GizeCat-<version>-mac-<arch>.dmg/.zip. The job runs in the GitHub Environment `macos-signing`.
+#   GizeMate-<version>-mac-<arch>.dmg/.zip. The job runs in the GitHub Environment `macos-signing`.
 #   Before the first run the owner creates that environment with a required reviewer and these
 #   secrets (GitHub creates a missing environment WITHOUT protection rules when a job names it, so
 #   set it up first; the guard step below fails closed when secrets are missing or partial):
@@ -110,7 +110,7 @@ jobs:
           npx electron-builder --mac dmg zip $archs --publish never \
             -c.mac.identity=- \
             -c.mac.hardenedRuntime=false \
-            '-c.mac.artifactName=GizeCat-${version}-mac-${arch}-adhoc-macrunner.${ext}'
+            '-c.mac.artifactName=GizeMate-${version}-mac-${arch}-adhoc-macrunner.${ext}'
       - name: Check the ad-hoc signatures (reads the files, runs nothing)
         env:
           UNIVERSAL: ${{ inputs.universal }}
@@ -138,7 +138,7 @@ jobs:
         run: |
           set -euo pipefail
           for arch in x64 arm64; do
-            node scripts/check-mac-payload.mjs --arch "$arch" --zip "release/GizeCat-$VERSION-mac-$arch-adhoc-macrunner.zip" --expect-signature adhoc
+            node scripts/check-mac-payload.mjs --arch "$arch" --zip "release/GizeMate-$VERSION-mac-$arch-adhoc-macrunner.zip" --expect-signature adhoc
           done
       - name: SHA-256 checksums
         env:
@@ -151,16 +151,16 @@ jobs:
           if [ "$UNIVERSAL" = "true" ]; then archs="$archs universal"; fi
           for arch in $archs; do
             for ext in dmg zip; do
-              [ -f "GizeCat-$VERSION-mac-$arch-adhoc-macrunner.$ext" ] || { echo "::error::missing GizeCat-$VERSION-mac-$arch-adhoc-macrunner.$ext"; exit 1; }
+              [ -f "GizeMate-$VERSION-mac-$arch-adhoc-macrunner.$ext" ] || { echo "::error::missing GizeMate-$VERSION-mac-$arch-adhoc-macrunner.$ext"; exit 1; }
             done
           done
-          shasum -a 256 GizeCat-*-adhoc-macrunner.dmg GizeCat-*-adhoc-macrunner.zip | tee SHA256SUMS-mac-adhoc.txt
+          shasum -a 256 GizeMate-*-adhoc-macrunner.dmg GizeMate-*-adhoc-macrunner.zip | tee SHA256SUMS-mac-adhoc.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: GizeCat-${{ steps.meta.outputs.version }}-mac-adhoc
+          name: GizeMate-${{ steps.meta.outputs.version }}-mac-adhoc
           path: |
-            release/GizeCat-*-adhoc-macrunner.dmg
-            release/GizeCat-*-adhoc-macrunner.zip
+            release/GizeMate-*-adhoc-macrunner.dmg
+            release/GizeMate-*-adhoc-macrunner.zip
             release/SHA256SUMS-mac-adhoc.txt
           if-no-files-found: error
           retention-days: 14
@@ -299,15 +299,15 @@ jobs:
           for arch in $archs; do
             case "$arch" in x64) dir=mac ;; *) dir="mac-$arch" ;; esac
             check_app "release/$dir/Desktop Cat.app"
-            zip="release/GizeCat-$VERSION-mac-$arch.zip"
+            zip="release/GizeMate-$VERSION-mac-$arch.zip"
             [ -f "$zip" ] || { echo "::error::missing $zip"; exit 1; }
             out="$RUNNER_TEMP/zipcheck/$arch"
             rm -rf "$out"; mkdir -p "$out"
             ditto -x -k "$zip" "$out"
             check_app "$out/Desktop Cat.app"
           done
-          node scripts/check-mac-payload.mjs --arch x64 --zip "release/GizeCat-$VERSION-mac-x64.zip" --expect-signature cms
-          node scripts/check-mac-payload.mjs --arch arm64 --zip "release/GizeCat-$VERSION-mac-arm64.zip" --expect-signature cms
+          node scripts/check-mac-payload.mjs --arch x64 --zip "release/GizeMate-$VERSION-mac-x64.zip" --expect-signature cms
+          node scripts/check-mac-payload.mjs --arch arm64 --zip "release/GizeMate-$VERSION-mac-arm64.zip" --expect-signature cms
           echo "payload checks passed (x64, arm64)"
       # electron-builder leaves DMG containers unsigned (dmg.sign is off by default). This signs each
       # DMG with the same Developer ID Application identity (secure timestamp), notarizes it, staples
@@ -346,7 +346,7 @@ jobs:
           archs="x64 arm64"
           if [ "$UNIVERSAL" = "true" ]; then archs="$archs universal"; fi
           for arch in $archs; do
-            dmg="release/GizeCat-$VERSION-mac-$arch.dmg"
+            dmg="release/GizeMate-$VERSION-mac-$arch.dmg"
             [ -f "$dmg" ] || { echo "::error::missing $dmg"; exit 1; }
             echo "== $dmg"
             codesign --sign "$identity" --timestamp --keychain "$keychain" "$dmg"
@@ -399,7 +399,7 @@ jobs:
           files=""
           for arch in $archs; do
             for ext in dmg zip; do
-              f="GizeCat-$VERSION-mac-$arch.$ext"
+              f="GizeMate-$VERSION-mac-$arch.$ext"
               [ -f "$f" ] || { echo "::error::missing $f"; exit 1; }
               files="$files $f"
             done
@@ -408,10 +408,10 @@ jobs:
           shasum -a 256 $files | tee SHA256SUMS-mac.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: GizeCat-${{ steps.meta.outputs.version }}-mac-developer-id
+          name: GizeMate-${{ steps.meta.outputs.version }}-mac-developer-id
           path: |
-            release/GizeCat-*.dmg
-            release/GizeCat-*.zip
+            release/GizeMate-*.dmg
+            release/GizeMate-*.zip
             release/SHA256SUMS-mac.txt
             release/notarization-mac.txt
           if-no-files-found: error
@@ -429,7 +429,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: GizeCat-*-mac-*
+          pattern: GizeMate-*-mac-*
           path: to-attach
           merge-multiple: true
       - name: Attach the files, only if the release is a draft

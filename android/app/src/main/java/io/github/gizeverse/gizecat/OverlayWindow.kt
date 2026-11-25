@@ -200,13 +200,13 @@ internal class OverlayWindow(private val context: Context, private val callbacks
     /** The visual window: hardware accelerated for the WebView, never touchable, and at the opacity Android 12+ needs for touches to pass through it. */
     private val visualParams = newParams(
         WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
-        "GizeCat floating cat",
+        "GizeMate floating companion",
     ).apply {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) alpha = PASS_THROUGH_ALPHA
     }
 
     /** The touch window: an invisible view, touchable, fully opaque as a window (it has no pixels, and touches on it are consumed, never passed on). */
-    private val touchParams = newParams(0, "GizeCat floating cat (touch)")
+    private val touchParams = newParams(0, "GizeMate floating companion (touch)")
 
     private val displayListener = object : DisplayManager.DisplayListener {
         override fun onDisplayAdded(displayId: Int) = Unit
@@ -454,7 +454,7 @@ internal class OverlayWindow(private val context: Context, private val callbacks
     }
 
     /**
-     * A touch inside GizeCat's OWN app window (screen dp), offered to the cat as something to look at.
+     * A touch inside GizeMate's OWN app window (screen dp), offered to the cat as something to look at.
      * Android shows an app no touch outside its own windows, so this is the only "pointer" besides the
      * cat's own that the cat can ever get (docs/platforms/android-overlay.md, "What the cat can see").
      */

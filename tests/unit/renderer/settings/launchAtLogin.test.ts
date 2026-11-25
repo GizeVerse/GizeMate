@@ -52,13 +52,13 @@ describe('General page: Start with Windows status line', () => {
     expect(launchStatusView(live)).toEqual({ text: L.active, tone: 'ok' });
     expect(loginItemLabel(live)).toBe(D.active);
     // A recorded Windows disable never outranks an entry Windows does start.
-    const v = launchStatusView(status({ enabled: false, preference: 'disabled', disabledBy: 'windows', active: true, reason: 'Windows still starts GizeCat when you sign in.' }));
+    const v = launchStatusView(status({ enabled: false, preference: 'disabled', disabledBy: 'windows', active: true, reason: 'Windows still starts GizeMate when you sign in.' }));
     expect(v.text).not.toBe(L.windowsDisabled);
     expect(v.text).not.toMatch(/Task Manager/);
   });
 
   it('switched on in the app while Windows keeps it disabled: main’s explanation is shown', () => {
-    const reason = 'Disabled in Windows Startup apps. To turn it back on, open Task Manager › Startup apps and enable the Desktop Cat entry.';
+    const reason = 'Disabled in Windows Startup apps. To turn it back on, open Task Manager › Startup apps and enable the GizeMate entry.';
     expect(launchStatusView(status({ preference: 'enabled', active: false, reason }))).toEqual({ text: reason, tone: 'warn' });
   });
 
@@ -69,7 +69,7 @@ describe('General page: Start with Windows status line', () => {
 
   it('on but not yet registered falls back to the pending wording when main gives no reason', () => {
     expect(launchStatusView(status({ active: false }))).toEqual({ text: L.pending, tone: 'warn' });
-    expect(launchStatusView(status({ active: false, reason: 'GizeCat could not read its Windows startup entry.' })).text).toMatch(/could not read/);
+    expect(launchStatusView(status({ active: false, reason: 'GizeMate could not read its Windows startup entry.' })).text).toMatch(/could not read/);
   });
 });
 

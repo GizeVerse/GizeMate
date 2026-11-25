@@ -191,7 +191,7 @@ function act(action: SettingsAction): { ok: boolean; message?: string } {
       s.general.firstRunCompleted = true;
       break;
     case 'exportDiagnostics':
-      return { ok: true, message: 'Saved to C:\\Users\\preview\\Desktop\\desktop-cat-diagnostics.zip' };
+      return { ok: true, message: 'Saved to C:\\Users\\preview\\Desktop\\gizemate-diagnostics.zip' };
     case 'showSurfaceOutlines':
     case 'hideSurfaceOutlines':
       st.surfaceOutlines = action === 'showSurfaceOutlines';
