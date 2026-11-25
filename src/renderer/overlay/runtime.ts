@@ -35,6 +35,12 @@ const MAX_CONSECUTIVE_ERRORS = 30;
 const ERROR_REPORT_INTERVAL_MS = 2000;
 /** Heartbeat timer period; the region itself is re-sent every HIT_REFRESH_MS at most. */
 const HEARTBEAT_TICK_MS = HIT_REFRESH_MS / 2;
+/**
+ * A running frame loop with no frame for this long has stalled (frame callbacks withheld by the compositor):
+ * the heartbeat timer then draws a frame itself, so the picture, the hit region and the drag stay live
+ * instead of an old region being re-certified for ever.
+ */
+export const FRAME_STALL_MS = 1000;
 
 /** Invisible placeholder until the first snapshot arrives (never drawn). */
 const INITIAL_STATE: CatRenderState = {
@@ -80,6 +86,8 @@ export class OverlayRuntime {
   private rafId = 0;
   private running = false;
   private lastUpdateAt = Number.NaN;
+  /** performance.now() of the last frame callback (or loop start). */
+  private lastFrameAt = 0;
   private readonly prevDirty: DeviceRect = { x: 0, y: 0, w: 0, h: 0 };
   private hasPrevDirty = false;
   private readonly curDirty: DeviceRect = { x: 0, y: 0, w: 0, h: 0 };
@@ -155,7 +163,18 @@ export class OverlayRuntime {
    */
   private startHeartbeat(): void {
     if (this.heartbeat !== null || this.gaveUp) return;
-    this.heartbeat = setInterval(() => this.hits.refresh(performance.now()), HEARTBEAT_TICK_MS);
+    this.heartbeat = setInterval(() => {
+      this.drawIfStalled();
+      this.hits.refresh(performance.now());
+    }, HEARTBEAT_TICK_MS);
+  }
+
+  private drawIfStalled(): void {
+    const now = performance.now();
+    if (!this.running || now - this.lastFrameAt < FRAME_STALL_MS) return;
+    if (this.rafId !== 0) cancelAnimationFrame(this.rafId);
+    this.rafId = 0;
+    this.frame(now);
   }
 
   private stopHeartbeat(): void {
@@ -230,6 +249,7 @@ export class OverlayRuntime {
   private startLoop(): void {
     this.running = true;
     this.lastUpdateAt = Number.NaN;
+    this.lastFrameAt = performance.now();
     if (this.rafId === 0) this.rafId = requestAnimationFrame(this.frame);
   }
 
@@ -250,6 +270,7 @@ export class OverlayRuntime {
   private readonly frame = (now: number): void => {
     this.rafId = 0;
     if (!this.running) return;
+    this.lastFrameAt = performance.now();
     try {
       this.step(now);
       this.consecutiveErrors = 0;
@@ -262,7 +283,7 @@ export class OverlayRuntime {
         // Give up drawing rather than spin; main sees the error reports and the empty hit
         // region, and the missing heartbeat makes it recreate this overlay.
         this.clearDirty();
-        this.hits.clear(now);
+        this.hits.clear(performance.now());
         this.stopLoop();
         this.gaveUp = true;
         this.stopHeartbeat();
@@ -282,7 +303,7 @@ export class OverlayRuntime {
     const st = this.sample.state;
     if (!st.visible || st.opacity <= 0) {
       this.clearDirty();
-      this.hits.clear(now);
+      this.hits.clear(performance.now());
       this.lastUpdateAt = Number.NaN;
       // Keep running only while a newer visible snapshot is still waiting to be rendered.
       if (!this.interp.newest()?.visible) this.stopLoop();
@@ -341,7 +362,7 @@ export class OverlayRuntime {
     this.prevDirty.h = cur.h;
     this.hasPrevDirty = true;
 
-    this.hits.update(this.scene.hitRects, this.scene.hitCount, now);
+    this.hits.update(this.scene.hitRects, this.scene.hitCount, performance.now());
   }
 
   /** The props to draw this frame: the current snapshot's, blended by id toward the next one when the render time lies between them. */

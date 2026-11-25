@@ -577,6 +577,7 @@ export function startApp(boot: AppBootstrap): RunningApp {
       return extra.length === 0 ? bars : [...bars, ...extra];
     },
     isLeftButtonDown: () => (win32.available ? win32.isLeftButtonDown() : null),
+    foreignWindowAtPx: (p) => (win32.available ? win32.windowIdAtPoint(p) : null),
     clock: () => performance.now(),
     profile: platform.overlayProfile,
     rectToWorld: (win, r) => platform.coordinates.rectToWorld(win, r),

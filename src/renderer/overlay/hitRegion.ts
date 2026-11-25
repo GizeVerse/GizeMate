@@ -60,7 +60,8 @@ export class HitRegionReporter {
     const n = Math.max(0, Math.min(count, rects.length, MAX_RECTS));
     // Compare before sanitising so the common "nothing changed" frame allocates nothing.
     if (this.last !== null && !differs(rects, n, this.last, this.tolerance)) return false;
-    if (now - this.lastSentAt < this.minIntervalMs) return false;
+    // A `now` earlier than the last send (a clock that stepped back) must never silence the reporter.
+    if (now >= this.lastSentAt && now - this.lastSentAt < this.minIntervalMs) return false;
     const clean: Rect[] = [];
     for (let i = 0; i < n; i++) {
       const r = sanitize(rects[i]!);
@@ -78,7 +79,7 @@ export class HitRegionReporter {
    * something was sent within `refreshMs`. Returns true when something was sent.
    */
   refresh(now: number, refreshMs = HIT_REFRESH_MS): boolean {
-    if (now - this.lastSentAt < refreshMs) return false;
+    if (now >= this.lastSentAt && now - this.lastSentAt < refreshMs) return false;
     return this.emit(this.last ?? [], now);
   }
 

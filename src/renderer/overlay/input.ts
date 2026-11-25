@@ -15,6 +15,9 @@ export const MOVE_MIN_INTERVAL_MS = 6;
 export const MAX_EVENT_AGE_MS = 60_000;
 
 /** The event's own time in the performance.now() time base; handler time when it has none usable. */
+/** A pending move is sent after this long even if no frame callback arrives. */
+export const MOVE_STALL_FLUSH_MS = 100;
+
 export function eventTime(e: { timeStamp?: number }, now: number): number {
   const ts = e.timeStamp;
   if (typeof ts !== 'number' || !Number.isFinite(ts) || ts <= 0 || ts > now + 1 || now - ts > MAX_EVENT_AGE_MS) return now;
@@ -56,6 +59,7 @@ export function attachPointerInput(
 ): () => void {
   let pendingMove: OverlayPointerEvent | null = null;
   let rafId = 0;
+  let stallTimer: ReturnType<typeof setTimeout> | null = null;
   let lastMoveFrame = Number.NEGATIVE_INFINITY;
 
   const emit = (e: OverlayPointerEvent): void => {
@@ -65,7 +69,12 @@ export function attachPointerInput(
       // The bridge can throw while the window is being torn down; input is best effort.
     }
   };
+  const clearStallTimer = (): void => {
+    if (stallTimer !== null) clearTimeout(stallTimer);
+    stallTimer = null;
+  };
   const flush = (): void => {
+    clearStallTimer();
     if (rafId !== 0) {
       cancelRaf(rafId);
       rafId = 0;
@@ -102,6 +111,8 @@ export function attachPointerInput(
   const onMove = (e: PointerEvent): void => {
     pendingMove = make('move', latestSample(e));
     if (rafId === 0) rafId = raf(onFrame);
+    // Moves leave on a frame; if frames are withheld, a drag must still not wait for the release.
+    stallTimer ??= setTimeout(flush, MOVE_STALL_FLUSH_MS);
   };
   const onUp = (e: PointerEvent): void => {
     flush();
@@ -134,6 +145,7 @@ export function attachPointerInput(
   return () => {
     if (rafId !== 0) cancelRaf(rafId);
     rafId = 0;
+    clearStallTimer();
     pendingMove = null;
     target.removeEventListener('pointerdown', onDown);
     target.removeEventListener('pointermove', onMove);
