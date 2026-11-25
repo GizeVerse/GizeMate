@@ -127,7 +127,7 @@ internal class OverlayWindow(private val context: Context, private val callbacks
 
         /**
          * The VISUAL window is the cat's window (at the largest cat size 430 x 490 dp), or while the
-         * laser dot exist a wide, short "stage" strip that holds the cat and the dot (src/web/stageWindow.ts): up to the widest
+         * laser dot exists a wide, short "stage" strip that holds the cat and the dot (src/web/stageWindow.ts): up to the widest
          * screens, a few body heights tall. It never takes a touch (FLAG_NOT_TOUCHABLE), so its size costs nothing in
          * input. Keep in lockstep with STAGE_MAX_W_DP / STAGE_MAX_H_DP in src/web/floatingProtocol.ts.
          */

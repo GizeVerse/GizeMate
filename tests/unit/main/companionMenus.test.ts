@@ -1,4 +1,4 @@
-// Living Companion menu items: the laser toggle and the world-event pause in the tray and the cat's
+// Living Companion menu items: the laser toggle in the tray and the cat's
 // right-click menu. Pure models, nothing mocked.
 import { describe, expect, it } from 'vitest';
 import { catContextMenuModel, trayMenuModel, type MenuContext, type MenuItemModel } from '../../../src/main/lifecycle/menuModel';

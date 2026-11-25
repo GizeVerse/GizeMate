@@ -272,7 +272,7 @@ describe('Android floating cat (1.4.1)', () => {
     expect(overlayWindow).toContain('touchParams = newParams(0,');
     expect(overlayWindow).toContain('removeViewImmediate(touchRoot)');
     // The window's size comes from the page and is bounded: the visual window up to a wide, short stage
-    // (Living Companion props and laser dot; it never takes a touch), the touch window to its own tight cap.
+    // (the laser dot; it never takes a touch), the touch window to its own tight cap.
     expect(overlayWindow).toContain('MAX_STAGE_W_DP = 4096.0');
     expect(overlayWindow).toContain('MAX_STAGE_H_DP = 900.0');
     expect(overlayWindow).toContain('MAX_TOUCH_DP = 600.0');

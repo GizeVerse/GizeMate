@@ -1,4 +1,4 @@
-// The floating cat's stage (src/web/stageWindow.ts): the union of the cat's window, the props and the
+// The floating cat's stage (src/web/stageWindow.ts): the union of the cat's window and the
 // laser dot, its stickiness, the shrink hysteresis, the caps and the re-origin flag. Pure math, no DOM.
 // Written for the Living Companion sprint and NOT RUN by the agent that wrote it (owner rule: no tests).
 import { describe, expect, it } from 'vitest';
@@ -7,7 +7,7 @@ import { capStage, containsRect, createStageTracker, intersectRects, snapRectOut
 
 const SCREEN = { x: 0, y: 0, width: 1280, height: 800 };
 const CAT = { x: 600, y: 600, width: 172, height: 172 };
-const MOUSE = { x: 100, y: 700, width: 60, height: 40 };
+const DOT = { x: 100, y: 700, width: 60, height: 40 };
 
 describe('stage rectangle math', () => {
   it('unions valid rectangles and ignores broken ones', () => {
@@ -30,11 +30,11 @@ describe('stage rectangle math', () => {
 
   it('needs only the cat window when there is nothing else, and the union with padded extras otherwise', () => {
     expect(stageNeed(CAT, [null, null], SCREEN, STAGE_PAD_DP)).toEqual(CAT);
-    const need = stageNeed(CAT, [MOUSE], SCREEN, STAGE_PAD_DP);
-    expect(need.x).toBe(MOUSE.x - STAGE_PAD_DP);
+    const need = stageNeed(CAT, [DOT], SCREEN, STAGE_PAD_DP);
+    expect(need.x).toBe(DOT.x - STAGE_PAD_DP);
     expect(need.x + need.width).toBe(CAT.x + CAT.width);
     expect(containsRect(need, CAT)).toBe(true);
-    expect(containsRect(need, MOUSE)).toBe(true);
+    expect(containsRect(need, DOT)).toBe(true);
   });
 
   it('clips the extras to the screen but never cuts the cat window that hangs over an edge', () => {
@@ -67,47 +67,47 @@ describe('stage tracker', () => {
     expect(r.reorigin).toBe(false);
   });
 
-  it('widens when a prop appears away from the cat, with slack, and flags the re-origin once', () => {
+  it('widens when the dot appears away from the cat, with slack, and flags the re-origin once', () => {
     const t = createStageTracker();
     plan(t, 0, [null]);
-    const r = plan(t, 16, [MOUSE]);
+    const r = plan(t, 16, [DOT]);
     expect(r.extended).toBe(true);
     expect(r.reorigin).toBe(true);
     expect(containsRect(r.rect, CAT)).toBe(true);
-    expect(containsRect(r.rect, MOUSE)).toBe(true);
+    expect(containsRect(r.rect, DOT)).toBe(true);
     // Slack beyond the padded need (clipped to the screen's left edge here).
-    expect(r.rect.x).toBeLessThan(MOUSE.x - STAGE_PAD_DP);
-    expect(r.rect.width).toBeGreaterThan(CAT.x + CAT.width - (MOUSE.x - STAGE_PAD_DP));
+    expect(r.rect.x).toBeLessThan(DOT.x - STAGE_PAD_DP);
+    expect(r.rect.width).toBeGreaterThan(CAT.x + CAT.width - (DOT.x - STAGE_PAD_DP));
     expect(STAGE_SLACK_DP).toBeGreaterThan(0);
-    const again = plan(t, 32, [MOUSE]);
+    const again = plan(t, 32, [DOT]);
     expect(again.rect).toEqual(r.rect);
     expect(again.reorigin).toBe(false);
   });
 
-  it('holds still while the cat and the props move inside it (no re-origin, no new rectangle)', () => {
+  it('holds still while the cat and the dot move inside it (no re-origin, no new rectangle)', () => {
     const t = createStageTracker();
-    const first = plan(t, 0, [MOUSE]);
-    const moved = plan(t, 16, [{ ...MOUSE, x: MOUSE.x + 20 }], { ...CAT, x: CAT.x - 10 });
+    const first = plan(t, 0, [DOT]);
+    const moved = plan(t, 16, [{ ...DOT, x: DOT.x + 20 }], { ...CAT, x: CAT.x - 10 });
     expect(moved.rect).toEqual(first.rect);
     expect(moved.reorigin).toBe(false);
   });
 
-  it('only grows while props exist, and re-origins when it grows upwards', () => {
+  it('only grows while the dot exists, and re-origins when it grows upwards', () => {
     const t = createStageTracker();
-    const first = plan(t, 0, [MOUSE]);
+    const first = plan(t, 0, [DOT]);
     const tall = plan(t, 16, [{ x: 300, y: 50, width: 36, height: 36 }]);
     expect(tall.rect.y).toBeLessThan(first.rect.y);
     expect(containsRect(tall.rect, first.rect)).toBe(true);
     expect(tall.reorigin).toBe(true);
-    // The smaller need again: the stage does not shrink while props exist.
-    const narrow = plan(t, 32, [MOUSE]);
+    // The smaller need again: the stage does not shrink while the dot exists.
+    const narrow = plan(t, 32, [DOT]);
     expect(narrow.rect).toEqual(tall.rect);
     expect(narrow.reorigin).toBe(false);
   });
 
   it('shrinks back only after the hold, and flags the re-origin then', () => {
     const t = createStageTracker();
-    const first = plan(t, 0, [MOUSE]);
+    const first = plan(t, 0, [DOT]);
     const during = plan(t, STAGE_HOLD_MS - 1, [null]);
     expect(during.extended).toBe(true);
     expect(during.rect).toEqual(first.rect);
@@ -118,11 +118,11 @@ describe('stage tracker', () => {
     expect(after.reorigin).toBe(true);
   });
 
-  it('a prop that returns during the hold keeps the same stage (no thrash)', () => {
+  it('a dot that returns during the hold keeps the same stage (no thrash)', () => {
     const t = createStageTracker();
-    const first = plan(t, 0, [MOUSE]);
+    const first = plan(t, 0, [DOT]);
     plan(t, 800, [null]);
-    const back = plan(t, 1200, [MOUSE]);
+    const back = plan(t, 1200, [DOT]);
     expect(back.rect).toEqual(first.rect);
     expect(back.reorigin).toBe(false);
     // The hold counts from the last time something was needed.
@@ -131,7 +131,7 @@ describe('stage tracker', () => {
 
   it('drops the stage at once when the cat leaves it', () => {
     const t = createStageTracker();
-    plan(t, 0, [MOUSE]);
+    plan(t, 0, [DOT]);
     const away = plan(t, 100, [null], { x: 10_000, y: 600, width: 172, height: 172 });
     expect(away.extended).toBe(false);
     expect(away.reorigin).toBe(true);
