@@ -121,7 +121,7 @@ describe('hover flight', () => {
     m.startDrag({ x: m.x, y: m.y - 40 });
     d.dragCursor = { x: 600, y: 400 };
     d.step();
-    d.goal(null);
+    m.setGoal(null);
     m.endDrag(d.dragCursor, { x: 2000, y: -900 }, d.now, true);
     d.dragCursor = null;
     d.step();
