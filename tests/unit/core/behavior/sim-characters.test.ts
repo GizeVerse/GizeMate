@@ -93,7 +93,8 @@ describe('locomotion follows the module', () => {
     ['bounce', bouncer, 'slime', 'bounce'],
   ] as const)('%s: every moving tick on the ground draws the %s clip, and no clip leaves the module list', (_n, mod, id, clip) => {
     const r = withModule(mod, () => run({ seed: 5, character: id, ms: 8 * MIN }));
-    const moving = r.outs.filter((o) => (o.state === 'walking' || o.state === 'running') && o.speed > 0.05 && o.support.kind === 'floor');
+    // The ghost-based fixture flies (its movement profile): its moving ticks are in the air, the others' on the floor.
+    const moving = r.outs.filter((o) => (o.state === 'walking' || o.state === 'running') && o.speed > 0.05 && (o.support.kind === 'floor' || o.support.kind === 'flight'));
     expect(moving.length).toBeGreaterThan(50);
     for (const o of moving) expect(o.clip).toBe(clip);
     const allowed = new Set<string>(mod.clips);

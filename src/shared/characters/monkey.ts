@@ -1,6 +1,8 @@
 // Monkey: a curious, restless, slightly mischievous climber. Long arms, a hunched knuckle-walk,
 // a prehensile tail and a face that says everything. Lively between the occasional signature
-// bits: it explores more, rests less, gets bored quickly and always watches the cursor.
+// bits: it explores more, rests less, gets bored quickly and always watches the cursor. It climbs
+// window sides faster than the cat, climbs the sides of the screen and goes hand over hand along
+// the top edge, and leaps up to grip the underside of windows (movement.hang).
 import type { AnimClip } from '../cat';
 import type { CharacterModule, ReactionSpec, SignatureAction } from './types';
 
@@ -42,6 +44,13 @@ export const MONKEY_MODULE: CharacterModule = Object.freeze({
     means: Object.freeze({ curiosity: 0.88, energy: 0.86, playfulness: 0.88, sociability: 0.7, mischief: 0.72, affection: 0.55, independence: 0.32 }),
     spread: 0.14,
   }),
+  // Springy and strong in the arms: higher leaps, quicker starts and climbing, grips from below.
+  movement: Object.freeze({
+    jump: Object.freeze({ upScale: 1.15, clearance: Object.freeze([0.9, 1.35] as const) }),
+    agility: 1.3,
+    climbScale: 1.3,
+    hang: Object.freeze({ screenTop: true, undersides: true, reachDip: 520, climbDip: 140, traverseDip: 110, cornerClearDip: 220 }),
+  }),
   behavior: Object.freeze({
     speedScale: 1.1,
     restBias: 0.55,
@@ -67,6 +76,10 @@ export const MONKEY_MODULE: CharacterModule = Object.freeze({
       sig({ id: 'chestBeat', clip: 'meow', weight: 0.7, cooldownMs: 110_000, durationMs: [900, 1600], requires: { minEnergy: 0.4 }, traitBias: { mischief: 0.4 }, emote: 'exclaim', sound: 'chatter' }),
       // Hand over the brow, surveying the territory.
       sig({ id: 'surveyHorizon', clip: 'scan', weight: 0.9, cooldownMs: 70_000, durationMs: [4000, 7000], traitBias: { curiosity: 0.5 }, emote: 'question' }),
+      // Up a side of the screen and along the top edge, hand over hand, with a pose or two up there.
+      sig({ id: 'topTraverse', clip: 'scratch', weight: 2.6, cooldownMs: 120_000, durationMs: [1500, 2600], movement: 'hang-top', requires: { minEnergy: 0.3, notWhileSleepy: true }, traitBias: { curiosity: 0.4, energy: 0.4 }, sound: 'chatter' }),
+      // A leap up to grip the underside of a window, along it, and off again.
+      sig({ id: 'underHang', clip: 'scan', weight: 2, cooldownMs: 100_000, durationMs: [1200, 2200], movement: 'hang-under', requires: { minEnergy: 0.25, notWhileSleepy: true }, traitBias: { playfulness: 0.4, energy: 0.3 }, emote: 'note', sound: 'chirp' }),
       // Primate grooming: picks over its own fur.
       sig({ id: 'pickFleas', clip: 'groom', weight: 0.7, cooldownMs: 120_000, durationMs: [5000, 9000], requires: { maxEnergy: 0.75 }, traitBias: { independence: 0.3 } }),
     ]),

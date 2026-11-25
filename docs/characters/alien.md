@@ -12,6 +12,8 @@ From the app's copy: "Endlessly curious and a little unpredictable, drawn to any
 
 It levitates a few DIP above the ground and glides (locomotion `glide`, gait scale 1.1): `walk`, `run`, `stalk`, `slink`, `sprint` and `climb` are all drawn as `float` (`bounce` as `hop`). It draws `meow`, `pawAt`, `swat`, `hiss`, `impact`, `edgeSit` and `tailChase` natively (they used to be aliases). Nominal size 76 by 80 DIP. It can fly (capability), but it does not pass through things and does not climb edges.
 
+**Its own movement (1.7.0, `movement` profile).** Cannot climb and cannot jump up onto windows. It opens a pair of portals to get onto window tops and tab strips (`portalVisit`) and to cross the desktop (`teleportHop`), and watches the pointer while it sits about (looking and turning only; nothing is observed or recorded that was not before). SIMULATED in unit tests and preview renders only; not run in the real app.
+
 ## Signature behaviours
 
 Eight, with cooldowns of 45 seconds to 3 minutes:

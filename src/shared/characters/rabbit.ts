@@ -2,6 +2,8 @@
 // at sudden things (freeze, thump, bolt) and recovers fast, and needs a calm moment before it trusts a
 // surprise. Everything the shared engine needs to know lives here; the drawing is in
 // src/renderer/overlay/characters/rabbit/ (the native clip list below is exactly what it draws).
+// Every hop has its own height and length, jumps vary just as much, it noses from spot to spot, and
+// after being petted it hops closer and flops down beside the hand (movement).
 import type { CharacterModule } from './types';
 
 export const RABBIT_MODULE: CharacterModule = Object.freeze({
@@ -43,6 +45,12 @@ export const RABBIT_MODULE: CharacterModule = Object.freeze({
   personality: Object.freeze({
     means: Object.freeze({ curiosity: 0.55, energy: 0.78, playfulness: 0.68, sociability: 0.72, mischief: 0.22, affection: 0.78, independence: 0.28 }),
     spread: 0.15,
+  }),
+  movement: Object.freeze({
+    jump: Object.freeze({ upScale: 1.1, clearance: Object.freeze([0.7, 2.2] as const) }),
+    agility: 1.35,
+    hops: Object.freeze({ heightDip: Object.freeze([5, 34] as const), lengthDip: Object.freeze([26, 74] as const) }),
+    nuzzles: true,
   }),
   behavior: Object.freeze({
     speedScale: 1.15,
@@ -141,6 +149,31 @@ export const RABBIT_MODULE: CharacterModule = Object.freeze({
         traitBias: Object.freeze({ playfulness: 0.5, mischief: 0.4 }),
         movement: 'teleport',
         emote: 'question',
+      }),
+      // Nose down from spot to spot, sniffing at each one.
+      Object.freeze({
+        id: 'sniffAbout',
+        clip: 'scan',
+        weight: 1.6,
+        cooldownMs: 45_000,
+        durationMs: Object.freeze([1500, 2800] as const),
+        requires: Object.freeze({ notWhileSleepy: true }),
+        traitBias: Object.freeze({ curiosity: 0.7 }),
+        movement: 'sniff',
+        emote: 'question',
+      }),
+      // Up! One, two or three leaps, each its own height.
+      Object.freeze({
+        id: 'highJumps',
+        clip: 'dance',
+        weight: 1,
+        cooldownMs: 90_000,
+        durationMs: Object.freeze([900, 1600] as const),
+        requires: Object.freeze({ minEnergy: 0.35, notWhileSleepy: true }),
+        traitBias: Object.freeze({ energy: 0.7, playfulness: 0.5 }),
+        movement: 'big-jump',
+        emote: 'sparkle',
+        sound: 'boing',
       }),
       // Duck low and peek out again.
       Object.freeze({

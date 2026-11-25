@@ -1,6 +1,8 @@
 // Slime: a glossy jelly blob with no limbs. It moves by bouncing, squashes and stretches with every
 // step, wobbles after every landing and treats everything as a game. The renderer
 // (src/renderer/overlay/characters/slime/) draws every clip below natively; the rest are aliases of those.
+// It creeps flat, springs high, leaves a short-lived trail, sticks to a side of the screen when it is
+// thrown or set down against it, and wobbles back into shape afterwards (movement).
 import type { CharacterModule, ReactionSpec, SignatureAction, StimulusKey } from './types';
 
 export const SLIME_MODULE: CharacterModule = Object.freeze({
@@ -42,6 +44,12 @@ export const SLIME_MODULE: CharacterModule = Object.freeze({
     means: Object.freeze({ curiosity: 0.55, energy: 0.72, playfulness: 0.95, sociability: 0.7, mischief: 0.45, affection: 0.8, independence: 0.25 }),
     spread: 0.15,
   }),
+  movement: Object.freeze({
+    jump: Object.freeze({ upScale: 0.9, clearance: Object.freeze([0.8, 1.9] as const) }),
+    agility: 0.7,
+    trail: Object.freeze({ spacingDip: 22, lifeMs: 7000, max: 14, sizeDip: 15 }),
+    stick: Object.freeze({ holdMs: 1600, slideDip: 45 }),
+  }),
   behavior: Object.freeze({
     speedScale: 0.95,
     restBias: 0.8,
@@ -67,6 +75,10 @@ export const SLIME_MODULE: CharacterModule = Object.freeze({
       { id: 'peekaboo', clip: 'peek', leadIn: ['hide'], weight: 0.7, cooldownMs: 100_000, durationMs: [3200, 5200], traitBias: { mischief: 0.5, independence: -0.3 }, emote: 'question' },
       // Shakes itself like jelly on a plate.
       { id: 'jellyShake', clip: 'shake', weight: 0.8, cooldownMs: 50_000, durationMs: [1100, 1400], requires: { minEnergy: 0.4 }, traitBias: { energy: 0.4 }, sound: 'squelch' },
+      // Flattens out and creeps along, leaving a wet trail.
+      { id: 'crawlAbout', clip: 'squish', weight: 1.6, cooldownMs: 40_000, durationMs: [700, 1100], movement: 'crawl', requires: { notWhileSleepy: true }, traitBias: { curiosity: 0.4 }, sound: 'squelch' },
+      // Springs high, once or a few times.
+      { id: 'springJumps', clip: 'bounce', weight: 1, cooldownMs: 60_000, durationMs: [900, 1300], movement: 'big-jump', requires: { minEnergy: 0.3, notWhileSleepy: true }, traitBias: { energy: 0.6 }, emote: 'sparkle', sound: 'boing' },
     ] satisfies SignatureAction[]),
   }),
   reactions: Object.freeze({

@@ -12,6 +12,8 @@ From the app's copy: "Playful and affectionate. Everything is a game, and everyt
 
 A limbless jelly that bounces (locomotion `bounce`, gait scale 0.95): `walk`, `run` and `sprint` are drawn as `bounce`, and `stalk` and `slink` as `hop`. It draws `groom`, `scratch`, `pawAt`, `swat`, `meow`, `hiss`, `impact`, `rollOver` and `tailChase` natively (they used to be aliases). It squashes and stretches with each step and wobbles after landing (capability `squashes`). Nominal size 70 by 58 DIP. It flattens to a puddle for `hide`, `sleep` and `squish`, so its clickable region is widest there. It does not climb edges.
 
+**Its own movement (1.7.0, `movement` profile).** `crawlAbout` creeps flat, `springJumps` springs high, it leaves a short trail (at most 14 blots, each gone after 7 seconds, removed with the window it lies on), clings to a side of the screen or the top when thrown or set down against it, creeps down, peels off, and flattens into a puddle before wobbling back. SIMULATED in unit tests and preview renders only; not run in the real app.
+
 ## Signature behaviours
 
 Eight, with cooldowns of 35 to 100 seconds:

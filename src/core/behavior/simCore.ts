@@ -33,7 +33,7 @@ import type { BehaviorId, Settings } from '../../shared/settings';
 import { disabledBehaviorSet } from '../../shared/settings';
 import type { CatSimOptions, SimEnv, SimRequest } from '../../shared/sim';
 import type { DecisionTarget, TargetAvailability } from '../../shared/surfaceDiagnostics';
-import type { LedgeSurface, Surface as EnvSurface, WallSurface } from '../../shared/surfaces';
+import type { LedgeSurface, Surface as EnvSurface, Underside, WallSurface } from '../../shared/surfaces';
 import type { LeaveOption, MoverConfig, MoverStep, Pace, RoutePreference, SlipKind, SupportLoss } from '../movement';
 import { MOVEMENT, Mover } from '../movement';
 import type { Activity, ActivityInit, FollowUp } from './activity';
@@ -1063,8 +1063,8 @@ export abstract class SimCore {
     const free = cause === 'physical' || cause === 'lifecycle';
     // While held, airborne or away the cat cannot act on anything else; the request simply waits.
     if (!free && ((PHYSICAL_STATES.has(from) && from !== 'landing') || from === 'away')) return 'blocked';
-    // Clinging to a wall it finishes the climb first: only direct interaction and commands get through.
-    if ((cause === 'autonomous' || cause === 'stimulus') && this.mover.onWall) return 'blocked';
+    // Clinging to a wall (or mid-manoeuvre) it finishes first: only direct interaction and commands get through.
+    if ((cause === 'autonomous' || cause === 'stimulus') && (this.mover.onWall || this.mover.busy)) return 'blocked';
     if (!free && (!this.allowedInMode(to) || !this.allowedByToggles(to, init.variant ?? null))) return 'invalid';
     if (from === to) return this.refresh(to, cause, init);
     // Physical changes are immediate consequences of the body: never routed through other states.
@@ -1248,8 +1248,8 @@ export abstract class SimCore {
         break;
     }
     if (!this.budgetAvailable()) return;
-    // On a wall the cat finishes the climb before deciding anything new.
-    if (this.mover.onWall) return;
+    // On a wall the cat finishes the climb before deciding anything new (the others their manoeuvre too).
+    if (this.mover.onWall || this.mover.busy) return;
     // v1.2 (ADR 0003 §6.6): the retry after a missed take-off.
     const retry = this.slipRetry;
     if (retry && this.now >= retry.at) {
@@ -1679,6 +1679,18 @@ export abstract class SimCore {
   protected memoryAllows(kind: string): boolean {
     const k = this.character.memory.kinds;
     return k === 'all' || k.includes(kind);
+  }
+
+  /** Live geometry of a gripped window underside, or null (gone, private, or the host offers none). */
+  protected safeUnderside(id: string): Underside | null {
+    const env = this.env;
+    if (!env || typeof env.getUnderside !== 'function') return null;
+    try {
+      const u = env.getUnderside(id);
+      return u && typeof u === 'object' && u.excluded !== true && !this.excludedWindows.has(u.ownerId) ? u : null;
+    } catch {
+      return null;
+    }
   }
 
   /** GizeMate: the signature actions eligible right now (the character layer overrides this; the default offers none). */

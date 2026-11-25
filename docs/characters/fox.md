@@ -10,11 +10,13 @@ From the app's copy: "Independent and observant. It warms up slowly, but once it
 
 ## How it moves
 
-A long, low quadruped: it trots (`walk`, gait scale 1.1) and has its own `run`, `stalk` and `slink`, `climb`, and a mouse `pounce`. Nominal size 100 by 62 DIP. It climbs window edges. It also draws `hop`, `squish`, `scratch`, `meow` and a soft `vanish` and `appear` natively. Clips resolved through its alias table: `sprint` as `run`, `slip` and `hiss` as `startle`, `impact` as `land`, `landRecover` as `shake`, `grumpy` as `annoyed`, `pawAt` as `swat`, `edgeSit` as `sit`, `balance` as `crouch`, `bounce` as `dance`, `float` as `stand`, `swing` as `climb`, `beam` as `scan`.
+A long, low quadruped: it trots (`walk`, gait scale 1.1) and has its own `run`, `stalk` and `slink`, and a mouse `pounce`. Nominal size 100 by 62 DIP. It also draws `hop`, `squish`, `scratch`, `meow` and a soft `vanish` and `appear` natively. Clips resolved through its alias table: `sprint` as `run`, `slip` and `hiss` as `startle`, `impact` as `land`, `landRecover` as `shake`, `grumpy` as `annoyed`, `pawAt` as `swat`, `edgeSit` as `sit`, `balance` as `crouch`, `bounce` as `dance`, `float` as `stand`, `swing` as `climb`, `beam` as `scan`.
+
+**Its own movement (1.7.0, `movement` profile).** Cannot climb. Quick to start and stop. It keeps its personal space: a pointer rushing at it makes it step away (a slow hand is let near), walks toward the pointer stop short of it, `circleRound` approaches by a roundabout way and `ownErrand` noses from spot to spot. SIMULATED in unit tests and preview renders only; not run in the real app.
 
 ## Signature behaviours
 
-Eight, each with a cooldown of 70 seconds to 4.5 minutes:
+Ten, each with a cooldown of 50 seconds to 4.5 minutes:
 
 - **Mouse pounce**: alert, a low wiggle, a leap and a nose-first dive (moves a little).
 - **Play bow**: chest down, rump up, brush wagging.
@@ -23,6 +25,8 @@ Eight, each with a cooldown of 70 seconds to 4.5 minutes:
 - **Spin trick**: chases its own brush.
 - **Head tilt**: a curious tilt at something near (needs the cursor near).
 - **Roll around**: a roll on its back, only in a happy, relaxed or excited mood.
+- **Circle round**: creeps to one side of the pointer, watches, and goes round to the other, never close.
+- **Own errand**: noses along from spot to spot.
 - **Slip away**: slips away in a puff of dust, pops up somewhere else and looks around (movement type `teleport`; rare, long cooldown).
 
 ## What it reacts to
@@ -39,7 +43,7 @@ Bright voice, pitch 1.15, gain 0.8, at least 2.8 s between sounds. Cues: yip (vo
 
 ## Capabilities
 
-Climbs edges: yes. Flies: no. Passes through things: no. Squashes: no. Memory: an allow-list of twelve kinds (pet, nap, chase, inspect, startle, play, hide, hunt, pounce, stay, attention, greet).
+Climbs edges: no. Flies: no. Passes through things: no. Squashes: no. Memory: an allow-list of twelve kinds (pet, nap, chase, inspect, startle, play, hide, hunt, pounce, stay, attention, greet).
 
 ## Known limitations
 

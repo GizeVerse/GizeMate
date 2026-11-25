@@ -11,11 +11,11 @@ import { foxEn, foxTr } from '../../../../src/shared/i18n/characters/fox';
 const clips: ReadonlySet<AnimClip> = new Set(FOX_MODULE.clips);
 
 describe('the fox module', () => {
-  it('is the registered fox: a walking, climbing animal with its own four palettes', () => {
+  it('is the registered fox: a walking animal that cannot climb, with its own four palettes', () => {
     expect(getCharacter('fox')).toBe(FOX_MODULE);
     expect(FOX_MODULE.kind).toBe('animal');
     expect(FOX_MODULE.locomotion).toBe('walk');
-    expect(FOX_MODULE.capabilities.climbsEdges).toBe(true);
+    expect(FOX_MODULE.capabilities.climbsEdges).toBe(false);
     expect(FOX_MODULE.capabilities.flies).toBe(false);
     expect(FOX_MODULE.skins.length).toBeGreaterThanOrEqual(4);
     expect(FOX_MODULE.skins[0]).toBe('red');

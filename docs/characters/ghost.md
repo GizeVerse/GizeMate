@@ -12,6 +12,8 @@ From the app's copy: "Playful, curious and a bit of a prankster, but never scary
 
 It floats and bobs (locomotion `float`, gait scale 0.9); `walk`, `run`, `stalk`, `slink`, `sprint`, `climb`, `balance`, `hop` and `bounce` are all drawn as `float`. It draws `stretch`, `groom`, `scratch`, `meow`, `pawAt`, `swat`, `rollOver`, `tailChase` and `impact` natively (they used to be aliases). Nominal size 64 by 84 DIP. It can fly and pass through things (capabilities), and it fades out and back in (`vanish`, `appear`). It does not climb edges.
 
+**Its own movement (1.7.0, `movement` profile).** Free flight anywhere in the work area, with no ground needed: walks become flights at varying heights, and a thrown ghost coasts and goes on hovering. Its opacity (0.34 to 1) and size (0.72 to 1.32) change, and when irritated it puffs up to 1.45 in a harmless boo. New signature actions: `freeFlight`, `driftByCursor`, `growBig`, `shrinkSmall`. Reduced motion: slower flight, size within 12 percent. SIMULATED in unit tests and preview renders only; not run in the real app.
+
 ## Signature behaviours
 
 Eight, with cooldowns of 25 seconds to 90 seconds:

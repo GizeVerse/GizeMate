@@ -104,7 +104,7 @@ const SCENARIOS: Record<string, () => Record_> = {
           h.env = { windows: { w1: W1, w2: W2 } };
           step([{ type: 'pointer.dragEnd', at: rel, velocity: { x: (k % 3 - 1) * 700, y: -500 + 100 * k } }]);
           run(h, step, 12_000, 33);
-          step([{ type: k % 2 === 0 ? 'command.callCat' : 'command.play', at: { x: 300 + 180 * k, y: 1000 } } as SimEvent]);
+          step([{ type: k % 2 === 0 ? 'command.callCat' : 'command.play', at: { x: 300 + 180 * k, y: 1000 } }]);
           run(h, step, 15_000, 33);
           step([{ type: 'pointer.doubleTap', at: at(h.last) }]);
           run(h, step, 5000, 33);

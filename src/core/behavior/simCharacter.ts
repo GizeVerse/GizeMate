@@ -13,10 +13,11 @@ import { sevenTraitsOf } from '../../shared/characters/seven';
 import type { ReactionSpec, SignatureAction, StimulusKey } from '../../shared/characters/types';
 import type { Mood } from '../../shared/companion';
 import type { Rect } from '../../shared/geometry';
+import type { SimOutput } from '../../shared/sim';
 import { clamp } from '../../shared/geometry';
 import { clipFor } from './clips';
 import type { Activity } from './activity';
-import { buildSteps, isNeutral, locomotionClip, multipliersOf, resolveForCharacter, signatureAllowed, signatureWeight, teleportTarget, totalMs, type SigStep, type SignatureContext } from './character';
+import { buildSteps, isBodyMove, isNeutral, locomotionClip, multipliersOf, resolveForCharacter, signatureAllowed, signatureWeight, teleportTarget, totalMs, type SigStep, type SignatureContext } from './character';
 import type { Candidate, CharacterTuning, DecisionView, SignatureOffer } from './decide';
 import type { RequestStatus } from './simCore';
 import type { TransitionCause } from './states';
@@ -43,8 +44,8 @@ interface SigRun {
   travelTo: number | null;
 }
 
-/** FNV-1a over a few parts: the seed of this layer's own random stream. */
-function seedOf(...parts: Array<string | number>): number {
+/** FNV-1a over a few parts: the seed of a layer's own random stream. */
+export function seedOf(...parts: Array<string | number>): number {
   let h = 0x811c9dc5;
   for (const part of parts) {
     const s = String(part);
@@ -63,6 +64,45 @@ export abstract class SimCharacter extends SimLaser {
   private pendingSigId: string | null = null;
   private readonly tuning: CharacterTuning | null = isNeutral(this.character) ? null : { ...multipliersOf(this.character), signatures: [] };
   private moodNudge: { mood: Mood; until: number } | null = null;
+
+  // ---- body moves (implemented by the movement layer, simMoves.ts; the defaults offer none) ------------
+
+  /** May this body move start right now (a way up in reach, a flyer, a portal destination...)? */
+  protected moveFeasible(_def: SignatureAction): boolean {
+    return false;
+  }
+  /** Starts the body move of a signature; false when it cannot (the script goes on). */
+  protected startMove(_def: SignatureAction): boolean {
+    return false;
+  }
+  /** One tick of the running body move; false once it is over. */
+  protected moveRunning(): boolean {
+    return false;
+  }
+  /** The script leaves its move step: `interrupted` when the activity was cut short (a pet, a grab, a fall). */
+  protected endMove(_interrupted: boolean): void {
+    // Nothing runs without the movement layer.
+  }
+  /** The clip the body itself dictates (a manoeuvre), or null for what the activity chose. */
+  protected bodyClip(): AnimClip | null {
+    return null;
+  }
+  /** Adds what the character's movement shows to the tick's output (the cat adds nothing). */
+  protected decorate(_out: SimOutput): void {
+    // Nothing without the movement layer.
+  }
+  /** The signature action whose script is running now, or null. */
+  protected runningSignature(): SignatureAction | null {
+    return this.sig !== null && this.sig.act === this.act ? this.sig.def : null;
+  }
+  /** Does this character teleport through a portal device? */
+  protected usesPortal(): boolean {
+    return this.character.movement?.portal !== undefined;
+  }
+  /** May this signature start while the character stays on a window top? */
+  protected allowedOnStay(def: SignatureAction): boolean {
+    return def.requires?.needsLedge === true;
+  }
 
   // ---- clips -------------------------------------------------------------------------------------------
 
@@ -147,7 +187,7 @@ export abstract class SimCharacter extends SimLaser {
     const sigs = this.character.behavior.signatures;
     if (sigs.length === 0 || this.mode !== 'normal') return [];
     const m = this.mover;
-    if (m.held || m.airborne || m.onWall || this.laserModeOn()) return [];
+    if (m.held || m.airborne || m.onWall || m.busy || this.laserModeOn()) return [];
     const stay = this.stay !== null;
     const onLedge = m.attachedSurface !== null;
     const cursor = this.cursorInfo();
@@ -162,16 +202,19 @@ export abstract class SimCharacter extends SimLaser {
       seven,
       sinceAnyMs: this.now - this.sigAnyAt,
       typing: this.typingGate(),
-      canRelocate: m.grounded && !onLedge && !stay,
+      // A portal leads off a window top as well as across the floor.
+      canRelocate: this.usesPortal() ? m.grounded : m.grounded && !onLedge && !stay,
     };
     const out: SignatureOffer[] = [];
     const reduced = this.reducedNow();
     for (const sig of sigs) {
       // On a window top or strip only the ledge-bound actions are offered (the stay plan owns the rest).
-      if (stay && sig.requires?.needsLedge !== true) continue;
+      if (stay && !this.allowedOnStay(sig)) continue;
+      const bodyMove = isBodyMove(sig.movement) || (sig.movement === 'teleport' && this.usesPortal());
+      if (bodyMove && (this.typingGate() || !this.moveFeasible(sig))) continue;
       // The user's behaviour opt-outs and reduced motion apply to signatures like to every other action.
       if (!signatureAllowed(sig, this.disabled, reduced)) continue;
-      const first = sig.leadIn?.[0] ?? (sig.movement === 'teleport' ? 'vanish' : sig.clip);
+      const first = sig.leadIn?.[0] ?? (sig.movement === 'teleport' && !bodyMove ? 'vanish' : sig.clip);
       const ctx: SignatureContext = {
         ...base,
         sinceMs: this.now - (this.sigLastAt.get(sig.id) ?? -Infinity),
@@ -221,7 +264,7 @@ export abstract class SimCharacter extends SimLaser {
   }
 
   protected override exitActivity(a: Activity): void {
-    if (this.sig && this.sig.act === a) this.endSignature();
+    if (this.sig && this.sig.act === a) this.endSignature(true);
     super.exitActivity(a);
   }
 
@@ -236,7 +279,7 @@ export abstract class SimCharacter extends SimLaser {
   private beginSignature(a: Activity, id: string): void {
     const def = this.character.behavior.signatures.find((x) => x.id === id);
     if (!def) return;
-    const steps = buildSteps(def, this.sigRandom(), { reducedMotion: this.reducedNow() });
+    const steps = buildSteps(def, this.sigRandom(), { reducedMotion: this.reducedNow(), portal: this.usesPortal() });
     this.sigLastAt.set(id, this.now);
     this.sigAnyAt = this.now;
     this.sig = { act: a, def, steps, idx: -1, stepAt: this.now, relocated: false, travelTo: null };
@@ -246,10 +289,11 @@ export abstract class SimCharacter extends SimLaser {
     this.nextStep(this.sig);
   }
 
-  private endSignature(): void {
+  private endSignature(interrupted = false): void {
     const s = this.sig;
     this.sig = null;
     if (!s) return;
+    if (s.steps[s.idx]?.kind === 'move') this.endMove(interrupted);
     if (this.oneShot) this.oneShot = null;
     this.stop();
   }
@@ -288,6 +332,10 @@ export abstract class SimCharacter extends SimLaser {
       case 'appear':
         if (step.ms > 0) this.playOneShot(resolveForCharacter(this.character, step.clip), step.ms);
         return;
+      case 'move':
+        this.oneShot = null;
+        if (!this.startMove(def)) step.ms = 0;
+        return;
       case 'main':
         this.playOneShot(resolveForCharacter(this.character, step.clip), step.ms);
         if (def.emote) this.emotes.show(def.emote, this.now, true);
@@ -301,6 +349,7 @@ export abstract class SimCharacter extends SimLaser {
   /** What happens when a step ends: the teleport relocates while the character is hidden. */
   private completeStep(s: SigRun, step: SigStep): void {
     if (step.kind === 'travel') this.stop();
+    if (step.kind === 'move' && step.ms > 0) this.endMove(false);
     if (step.kind === 'vanish' && s.def.movement === 'teleport' && !s.relocated) this.relocateWhileHidden(s);
   }
 
@@ -308,6 +357,12 @@ export abstract class SimCharacter extends SimLaser {
     const step = s.steps[s.idx];
     if (!step) return;
     const elapsed = this.now - s.stepAt;
+    if (step.kind === 'move') {
+      if (this.moveRunning() && elapsed < step.ms) return;
+      this.completeStep(s, step);
+      this.nextStep(s);
+      return;
+    }
     if (step.kind === 'travel') {
       const m = this.mover;
       const arrived = s.travelTo === null || Math.abs(m.x - s.travelTo) <= TRAVEL_ARRIVE_BL * m.bodyWidth;
@@ -322,7 +377,7 @@ export abstract class SimCharacter extends SimLaser {
   }
 
   /** The x a moving signature walks to (null: nothing to walk to), within the walkable span. */
-  private travelGoal(def: SignatureAction): number | null {
+  protected travelGoal(def: SignatureAction): number | null {
     const m = this.mover;
     const range = m.walkRange;
     if (!range || !m.grounded) return null;
@@ -353,14 +408,15 @@ export abstract class SimCharacter extends SimLaser {
     return Math.abs(target - m.x) >= 0.5 * bw ? target : null;
   }
 
-  /** The teleport: puts the anchor somewhere else on the floor while the character is hidden; never off the usable area. */
+  /** The teleport: puts the anchor somewhere else (the floor, or the air for a flyer) while hidden; never off the usable area. */
   private relocateWhileHidden(s: SigRun): void {
     s.relocated = true;
     const m = this.mover;
     const area: Rect | undefined = m.fullWorldModel.display(m.displayId)?.workAreaPx;
     if (!area) return;
     const x = teleportTarget(m.x, { x0: area.x, x1: area.x + area.width }, m.bodyWidth, this.sigRandom(), this.sigRandom());
-    if (m.relocate({ x, y: m.y })) this.snapNext = true;
+    const y = m.hovering ? area.y + m.bodyHeight + this.sigRandom() * Math.max(0, area.height - m.bodyHeight) : m.y;
+    if (m.relocate({ x, y })) this.snapNext = true;
   }
 
   /** The module's per-stimulus spec lookup for tools and tests (the clip is applied by charClip). */

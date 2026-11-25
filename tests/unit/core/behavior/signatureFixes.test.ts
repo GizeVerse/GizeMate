@@ -90,7 +90,8 @@ describe('signatures in the simulation', () => {
   it('a travelling signature shows its locomotion clip while it moves, never the sitting pose', () => {
     const drift = sigOf({ id: 'drift', clip: 'float', weight: 8, cooldownMs: 1000, durationMs: [1000, 1500], movement: 'random-hop' });
     const r = withModule(ghostWith([drift]), () => run(3, 20 * MIN));
-    const moving = r.outs.filter((o) => o.state === 'idle' && o.speed > 0.5 && o.support.kind === 'floor');
+    // The ghost now flies (its movement profile): a travelling signature moves it through the air.
+    const moving = r.outs.filter((o) => o.state === 'idle' && o.speed > 0.5 && (o.support.kind === 'floor' || o.support.kind === 'flight'));
     expect(moving.length).toBeGreaterThan(5);
     for (const o of moving) expect(o.clip, `speed ${o.speed}`).not.toBe('sit');
   });

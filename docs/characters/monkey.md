@@ -12,6 +12,8 @@ From the app's copy: "Playful, restless and a little mischievous. Gets bored qui
 
 A hunched knuckle-walk on all fours (locomotion `walk`, gait scale 1.05). Nominal size 72 by 86 DIP. It climbs window edges and hangs from ledges. Clips it draws natively include walk, run, stalk, slink, sprint, climb, swing, hop, pounce, scan, peek, dance, scratch, groom, pawAt and a chest-beating `meow`, plus slip, impact, landRecover, swat, hiss, grumpy, balance, edgeSit, tailChase, rollOver and confused. Only six clips resolve through its alias table: `bounce` as `hop`, `float` as `fall`, `vanish` as `hide`, `appear` as `peek`, `squish` as `land`, `beam` as `meow`.
 
+**Its own movement (1.7.0, `movement` profile).** Leaps higher and climbs window sides faster. It climbs a side of the screen and goes hand over hand along the top edge (resting well clear of the top corners), and leaps up to grip the underside of a window, rides it if the window is dragged gently, and drops if it closes. Hanging poses: two hands, one hand, head down, and a calm still grip (always the calm one under reduced motion). Two signature actions start these: `topTraverse` and `underHang`. Window undersides are listed by the surface provider only while the monkey is active; tab strips have no underside. SIMULATED in unit tests and preview renders only; not run in the real app.
+
 ## Signature behaviours
 
 Nine, chosen by the shared weighted engine, each with its own cooldown (60 to 150 seconds):

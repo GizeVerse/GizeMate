@@ -12,6 +12,8 @@ From the app's copy: "Affectionate, bubbly and a little timid. It needs a calm m
 
 It hops instead of walking (locomotion `hop`): `walk`, `run`, `sprint`, `stalk` and `slink` are all drawn as `hop`. It draws `vanish` and `appear` natively (the burrow). Nominal size 66 by 68 DIP. It does **not** climb edges (it has no `climb` clip; that clip is drawn as a stand). It squashes when it lands (capability `squashes`).
 
+**Its own movement (1.7.0, `movement` profile).** Every hop has its own height and length, and planned jumps vary as much. `sniffAbout` noses from spot to spot, `highJumps` leaps one to three times, and after a pet it hops toward the hand and flops down beside it. SIMULATED in unit tests and preview renders only; not run in the real app.
+
 ## Signature behaviours
 
 Eight, with cooldowns of 60 seconds to 4 minutes:

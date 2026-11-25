@@ -2,6 +2,8 @@
 // plays the odd trick when you least expect it. A long, low, sleek quadruped (longer snout, longer legs,
 // a brush as big as its body) that explores more than it naps, trots briskly and bounds when it hurries.
 // Lively between the occasional signature bits: the signatures are flavour, not a constant show.
+// It cannot climb. It keeps its personal space (a quick hand makes it step away), comes to the cursor
+// by a roundabout way and likes its own errands (movement.space).
 import type { AnimClip } from '../cat';
 import type { CharacterModule, ReactionSpec, SignatureAction } from './types';
 
@@ -149,6 +151,29 @@ const SIGNATURES: readonly SignatureAction[] = [
     emote: 'heart',
     sound: 'chirp',
   },
+  // The roundabout approach: creeps to one side, watches, circles to the other, never too close.
+  {
+    id: 'circleRound',
+    clip: 'scan',
+    weight: 1.3,
+    cooldownMs: 60_000,
+    durationMs: [1400, 2600],
+    requires: { notWhileSleepy: true },
+    traitBias: { curiosity: 0.4, independence: 0.3 },
+    movement: 'circle',
+    emote: 'question',
+  },
+  // Its own errands: noses along from spot to spot, minding nobody.
+  {
+    id: 'ownErrand',
+    clip: 'confused',
+    weight: 1,
+    cooldownMs: 50_000,
+    durationMs: [1200, 2400],
+    requires: { notWhileSleepy: true },
+    traitBias: { independence: 0.6 },
+    movement: 'sniff',
+  },
   // The sly trick: slips away in a puff of dust, pops up somewhere else and looks around as if nothing happened.
   // Rare, long cooldown; the sim only offers it when the fox has a floor to land on (never held or laser).
   {
@@ -193,12 +218,18 @@ export const FOX_MODULE: CharacterModule = Object.freeze({
     means: Object.freeze({ curiosity: 0.78, energy: 0.66, playfulness: 0.55, sociability: 0.35, mischief: 0.68, affection: 0.4, independence: 0.85 }),
     spread: 0.15,
   }),
+  // Agile: quick to start and stop, light on its jumps, and it minds its distance.
+  movement: Object.freeze({
+    jump: Object.freeze({ upScale: 1.1, clearance: Object.freeze([0.75, 1.15] as const) }),
+    agility: 1.55,
+    space: Object.freeze({ keepBodyWidths: 2.2 }),
+  }),
   behavior: Object.freeze({
     speedScale: 1.06,
     restBias: 0.85,
     exploreBias: 1.25,
     playBias: 1.1,
-    cursorInterest: 0.9,
+    cursorInterest: 0.7,
     jumpiness: 1.25,
     shyness: 1.35,
     signatures: Object.freeze(SIGNATURES),
@@ -212,5 +243,5 @@ export const FOX_MODULE: CharacterModule = Object.freeze({
     cues: Object.freeze({ voice: 'yip', happy: 'chirp', startled: 'growl' }),
   }),
   memory: Object.freeze({ kinds: Object.freeze(['pet', 'nap', 'chase', 'inspect', 'startle', 'play', 'hide', 'hunt', 'pounce', 'stay', 'attention', 'greet']) }),
-  capabilities: Object.freeze({ climbsEdges: true, flies: false, passesThrough: false, squashes: false }),
+  capabilities: Object.freeze({ climbsEdges: false, flies: false, passesThrough: false, squashes: false }),
 });

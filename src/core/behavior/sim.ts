@@ -1,8 +1,8 @@
 // The cat simulation: state machine, activities, stimuli, needs, memory and output.
 // Pure TypeScript; time, randomness and the environment are injected. The class is built in
 // layers (simCore -> simDrives -> simStay -> simHunt -> simReactions -> simSalience -> simUtility
-// -> simActivities -> simCompanion -> simLaser -> simCharacter); this file adds the CatSim API and the
-// per-tick output.
+// -> simActivities -> simCompanion -> simLaser -> simCharacter -> simMoves); this file adds the CatSim
+// API and the per-tick output.
 import type { AnimClip, BehaviorState } from '../../shared/cat';
 import type { BehaviorProfileSnapshot } from '../../shared/behaviorProfile';
 import type { PersistedCat, Traits } from '../../shared/catState';
@@ -20,14 +20,14 @@ import { clearMemory } from './memory';
 import { newPersistedCat, TRAIT_MAX, TRAIT_MIN } from './personality';
 import { ACTIVE_STATES, ASLEEP_STATES, CALM_STATES, PHYSICAL_STATES, STATE_CHANGE_WINDOW_MS, STATE_SPECS } from './states';
 import { baseContentment, stepStats } from './stats';
-import { SimCharacter } from './simCharacter';
+import { SimMoves } from './simMoves';
 import type { SimHooks } from './simCore';
 import { PERCEPTION_FLOOR_MS, SAVE_MIN_INTERVAL_MS, REACTION_HOLD_MS, FADE_MS, MAX_SIM_DT_MS, WALL_PAW_REACH_BL, SLOWEST_TICK_MS, SELF_TIMED, AROUSAL, CONTENTMENT_BIAS, isFinitePoint } from './simCore';
 
 export type { SimHooks, SimMode, TransitionRecord } from './simCore';
 export { MAX_COMMAND_IGNORE_CHANCE, MAX_SIM_DT_MS, PERCEPTION_FLOOR_MS, PLAY_RETREAT_COOLDOWN_MS, REACTION_MIN_GAP_MS, SLOWEST_TICK_MS, SURPRISE_COOLDOWN_MS } from './simCore';
 
-export class CatSimImpl extends SimCharacter implements CatSim {
+export class CatSimImpl extends SimMoves implements CatSim {
   // ---- CatSim API -------------------------------------------------------------
 
   get state(): BehaviorState {
@@ -103,6 +103,7 @@ export class CatSimImpl extends SimCharacter implements CatSim {
         dragCursor: env.dragCursor,
         getSurface: (id) => this.safeSurface(id),
         movingWindowIds: this.movingWindows,
+        getUnderside: (id) => this.safeUnderside(id),
       });
       this.onMoverStep(step);
       if (step.snapped) snap = true;
@@ -227,6 +228,8 @@ export class CatSimImpl extends SimCharacter implements CatSim {
     if (this.mode === 'away') return 'none';
     const m = this.mover;
     if (m.held) return 'held';
+    // The other characters' flight, grips and portals count as being in the air.
+    if (m.hovering || m.busy) return 'air';
     if (m.onWall) return m.climbPhase === 'leap' ? 'air' : 'windowSide';
     if (m.airborne) return 'air';
     return m.attachedSurface?.surfaceKind ?? 'floor';
@@ -340,6 +343,8 @@ export class CatSimImpl extends SimCharacter implements CatSim {
       return phase === 'pullUp' || phase === 'dismount' ? 'walk' : 'climb';
     }
     if (this.oneShot && CALM_STATES.has(a.state)) return this.oneShot.clip;
+    const own = this.bodyClip();
+    if (own !== null) return own;
     // v1.2: a hunting pounce flies in the pounce pose (the renderer shapes it by vy).
     if (a.state === 'jumping' && this.pounceFlight && m.airborne) return 'pounce';
     const scale = m.scale;
@@ -369,8 +374,10 @@ export class CatSimImpl extends SimCharacter implements CatSim {
     const bw = m.bodyWidth;
     const bh = m.bodyHeight;
     const upright = { x0: m.x - bw / 2, y0: m.y - bh, x1: m.x + bw / 2, y1: m.y };
+    // Holding a line from below, the body hangs under the anchor.
+    if (m.hangView?.below === true) return { x: upright.x0, y: m.y, width: bw, height: bh };
     // In mid-leap it is airborne, in the upright jump pose: the hanging pose starts at the catch.
-    const wall = m.onWall && m.climbPhase !== 'leap' ? m.wall : null;
+    const wall = m.clingWall;
     if (!wall) return { x: upright.x0, y: upright.y0, width: bw, height: bh };
     const out = wall.side === 'left' ? -1 : 1;
     const outer = m.x + out * 0.95 * bh;
@@ -446,7 +453,7 @@ export class CatSimImpl extends SimCharacter implements CatSim {
       this.lastSaveAt = now;
     }
 
-    return {
+    const out: SimOutput = {
       x: m.x,
       y: m.y,
       facing: m.facing,
@@ -478,6 +485,8 @@ export class CatSimImpl extends SimCharacter implements CatSim {
       mood: this.outputMood(),
       sleepDepth: clamp(this.sleepDepth, 0, 1),
     };
+    this.decorate(out);
+    return out;
   }
 }
 
