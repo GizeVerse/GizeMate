@@ -10,7 +10,6 @@ import { companionsFor, fieldId, presetLeaves, setBehaviorEnabled, setExtraEnabl
 import { intendedPresetValues, PRESET_CHOICES, presetSelection } from '../presetView';
 import type { FieldBinding } from '../store';
 import { platformWording, S } from '../strings';
-import { worldEventRows } from '../worldEventRows';
 
 const B = S.behavior;
 const F = NUMERIC_FIELDS;
@@ -302,13 +301,9 @@ export function behaviorPage(ctx: PageContext): PageView {
     ...(offered('reactToTyping') ? [toggleRow(ctx, 'behavior', 'reactToTyping', { title: B.typingTitle, desc: B.typingDesc, icon: 'keyboard' }).parts.row] : []),
     ...(offered('reactToWindows') ? [toggleRow(ctx, 'behavior', 'reactToWindows', { title: B.windowsTitle, desc: B.windowsDesc, icon: 'window' }).parts.row] : []),
   ];
-  const world = worldEventRows(ctx);
   const element = page(B.title, [
     group(B.groupPersonality, personality, B.groupPersonalityDesc),
     group(B.groupActivity, habits.map((s) => s.parts.row)),
-    group(B.groupWorld, world.master, B.groupWorldDesc),
-    group(B.groupWorldList, world.normal, B.groupWorldListDesc),
-    group(B.groupWorldRare, world.rare, B.groupWorldRareDesc),
     group(B.groupAwareness, awareness),
     group(B.groupBehaviors, BEHAVIOR_IDS.filter((b) => behaviorRowOffered(b, status)).map((b) => behaviorToggle(ctx, b)), B.groupBehaviorsDesc),
     // Right under the window-climbing and tab-strip toggles, which end the list where they are offered.

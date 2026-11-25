@@ -1,4 +1,4 @@
-// Ghost: a soft, translucent sheet ghost that floats, bobs, slips through props, vanishes and
+// Ghost: a soft, translucent sheet ghost that floats, bobs, slips through things, vanishes and
 // reappears elsewhere. Playful, mischievous and curious, never scary: every trick is harmless.
 // Its renderer lives in src/renderer/overlay/characters/ghost/; copy in src/shared/i18n/characters/ghost.ts.
 import type { AnimClip } from '../cat';
@@ -44,22 +44,6 @@ export const GHOST_MODULE: CharacterModule = Object.freeze({
     cursorInterest: 1.3,
     jumpiness: 0.7,
     shyness: 0.8,
-    eventAffinity: Object.freeze({
-      littleGhost: 3,
-      shadowVisitor: 1.8,
-      magicSparkles: 2,
-      bubbleParty: 1.6,
-      butterflyEncounter: 1.4,
-      fallingLeaf: 1.5,
-      boxAppears: 1.6,
-      yarnTrouble: 1.3,
-      fallingStar: 1.5,
-      tinyUfo: 1.2,
-      windGust: 1.1,
-      mouseEncounter: 0.7,
-      thunderstorm: 0.5,
-      miniTsunami: 0.4,
-    }),
     signatures: Object.freeze([
       // The highest-value trick: fade out in a swirl of sparkles, pop up somewhere else and look around.
       sig({ id: 'vanishAppear', clip: 'scan', weight: 3, cooldownMs: 40_000, durationMs: [1400, 2400], movement: 'teleport', emote: 'sparkle', sound: 'whoo', traitBias: { mischief: 0.6, playfulness: 0.3 } }),
@@ -78,18 +62,6 @@ export const GHOST_MODULE: CharacterModule = Object.freeze({
     startled: rx({ clip: 'startle', emote: 'exclaim', sound: 'whoo', mood: 'startled' }),
     cursorNear: rx({ clip: 'peek', emote: 'question', mood: 'curious' }),
     laser: rx({ clip: 'crouch', emote: 'note', sound: 'chime', mood: 'excited', durationMs: 2500 }),
-    ghost: rx({ clip: 'dance', emote: 'heart', sound: 'chime', mood: 'happy', durationMs: 4000 }),
-    box: rx({ clip: 'hide', emote: 'sparkle', sound: 'whoo', mood: 'curious', durationMs: 3000 }),
-    leaf: rx({ clip: 'float', emote: 'note', mood: 'relaxed', durationMs: 3000 }),
-    butterfly: rx({ clip: 'scan', emote: 'sparkle', mood: 'curious', durationMs: 3500 }),
-    goldenButterfly: rx({ clip: 'dance', emote: 'sparkle', sound: 'chime', mood: 'excited', durationMs: 3500 }),
-    yarn: rx({ clip: 'squish', emote: 'note', sound: 'chime', mood: 'excited', durationMs: 2500 }),
-    bubble: rx({ clip: 'dance', emote: 'note', sound: 'chime', mood: 'happy', durationMs: 3500 }),
-    ball: rx({ clip: 'crouch', emote: 'exclaim', mood: 'excited', durationMs: 2500 }),
-    cloud: rx({ clip: 'float', emote: 'heart', mood: 'relaxed', durationMs: 3500 }),
-    star: rx({ clip: 'scan', emote: 'sparkle', mood: 'curious', durationMs: 3500 }),
-    shadow: rx({ clip: 'peek', emote: 'question', mood: 'curious', durationMs: 3500 }),
-    visitor: rx({ clip: 'peek', emote: 'heart', mood: 'happy', durationMs: 3500 }),
   }),
   sound: Object.freeze({
     pitch: 0.8,

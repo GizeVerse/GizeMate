@@ -2,7 +2,6 @@
 import { describe, expect, it } from 'vitest';
 import { ANIM_CLIPS } from '../../../../src/shared/cat';
 import { resolveForCharacter, locomotionClip } from '../../../../src/core/behavior/character';
-import { PROP_KINDS, WORLD_EVENT_IDS } from '../../../../src/shared/companion';
 import { SLIME_MODULE } from '../../../../src/shared/characters/slime';
 import { getCharacter } from '../../../../src/shared/characters/registry';
 import { slimeEn, slimeTr } from '../../../../src/shared/i18n/characters/slime';
@@ -71,10 +70,8 @@ describe('slime module', () => {
     expect(sigs.reduce((a, s) => a + s.weight, 0)).toBeLessThan(12);
   });
 
-  it('has reactions for touch, hold, startle, cursor, laser and at least eight props, all with a drawn clip', () => {
-    for (const k of ['petted', 'held', 'startled', 'cursorNear', 'laser'] as const) expect(m.reactions[k], k).toBeDefined();
-    const props = Object.keys(m.reactions).filter((k) => (PROP_KINDS as readonly string[]).includes(k));
-    expect(props.length).toBeGreaterThanOrEqual(8);
+  it('has reactions for touch, hold, startle, cursor and laser, all with a drawn clip', () => {
+    expect(Object.keys(m.reactions).sort()).toEqual(['cursorNear', 'held', 'laser', 'petted', 'startled']);
     for (const [k, r] of Object.entries(m.reactions)) {
       expect(m.clips, k).toContain(r.clip);
       expect(resolveForCharacter(m, r.clip)).toBe(r.clip);
@@ -82,20 +79,7 @@ describe('slime module', () => {
     }
     expect(m.reactions.petted?.clip).toBe('petted');
     expect(m.reactions.held?.clip).toBe('held');
-    expect(m.reactions.yarn?.clip).toBe('squish');
-    expect(m.reactions.box?.clip).toBe('hide');
-    expect(m.reactions.butterfly?.clip).toBe('bounce');
     expect(m.reactions.laser?.clip).toBe('bounce');
-  });
-
-  it('loves play events and avoids the frightening ones (six or more affinities)', () => {
-    const a = m.behavior.eventAffinity;
-    expect(Object.keys(a).length).toBeGreaterThanOrEqual(6);
-    for (const id of Object.keys(a)) expect(WORLD_EVENT_IDS as readonly string[]).toContain(id);
-    expect(a.bubbleParty).toBeGreaterThan(1);
-    expect(a.butterflyEncounter).toBeGreaterThan(1);
-    expect(a.toySpring).toBeGreaterThan(1);
-    expect(a.thunderstorm).toBeLessThan(1);
   });
 
   it('has a squelchy, boing voice with a cooldown of at least two seconds', () => {

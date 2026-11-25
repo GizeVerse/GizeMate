@@ -356,7 +356,6 @@ export function startApp(boot: AppBootstrap): RunningApp {
   function companionField(s: Settings): { companion?: CompanionStatus } {
     const h = host;
     const companion = buildCompanionStatus(sim, h ? h.state : sim.state, s.companion.personality, {
-      eventsPaused: h?.eventsPaused ?? false,
       laserActive: h?.laserActive ?? false,
     });
     return companion ? { companion } : {};
@@ -376,7 +375,6 @@ export function startApp(boot: AppBootstrap): RunningApp {
       perceptionPaused: s.perception.paused,
       perceptionMode: perception?.status.mode ?? 'off',
       laserActive: h.laserActive,
-      eventsPaused: h.eventsPaused,
     };
   }
 
@@ -468,11 +466,6 @@ export function startApp(boot: AppBootstrap): RunningApp {
     },
     // Living Companion session state lives in the host (off at every start, never persisted).
     setLaserMode: (on) => requireHost().setLaserMode(on),
-    setEventsPaused: (p) => requireHost().setEventsPaused(p),
-    clearJournal: () => {
-      sim.clearJournal();
-      void (runtime?.store ?? catStore).save();
-    },
     setPaused: (p) => requireHost().setPaused(p),
     setHidden: (h) => requireHost().setHidden(h),
     callCat: () => requireHost().callCat(),
@@ -830,7 +823,6 @@ export function startApp(boot: AppBootstrap): RunningApp {
     },
     getSurfaceDiagnostics: () => surfaceDiagnostics.get().diagnostics,
     getBehaviorProfile: () => sim.behaviorProfile(),
-    getJournal: () => (typeof sim.journal === 'function' ? sim.journal() : []),
     profiles,
     clock: () => performance.now(),
   });

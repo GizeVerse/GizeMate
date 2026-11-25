@@ -7,7 +7,6 @@
 import { createLocaleFacade } from '../../shared/i18n/facade';
 import type { Locale } from '../../shared/i18n/locale';
 import type { AppStatus } from '../../shared/ipc';
-import { setWorldTextLocale } from '../../shared/worldText';
 import { S_EN } from './strings.en';
 import { S_TR_A } from './strings.tr.a';
 import { S_TR_B } from './strings.tr.b';
@@ -26,7 +25,6 @@ export const S: Strings = handle.facade;
 /** Switches the whole settings window's text; call before (re)building the UI. */
 export const setLocale = (locale: Locale): void => {
   handle.setLocale(locale);
-  setWorldTextLocale(locale);
 };
 export const getLocale = (): Locale => handle.getLocale();
 /** Both catalogues, for tests (parity, length) and tools; the UI reads `S`. */

@@ -25,8 +25,6 @@ export type MenuAction =
   | 'privacyResume'
   | 'startLaserMode'
   | 'stopLaserMode'
-  | 'pauseEvents'
-  | 'resumeEvents'
   | 'settings'
   | 'quit';
 
@@ -47,8 +45,6 @@ export interface MenuContext {
   perceptionMode: PerceptionMode;
   /** Living Companion Laser Mode is on (session-only). Absent = off. */
   laserActive?: boolean;
-  /** The user paused world events for this session. Absent = not paused. */
-  eventsPaused?: boolean;
   /** The effective interface language (GizeMate). Absent = English. */
   locale?: Locale;
 }
@@ -94,11 +90,6 @@ function laserItem(ctx: MenuContext, enabledToStart: boolean): MenuItemModel {
   return ctx.laserActive === true ? item('stopLaserMode', tx(l, 'menu.laserStop')) : item('startLaserMode', tx(l, 'menu.laser'), enabledToStart);
 }
 
-function eventsItem(ctx: MenuContext): MenuItemModel {
-  const l = localeOf(ctx);
-  return ctx.eventsPaused === true ? item('resumeEvents', tx(l, 'menu.eventsResume')) : item('pauseEvents', tx(l, 'menu.eventsPause'));
-}
-
 export function trayMenuModel(ctx: MenuContext): MenuItemModel[] {
   const l = localeOf(ctx);
   const name = ctx.catName;
@@ -115,7 +106,6 @@ export function trayMenuModel(ctx: MenuContext): MenuItemModel[] {
     { kind: 'separator' },
     item('callCat', tx(l, 'menu.callNamed', { name }), !ctx.paused),
     laserItem(ctx, !ctx.hidden && !ctx.paused),
-    eventsItem(ctx),
     item('settings', tx(l, 'menu.settings')),
     { kind: 'separator' },
     item('quit', tx(l, 'menu.quit')),
@@ -134,7 +124,6 @@ export function catContextMenuModel(ctx: MenuContext): MenuItemModel[] {
     asleep ? item('wake', tx(l, 'menu.wake'), active) : item('sleep', tx(l, 'menu.sleep'), active),
     // The laser exit is offered while Laser Mode is on, whatever the cat is doing.
     laserItem(ctx, active),
-    eventsItem(ctx),
     { kind: 'separator' },
     item(ctx.paused ? 'resume' : 'pause', tx(l, ctx.paused ? 'menu.resume' : 'menu.pause')),
     item('hide', tx(l, 'menu.hideShort')),

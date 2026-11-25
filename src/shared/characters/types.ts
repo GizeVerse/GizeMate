@@ -4,7 +4,7 @@
 // file here, one renderer under src/renderer/overlay/characters/<id>/ and its strings in
 // src/shared/i18n/.
 import type { AnimClip, Emote, SoundCue } from '../cat';
-import type { Mood, PropKind, WorldEventId } from '../companion';
+import type { Mood } from '../companion';
 
 export const CHARACTER_IDS = ['cat', 'monkey', 'fox', 'rabbit', 'ghost', 'slime', 'alien'] as const;
 export type CharacterId = (typeof CHARACTER_IDS)[number];
@@ -60,7 +60,7 @@ export interface SignatureAction {
   readonly sound?: SoundCue;
 }
 
-/** How the character answers a stimulus (a prop kind, the laser, being petted, held or startled). */
+/** How the character answers a stimulus (the laser, being petted, held or startled, the cursor near). */
 export interface ReactionSpec {
   readonly clip: AnimClip;
   readonly emote?: Emote;
@@ -70,7 +70,7 @@ export interface ReactionSpec {
   /** Mood nudge applied while it plays. */
   readonly mood?: Mood;
 }
-export type StimulusKey = PropKind | 'laser' | 'petted' | 'held' | 'startled' | 'cursorNear';
+export type StimulusKey = 'laser' | 'petted' | 'held' | 'startled' | 'cursorNear';
 
 /** The voice of a character: the sound layer applies it to the shared cue synthesis. Audio stays off by default. */
 export interface SoundProfile {
@@ -122,8 +122,6 @@ export interface CharacterModule {
     readonly cursorInterest: number;
     readonly jumpiness: number;
     readonly shyness: number;
-    /** Weight multipliers on the 26 world events (missing = 1; 0 disables). */
-    readonly eventAffinity: Readonly<Partial<Record<WorldEventId, number>>>;
     readonly signatures: readonly SignatureAction[];
   };
   readonly reactions: Readonly<Partial<Record<StimulusKey, ReactionSpec>>>;

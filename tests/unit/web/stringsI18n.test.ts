@@ -64,10 +64,6 @@ describe('web strings: Turkish', () => {
     expect(createStrings('tr').toolbar.settings).toBe('Ayarlar');
   });
 
-  it('the Turkish clear-journal confirmation says it cannot be undone', () => {
-    expect(WEB_STRING_TABLES.tr.panel.journal.clearAsk).toMatch(/geri alınamaz/);
-  });
-
   it('hostLocale: explicit choice wins, auto follows the first browser language', () => {
     expect(hostLocale('tr', ['en-US'])).toBe('tr');
     expect(hostLocale('en', ['tr-TR'])).toBe('en');

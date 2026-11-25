@@ -125,8 +125,8 @@ describe('signatures stay rare', () => {
   });
 });
 
-describe('character voice cues are not world sounds', () => {
-  const petted = (sound: { cat: boolean; world: boolean }, cue: 'chime' | 'squeak'): SimOutput[] => {
+describe('character voice cues follow the companion sound switch', () => {
+  const petted = (sound: { cat: boolean }, cue: 'chime' | 'squeak'): SimOutput[] => {
     const mod = Object.freeze({ ...GHOST_MODULE, reactions: Object.freeze({ petted: { clip: 'squish' as const, sound: cue } }) });
     const settings = settingsWith({ sound: { enabled: true, volume: 0.5, ...sound } });
     return withModule(mod, () => {
@@ -137,13 +137,13 @@ describe('character voice cues are not world sounds', () => {
       return h.outputs;
     });
   };
-  it.each(['chime', 'squeak'] as const)('%s as a reaction voice plays with cat sounds on and world sounds off', (cue) => {
-    const outs = petted({ cat: true, world: false }, cue);
+  it.each(['chime', 'squeak'] as const)('%s as a reaction voice plays with companion sounds on', (cue) => {
+    const outs = petted({ cat: true }, cue);
     expect(outs.some((o) => o.sound !== null && o.sound !== undefined)).toBe(true);
     expect(outs.some((o) => o.sound?.kind === cue)).toBe(true);
   });
-  it.each(['chime', 'squeak'] as const)('%s as a reaction voice is silent with cat sounds off, even when world sounds are on', (cue) => {
-    const outs = petted({ cat: false, world: true }, cue);
+  it.each(['chime', 'squeak'] as const)('%s as a reaction voice is silent with companion sounds off', (cue) => {
+    const outs = petted({ cat: false }, cue);
     expect(outs.some((o) => o.sound?.kind === cue)).toBe(false);
   });
 });

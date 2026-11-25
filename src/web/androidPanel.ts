@@ -7,16 +7,16 @@
 //   CHARACTERS  the seven companions, each animated, with description, personality, what it likes to do
 //               and capability badges; choosing one restarts the page (main.ts);
 //   CUSTOMIZE   the active companion: name, palette and size, personality, behaviour (activity, speed, rest
-//               and sleep, screen edges, hunting, world events), animation and interactions (petting,
-//               carrying, throwing, the session-only Laser mode);
+//               and sleep, screen edges, hunting), animation and interactions (petting, carrying, throwing,
+//               the session-only Laser mode);
 //   SETTINGS    language, sound, accessibility, performance, the permissions of floating over other apps,
-//               privacy and data (the journal, where data lives) and an advanced fold that opens the full
-//               sheet (install, saving and loading a file, starting over).
+//               privacy and data (where data lives) and an advanced fold that opens the full sheet (install,
+//               saving and loading a file, starting over).
 //
 // Every control goes through the web allow-list (settingsModel.ts), exactly like the sheet; nothing here
 // reads the screen, other apps or the network. The floating companion itself is a separate service in
-// another WebView: opening and closing this panel never touches its state, and while it runs this parked
-// page only READS what it last saved (the journal) and never writes it.
+// another WebView: opening and closing this panel never touches its state, and this parked page never
+// writes the companion while it runs.
 //
 // Built with the CSP-safe helpers (no innerHTML, no style attributes). The one timer (live status, every
 // 2 s) runs only while the panel is open and the page is visible; the live character previews share one
@@ -26,18 +26,16 @@ import { h, uid } from '../renderer/settings/dom';
 import { BRAND } from '../shared/brand';
 import type { CharacterId } from '../shared/characters/registry';
 import { type BehaviorState } from '../shared/cat';
-import { JOURNAL_MAX, type AnyEventId, type JournalEntry, type Mood, type PersonalityId } from '../shared/companion';
+import type { Mood, PersonalityId } from '../shared/companion';
 import { PERSONALITY_TEXT } from '../shared/personalityText';
 import { disabledBehaviorSet, type BehaviorId, type Settings } from '../shared/settings';
-import { eventName, formatJournalDate, journalText } from '../shared/worldText';
 import type { FloatingElements } from './floatingUi';
 import type { FloatingState } from './floatingProtocol';
 import type { SessionFlags } from './sessionFlags';
 import { patchFor, type WebField, type WebPatchResult } from './settingsModel';
 import { activityLabel } from './status';
 import type { WebSecretName } from './secretName';
-import { companionName } from './characterHost';
-import { getLocale, WS } from './strings';
+import { WS } from './strings';
 import { createActiveCard, createCharactersView } from './ui/charactersView';
 import { fold, note, subhead, switchRow } from './ui/controls';
 import { createCustomizeView } from './ui/customizeView';
@@ -49,8 +47,6 @@ import { createTabs } from './ui/tabs';
 /** What the status chips show: the in-page sim's companion status plus its behaviour state. */
 export interface CompanionView {
   mood: Mood;
-  event: AnyEventId | null;
-  nextEventInMs: number | null;
   nearestPersonality: PersonalityId;
   personalityIsAuto: boolean;
   state: BehaviorState;
@@ -58,16 +54,11 @@ export interface CompanionView {
 
 /**
  * Where the panel reads the companion from (main.ts). While the floating companion runs its WebView owns
- * it, so `live()` is false: no live status (null), the journal is the stored snapshot, and it cannot be
- * cleared from here.
+ * it, so `live()` is false and there is no live status (null).
  */
 export interface CompanionSource {
   live(): boolean;
   status(): CompanionView | null;
-  /** Oldest first, as the sim keeps it. */
-  journal(): readonly JournalEntry[];
-  /** True when the journal was cleared and saved. */
-  clearJournal(): boolean;
 }
 
 export interface AndroidPanelDeps {
@@ -75,7 +66,7 @@ export interface AndroidPanelDeps {
   /** One control's patch, through the web allow-list; `save` false is a live preview while a slider moves. */
   apply: (patch: Record<string, Record<string, unknown>>, save: boolean) => WebPatchResult;
   companion: CompanionSource;
-  /** Laser mode and the events pause: session-only, never stored with the settings (sessionFlags.ts). */
+  /** Laser mode: session-only, never stored with the settings (sessionFlags.ts). */
   session: { get(): SessionFlags; set(next: SessionFlags): void };
   /** A switch that turns sound on was just flipped (inside the gesture): unlock the AudioContext. */
   onSoundGesture?: () => void;
@@ -103,7 +94,7 @@ export interface AndroidPanel {
   setFloatingState(state: FloatingState): void;
 }
 
-/** How often the live status and the journal are re-read while the panel is open, ms. */
+/** How often the live status is re-read while the panel is open, ms. */
 const LIVE_REFRESH_MS = 2000;
 /** The tab the person was on survives a restart of the page (language or character change). */
 const TAB_KEY = 'gizecat.panel.tab';
@@ -162,12 +153,11 @@ export function createAndroidPanel(deps: AndroidPanelDeps): AndroidPanel {
   const moodChip = chipItem(WS.panel.companion.mood);
   const doingChip = chipItem(WS.panel.companion.activity);
   const personalityChip = chipItem(WS.panel.companion.personality);
-  const eventChip = chipItem(WS.panel.companion.event);
   const liveNote = note(WS.panel.companion.floatingNote, true);
   const statusId = uid('home-status');
   const statusCard = h('section', { class: 'pcard status-block', 'aria-labelledby': statusId }, [
     h('h2', { id: statusId, text: WS.panel.companion.statusTitle }),
-    h('ul', { class: 'status-chips' }, [moodChip.root, doingChip.root, personalityChip.root, eventChip.root]),
+    h('ul', { class: 'status-chips' }, [moodChip.root, doingChip.root, personalityChip.root]),
     liveNote,
   ]);
 
@@ -177,10 +167,9 @@ export function createAndroidPanel(deps: AndroidPanelDeps): AndroidPanel {
     if (on) deps.onSoundGesture?.();
     change({ field: 'soundEnabled', value: on });
   });
-  const quickEvents = switchRow(WS.panel.behavior.eventsMaster, null, (on) => change({ field: 'eventsEnabled', value: on }));
   const quickEdges = switchRow(WS.panel.behavior.edges, null, (on) => toggle('screenEdges', on));
   const quickId = uid('home-quick');
-  const quickCard = h('section', { class: 'pcard', 'aria-labelledby': quickId }, [h('h2', { id: quickId, text: WS.home.quickTitle }), note(WS.home.quickDesc), quickSound.root, quickEvents.root, quickEdges.root]);
+  const quickCard = h('section', { class: 'pcard', 'aria-labelledby': quickId }, [h('h2', { id: quickId, text: WS.home.quickTitle }), note(WS.home.quickDesc), quickSound.root, quickEdges.root]);
 
   const goCustomize = h('button', { type: 'button', class: 'primary', text: WS.home.customize });
   const goCharacters = h('button', { type: 'button', text: WS.home.switchCharacter });
@@ -212,52 +201,13 @@ export function createAndroidPanel(deps: AndroidPanelDeps): AndroidPanel {
   const notifRow = h('div', { class: 'perm-row' }, [h('span', { class: 'row-label', text: WS.panel.permissions.notifications }), notifState]);
   const desktopFold = fold(WS.settingsPage.desktop.title, [h('div', { class: 'perm-list' }, [overlayRow, notifRow]), note(WS.panel.permissions.note)]);
 
-  // Privacy and data: where it lives, and the journal (inspect, clear); file saving and starting over are in the sheet.
-  const journalEnabled = switchRow(WS.panel.journal.enabled, null, (on) => change({ field: 'journalEnabled', value: on }));
-  const journalCount = h('p', { class: 'note', 'aria-live': 'polite' });
-  const journalList = h('ol', { class: 'journal-list' });
-  const journalEmpty = h('p', { class: 'journal-empty', hidden: true });
-  const journalNote = note(WS.panel.journal.storedNote, true);
-  const journalMsg = h('p', { class: 'note', role: 'status', 'aria-live': 'polite' });
-  const clearBtn = h('button', { type: 'button', class: 'danger', text: WS.panel.journal.clear });
-  const clearYes = h('button', { type: 'button', class: 'danger', text: WS.panel.journal.clearConfirm });
-  const clearNo = h('button', { type: 'button', text: WS.panel.journal.clearCancel });
-  const clearAsk = h('div', { class: 'panel-ask', role: 'group', 'aria-label': WS.panel.journal.clear, hidden: true }, [
-    h('p', { text: WS.panel.journal.clearAsk }),
-    h('div', { class: 'actions' }, [clearYes, clearNo]),
-  ]);
-  let journalSignature = '';
-  clearBtn.addEventListener('click', () => {
-    clearAsk.hidden = false;
-    clearNo.focus();
-  });
-  clearNo.addEventListener('click', () => {
-    clearAsk.hidden = true;
-    clearBtn.focus();
-  });
-  clearYes.addEventListener('click', () => {
-    clearAsk.hidden = true;
-    journalMsg.textContent = deps.companion.clearJournal() ? WS.panel.journal.cleared : WS.panel.journal.clearFailed;
-    journalSignature = '';
-    refreshLive();
-    clearBtn.focus();
-  });
+  // Privacy and data: where it lives; file saving and starting over are in the sheet.
   const privacyFold = fold(WS.settingsPage.privacy.title, [
     ...WS.privacy.text('app').map((t) => note(t)),
     subhead(WS.settingsPage.privacy.dataTitle),
     note(WS.storage.androidApp),
     subhead(WS.settingsPage.privacy.memoryTitle),
     note(WS.settingsPage.privacy.memoryDesc),
-    subhead(WS.panel.journal.title),
-    note(WS.panel.journal.desc),
-    journalEnabled.root,
-    journalCount,
-    journalEmpty,
-    journalList,
-    journalNote,
-    h('div', { class: 'actions' }, [clearBtn]),
-    clearAsk,
-    journalMsg,
     note(WS.settingsPage.privacy.moreNote),
   ]);
 
@@ -301,13 +251,11 @@ export function createAndroidPanel(deps: AndroidPanelDeps): AndroidPanel {
     previews.setActive(isOpen && (tabs.current === 'home' || tabs.current === 'characters'));
   }
 
-  /** The live status chips and the journal: read from the companion (or its stored snapshot), never written here. */
+  /** The live status chips: read from the companion, never written here. */
   function refreshLive(): void {
     const s = deps.getSettings();
-    const live = deps.companion.live();
     const status = deps.companion.status();
-    const flags = deps.session.get();
-    liveNote.hidden = live;
+    liveNote.hidden = deps.companion.live();
     moodChip.root.hidden = status === null;
     doingChip.root.hidden = status === null;
     if (status) {
@@ -322,31 +270,6 @@ export function createAndroidPanel(deps: AndroidPanelDeps): AndroidPanel {
           ? WS.panel.companion.personalityAuto(PERSONALITY_TEXT[status.nearestPersonality]?.name ?? '')
           : WS.panel.personality.auto
         : PERSONALITY_TEXT[choice].name;
-    let eventText: string;
-    if (!s.companion.events.enabled) eventText = WS.panel.companion.eventOff;
-    else if (flags.eventsPaused) eventText = WS.panel.companion.eventPaused;
-    else if (status?.event) eventText = WS.panel.companion.eventRunning(eventName(status.event));
-    else if (status && status.nextEventInMs !== null && Number.isFinite(status.nextEventInMs)) eventText = WS.panel.companion.eventNext(Math.max(1, Math.round(status.nextEventInMs / 60_000)));
-    else eventText = WS.panel.companion.eventNone;
-    // Without a live companion nothing is known about the schedule: only the switches can be said.
-    eventChip.root.hidden = status === null && s.companion.events.enabled && !flags.eventsPaused;
-    eventChip.value.textContent = eventText;
-
-    const entries = deps.companion.journal();
-    const newest = entries.length > 0 ? entries[entries.length - 1] : undefined;
-    const signature = `${live ? 'l' : 's'}:${entries.length}:${newest ? newest.at : 0}:${s.companion.journal.enabled ? 1 : 0}`;
-    journalNote.hidden = live;
-    clearBtn.disabled = !live;
-    if (signature !== journalSignature) {
-      journalSignature = signature;
-      const shown = entries.slice(-JOURNAL_MAX).reverse();
-      journalList.replaceChildren(
-        ...shown.map((e) => h('li', { class: 'journal-entry' }, [h('time', { class: 'journal-date', text: formatJournalDate(e.at) }), h('span', { class: 'journal-text', text: journalText(e.id, e.outcome, undefined, companionName(s, getLocale())) })])),
-      );
-      journalCount.textContent = shown.length > 0 ? WS.panel.journal.count(shown.length) : '';
-      journalEmpty.hidden = shown.length > 0;
-      journalEmpty.textContent = s.companion.journal.enabled ? WS.panel.journal.empty : WS.panel.journal.emptyOff;
-    }
   }
 
   function refresh(): void {
@@ -358,10 +281,7 @@ export function createAndroidPanel(deps: AndroidPanelDeps): AndroidPanel {
     core.refresh();
     motion.sync();
     quickSound.input.checked = s.sound.enabled;
-    quickEvents.input.checked = s.companion.events.enabled;
     quickEdges.input.checked = !off.has('screenEdges');
-    journalEnabled.input.checked = s.companion.journal.enabled;
-    journalSignature = '';
     refreshLive();
   }
 
@@ -374,7 +294,7 @@ export function createAndroidPanel(deps: AndroidPanelDeps): AndroidPanel {
     overlayState.className = `row-state ${state.overlayPermission ? 'ok' : 'needed'}`;
     notifState.textContent = state.notifications ? WS.panel.permissions.notificationsOn : state.canAskNotifications ? WS.panel.permissions.notificationsOptional : WS.panel.permissions.notificationsOff;
     notifState.className = `row-state ${state.notifications ? 'ok' : 'optional'}`;
-    // Whether the floating companion runs decides what the status and the journal can show.
+    // Whether the floating companion runs decides what the status can show.
     if (isOpen) refreshLive();
   }
   // Before native answers: calm defaults, not a guess about the permission.
@@ -409,9 +329,6 @@ export function createAndroidPanel(deps: AndroidPanelDeps): AndroidPanel {
       head.querySelector<HTMLElement>('h1')?.focus();
     } else {
       stopLiveTimer();
-      // A half-answered confirmation does not wait for the next visit.
-      clearAsk.hidden = true;
-      journalMsg.textContent = '';
     }
   }
 

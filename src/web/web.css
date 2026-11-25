@@ -1035,7 +1035,7 @@ button.danger {
   color: var(--muted);
 }
 
-/* Companion status chips, section sub-headings, the events list and the journal (androidPanel.ts). */
+/* Companion status chips and section sub-headings (androidPanel.ts). */
 .pcard .subhead {
   margin: 1.1rem 0 0.4rem;
   padding-top: 0.8rem;
@@ -1085,49 +1085,6 @@ button.danger {
 /* 48 px touch targets for the switches and the details toggle in the panel. */
 .panel .panel-row {
   min-height: 3rem;
-}
-
-.panel details.events-list,
-details.events-list {
-  margin-top: 0.5rem;
-}
-
-details.events-list > summary {
-  display: flex;
-  align-items: center;
-  min-height: 3rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.journal-list {
-  display: grid;
-  gap: 0.5rem;
-  margin: 0.5rem 0;
-  padding: 0;
-  list-style: none;
-}
-
-.journal-entry {
-  display: grid;
-  gap: 0.15rem;
-  padding: 0.55rem 0.75rem;
-  border: 1px solid var(--sheet-line);
-  border-radius: 0.7rem;
-  background: var(--bg);
-}
-
-.journal-date {
-  color: var(--muted);
-  font-size: 0.8rem;
-}
-
-.journal-text {
-  line-height: 1.4;
-}
-
-.journal-empty {
-  color: var(--muted);
 }
 
 .panel button {

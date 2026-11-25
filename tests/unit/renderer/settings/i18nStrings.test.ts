@@ -4,7 +4,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { BRAND } from '../../../../src/shared/brand';
 import { deviceWords, getLocale, S, setLocale, STRING_TABLES } from '../../../../src/renderer/settings/strings';
-import { eventName } from '../../../../src/shared/worldText';
 
 afterEach(() => setLocale('en'));
 
@@ -112,12 +111,6 @@ describe('settings strings: facade', () => {
     expect(() => {
       (S.nav as unknown as Record<string, string>).about = 'x';
     }).toThrow();
-  });
-
-  it('world-event names follow the settings language', () => {
-    expect(eventName('mouseEncounter')).toBe('Little Mouse');
-    setLocale('tr');
-    expect(eventName('mouseEncounter')).toBe('Küçük Fare');
   });
 
   it('deviceWords swaps the device noun per language and platform', () => {

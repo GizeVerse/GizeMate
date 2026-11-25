@@ -28,7 +28,6 @@ export const CAT_MODULE: CharacterModule = Object.freeze({
     cursorInterest: 1,
     jumpiness: 1,
     shyness: 1,
-    eventAffinity: Object.freeze({}),
     signatures: Object.freeze([]),
   }),
   reactions: Object.freeze({}),

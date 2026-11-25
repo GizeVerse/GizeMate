@@ -2,7 +2,6 @@
 // identity, clip coverage, signature actions with authored clips, reactions and the copy.
 import { describe, expect, it } from 'vitest';
 import { ANIM_CLIPS, type AnimClip } from '../../../../src/shared/cat';
-import { PROP_KINDS, WORLD_EVENT_IDS } from '../../../../src/shared/companion';
 import { resolveForCharacter } from '../../../../src/core/behavior/character';
 import { FOX_MODULE } from '../../../../src/shared/characters/fox';
 import { getCharacter } from '../../../../src/shared/characters/registry';
@@ -57,32 +56,13 @@ describe('the fox module', () => {
     expect(sigs.reduce((a, s) => a + s.weight, 0)).toBeLessThan(12);
   });
 
-  it('reacts to petting, being held, a startle, the cursor, the laser and at least eight prop kinds, every clip native', () => {
+  it('reacts to petting, being held, a startle, the cursor and the laser, every clip native', () => {
     const r = FOX_MODULE.reactions;
-    for (const k of ['petted', 'held', 'startled', 'cursorNear', 'laser'] as const) expect(r[k], k).toBeDefined();
-    const props = Object.keys(r).filter((k) => (PROP_KINDS as readonly string[]).includes(k));
-    expect(props.length).toBeGreaterThanOrEqual(8);
-    for (const k of ['box', 'butterfly', 'ghost', 'leaf', 'yarn', 'mouse']) expect(props, k).toContain(k);
+    expect(Object.keys(r).sort()).toEqual(['cursorNear', 'held', 'laser', 'petted', 'startled']);
     for (const [k, spec] of Object.entries(r)) {
       expect(clips.has(spec.clip), `${k} -> ${spec.clip}`).toBe(true);
       expect(resolveForCharacter(FOX_MODULE, spec.clip), k).toBe(spec.clip);
     }
-    // In character: boxes are investigated (peek), the ghost is met with suspicion, yarn is batted.
-    expect(r.box?.clip).toBe('peek');
-    expect(r.yarn?.clip).toBe('swat');
-    expect(r.ghost?.mood).toBe('confused');
-    expect(r.mouse?.clip).toBe('pounce');
-  });
-
-  it('has opinions about the world: at least six events, loving mice and butterflies, avoiding storms and water', () => {
-    const a = FOX_MODULE.behavior.eventAffinity;
-    expect(Object.keys(a).length).toBeGreaterThanOrEqual(6);
-    for (const id of Object.keys(a)) expect((WORLD_EVENT_IDS as readonly string[]).includes(id), id).toBe(true);
-    expect(a.mouseEncounter ?? 1).toBeGreaterThan(1.5);
-    expect(a.butterflyEncounter ?? 1).toBeGreaterThan(1.5);
-    expect(a.thunderstorm ?? 1).toBeLessThan(1);
-    expect(a.miniTsunami ?? 1).toBeLessThan(1);
-    expect(a.littleGhost ?? 1).toBeLessThan(1);
   });
 
   it('is independent, curious and shy, but lively: it explores more and rests less than the cat', () => {

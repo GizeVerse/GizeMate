@@ -9,7 +9,7 @@ import { MEMORY_KINDS } from '../../../src/core/behavior/memory';
 import { newPersistedCat, TRAIT_MAX, TRAIT_MIN } from '../../../src/core/behavior/personality';
 import { mulberry32 } from '../../../src/core/behavior/random';
 import { resolveForCharacter, locomotionClip, isNeutral } from '../../../src/core/behavior/character';
-import { MOODS, PROP_KINDS, WORLD_EVENT_IDS } from '../../../src/shared/companion';
+import { MOODS } from '../../../src/shared/companion';
 import { PersistedCatSchema } from '../../../src/shared/catState';
 import { CHARACTERS, CHARACTER_IDS, characterOrDefault, getCharacter, isCharacterId } from '../../../src/shared/characters/registry';
 import { drawSevenTraits, sevenTraitsOf, storedFromSeven } from '../../../src/shared/characters/seven';
@@ -98,17 +98,12 @@ describe.each(CHARACTERS.map((c) => [c.id, c] as const))('module contract: %s', 
     expect(m.personality.spread).toBeLessThanOrEqual(0.5);
   });
 
-  it('has positive, finite behaviour multipliers and known event ids', () => {
+  it('has positive, finite behaviour multipliers', () => {
     const b = m.behavior;
     for (const k of ['speedScale', 'restBias', 'exploreBias', 'playBias', 'cursorInterest', 'jumpiness', 'shyness'] as const) {
       expect(Number.isFinite(b[k]), k).toBe(true);
       expect(b[k], k).toBeGreaterThan(0);
       expect(b[k], k).toBeLessThanOrEqual(4);
-    }
-    const events: ReadonlySet<string> = new Set(WORLD_EVENT_IDS);
-    for (const [id, w] of Object.entries(b.eventAffinity)) {
-      expect(events.has(id), `event ${id}`).toBe(true);
-      expect(Number.isFinite(w) && (w) >= 0, `affinity ${id}`).toBe(true);
     }
   });
 
@@ -139,7 +134,7 @@ describe.each(CHARACTERS.map((c) => [c.id, c] as const))('module contract: %s', 
   });
 
   it('has reactions on known stimuli with valid clips', () => {
-    const stimuli: ReadonlySet<string> = new Set([...PROP_KINDS, 'laser', 'petted', 'held', 'startled', 'cursorNear']);
+    const stimuli: ReadonlySet<string> = new Set(['laser', 'petted', 'held', 'startled', 'cursorNear']);
     for (const [k, r] of Object.entries(m.reactions)) {
       expect(stimuli.has(k), `stimulus ${k}`).toBe(true);
       expect(CLIP_SET.has(r.clip), `${k} clip`).toBe(true);

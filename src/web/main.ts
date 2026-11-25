@@ -345,8 +345,8 @@ function boot(): void {
   });
   const catHost = host;
 
-  // ---- session-only choices: Laser Mode and "pause world events" (sessionFlags.ts). Off at every start;
-  // the app page hands them to the floating page through a tiny record plus native's "settings changed".
+  // ---- session-only choice: Laser Mode (sessionFlags.ts). Off at every start; the app page hands it to
+  // the floating page through a tiny record plus native's "settings changed".
   const localStore = (): Storage | null => {
     try {
       return window.localStorage;
@@ -355,11 +355,10 @@ function boot(): void {
     }
   };
   let flags: SessionFlags = surface ? readSessionFlags(localStore) : NO_SESSION_FLAGS;
-  /** Pushes the flags into the host: Laser Mode and the events pause both end with the page (nothing is stored in the cat). */
+  /** Pushes the flags into the host: Laser Mode ends with the page (nothing is stored in the cat). */
   function applyFlags(next: SessionFlags): void {
     flags = next;
     catHost.setLaserMode(flags.laser);
-    catHost.setEventsPaused(flags.eventsPaused);
   }
   applyFlags(flags);
   // The app screen starts clean: a record left by an earlier session is never honoured.
@@ -734,7 +733,7 @@ function boot(): void {
           return;
         }
         secret.setName(companionName(settings, locale));
-        // Laser Mode and the events pause travel the same way: the app page wrote them, native said "changed".
+        // Laser Mode travels the same way: the app page wrote it, native said "changed".
         applyFlags(readSessionFlags(localStore));
       },
       router,
@@ -760,26 +759,6 @@ function boot(): void {
           return { ...sim.companionStatus(), state: sim.state };
         } catch {
           return null;
-        }
-      },
-      journal: () => {
-        try {
-          if (!floatingNow()) return sim.journal();
-          // A read of what the floating cat last saved; the random source and clock only matter for a cat that does not exist yet.
-          return storage.loadCat(() => 0.5, Date.now(), character).cat.world.journal;
-        } catch {
-          return [];
-        }
-      },
-      clearJournal: () => {
-        if (floatingNow()) return false;
-        try {
-          sim.clearJournal();
-          catStore.markDirty();
-          // The normal save path, now: a cleared journal must not come back from an older save.
-          return catStore.saveSync();
-        } catch {
-          return false;
         }
       },
     };

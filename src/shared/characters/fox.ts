@@ -150,7 +150,7 @@ const SIGNATURES: readonly SignatureAction[] = [
     sound: 'chirp',
   },
   // The sly trick: slips away in a puff of dust, pops up somewhere else and looks around as if nothing happened.
-  // Rare, long cooldown; the sim only offers it when the fox has a floor to land on (never held, laser or event).
+  // Rare, long cooldown; the sim only offers it when the fox has a floor to land on (never held or laser).
   {
     id: 'slipAway',
     clip: 'scan',
@@ -173,22 +173,6 @@ const REACTIONS: CharacterModule['reactions'] = Object.freeze({
   startled: rx({ clip: 'startle', emote: 'exclaim', sound: 'growl', mood: 'startled' }),
   cursorNear: rx({ clip: 'scan', emote: 'question', mood: 'curious' }),
   laser: rx({ clip: 'crouch', emote: 'exclaim', sound: 'yip', mood: 'excited' }),
-  // Props: each one in character.
-  box: rx({ clip: 'peek', emote: 'question', mood: 'curious' }),
-  butterfly: rx({ clip: 'crouch', emote: 'exclaim', sound: 'chirp', mood: 'excited' }),
-  goldenButterfly: rx({ clip: 'dance', emote: 'sparkle', sound: 'chirp', mood: 'excited' }),
-  mouse: rx({ clip: 'pounce', emote: 'exclaim', sound: 'yip', mood: 'excited', durationMs: 3400 }),
-  ghost: rx({ clip: 'annoyed', emote: 'question', mood: 'confused' }),
-  leaf: rx({ clip: 'swat', emote: 'note', mood: 'happy' }),
-  yarn: rx({ clip: 'swat', emote: 'sparkle', sound: 'chirp', mood: 'excited' }),
-  ball: rx({ clip: 'dance', emote: 'note', mood: 'happy' }),
-  bird: rx({ clip: 'scan', emote: 'exclaim', mood: 'curious' }),
-  fish: rx({ clip: 'confused', emote: 'question', mood: 'confused' }),
-  ufo: rx({ clip: 'scan', emote: 'exclaim', mood: 'startled' }),
-  bolt: rx({ clip: 'hide', emote: 'exclaim', sound: 'growl', mood: 'scared' }),
-  paperPlane: rx({ clip: 'swat', emote: 'note', mood: 'curious' }),
-  star: rx({ clip: 'scan', emote: 'sparkle', mood: 'curious' }),
-  treasure: rx({ clip: 'dance', emote: 'sparkle', sound: 'chirp', mood: 'excited' }),
 });
 
 export const FOX_MODULE: CharacterModule = Object.freeze({
@@ -217,23 +201,6 @@ export const FOX_MODULE: CharacterModule = Object.freeze({
     cursorInterest: 0.9,
     jumpiness: 1.25,
     shyness: 1.35,
-    eventAffinity: Object.freeze({
-      mouseEncounter: 2.4,
-      butterflyEncounter: 2,
-      curiousBird: 1.6,
-      fallingLeaf: 1.5,
-      boxAppears: 1.8,
-      tinyTreasure: 1.4,
-      yarnTrouble: 1.3,
-      windGust: 1.3,
-      paperPlane: 1.2,
-      mysteriousBall: 1.2,
-      littleGhost: 0.6,
-      shadowVisitor: 0.7,
-      thunderstorm: 0.5,
-      miniTsunami: 0.5,
-      flyingFish: 0.8,
-    }),
     signatures: Object.freeze(SIGNATURES),
   }),
   reactions: REACTIONS,

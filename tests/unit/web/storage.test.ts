@@ -127,12 +127,9 @@ describe('web storage: settings', () => {
     s.behavior.movementSpeed = 1.7;
     s.behavior.allowMultiMonitor = !defaultSettings().behavior.allowMultiMonitor;
     s.interaction.enabled = false;
-    s.sound.world = false;
+    s.sound.cat = false;
     s.companion.personality = 'shy';
     s.companion.reducedMotion = true;
-    s.companion.events.pace = 1.5;
-    s.companion.events.disabled = ['tinyUfo'];
-    s.companion.journal.enabled = false;
     const stored = storedSettings(s);
     expect(Object.keys(stored).sort()).toEqual(['appearance', 'behavior', 'companion', 'general', 'interaction', 'schemaVersion', 'sound']);
     // GizeMate: the active companion, language and the other companions' names are stored with the cat's name.
@@ -149,7 +146,7 @@ describe('web storage: settings', () => {
     const back = openWebStorage(() => mem, memoryLogger()).loadSettings();
     expect(back.general.catName).toBe('Pamuk');
     expect(back.appearance.size).toBe(1.5);
-    expect(back.sound).toEqual({ enabled: true, volume: 0.7, cat: true, world: false });
+    expect(back.sound).toEqual({ enabled: true, volume: 0.7, cat: false });
     // The Living Companion choices survive a reload too.
     expect(back.companion).toEqual(s.companion);
     // A custom mix (only a loaded profile makes one on the web) is kept; the preset is re-derived.

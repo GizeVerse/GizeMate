@@ -93,9 +93,7 @@ function harness(opts: HarnessOptions = {}) {
     },
     surfaceDebugLines: () => [],
     behaviorProfile: () => emptyBehaviorProfile(0),
-    companionStatus: () => ({ mood: 'happy', event: null, nextEventInMs: null, nearestPersonality: 'calm', personalityIsAuto: true }),
-    journal: () => [],
-    clearJournal: () => undefined,
+    companionStatus: () => ({ mood: 'happy', nearestPersonality: 'calm', personalityIsAuto: true }),
   };
   let cursor: Point = { x: 500, y: 500 };
   const win32 = {
@@ -723,10 +721,9 @@ describe('cat host: taskbar sampling', () => {
 });
 
 describe('cat host: Living Companion session state', () => {
-  it('starts with laser mode and event pause off and an ordinary tick carries neither', () => {
+  it('starts with laser mode off and an ordinary tick carries no laser or reduced motion', () => {
     const h = harness();
     expect(h.host.laserActive).toBe(false);
-    expect(h.host.eventsPaused).toBe(false);
     h.host.start();
     h.timers.advance(0);
     expect('laserMode' in h.ticks[0]!.env).toBe(false);
@@ -798,22 +795,6 @@ describe('cat host: Living Companion session state', () => {
     h.timers.advance(100);
     h.host.stop();
     expect(h.timers.size).toBe(0);
-  });
-
-  it('sends the sim the event pause and resume commands when the state changes, once each', () => {
-    const h = harness();
-    h.host.start();
-    h.timers.advance(0);
-    h.host.setEventsPaused(true);
-    h.host.setEventsPaused(true);
-    h.timers.advance(50);
-    expect(h.ticks.flatMap((t) => t.events).filter((e) => e.type === 'command.eventsPause')).toHaveLength(1);
-    expect(h.host.eventsPaused).toBe(true);
-    h.host.setEventsPaused(false);
-    h.timers.advance(50);
-    expect(h.ticks.flatMap((t) => t.events).filter((e) => e.type === 'command.eventsResume')).toHaveLength(1);
-    expect(h.host.eventsPaused).toBe(false);
-    h.host.stop();
   });
 
   it('reads the OS reduced-motion preference guarded: true is passed on, a throw means false', () => {

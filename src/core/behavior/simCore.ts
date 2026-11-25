@@ -4,7 +4,6 @@
 // models they use live in drives.ts, utility.ts, rhythm.ts, stay.ts, hunt.ts, reactions.ts,
 // salience.ts and watchdog.ts. Pure TypeScript; time, randomness and the environment are injected.
 import type { AnimClip, BehaviorState, CatReaction, CatReactionKind, CatSoundCue, SoundCue } from '../../shared/cat';
-import { WORLD_SOUND_CUES } from '../../shared/cat';
 import type {
   ArrivalRoute,
   BailOutKind,
@@ -1021,21 +1020,18 @@ export abstract class SimCore {
   }
 
   /**
-   * Queues a one-off sound for this tick's output (only while sounds are on, and its category is: the
-   * cat's own cues need sound.cat, the world's need sound.world; at most one per SOUND_MIN_GAP_MS). A
-   * sleeping cat makes no sound, but the world's thunder still rumbles.
+   * Queues a one-off sound for this tick's output (only while sounds and the companion's own sounds
+   * are on; at most one per SOUND_MIN_GAP_MS). A sleeping cat makes no sound but its purr.
    */
   protected playSound(kind: SoundCue, voice = false): void {
     const s = this.settings.sound;
-    // `voice`: the cue is the active character's own voice (a reaction or signature sound, already the final cue). 'chime' and
-    // 'squeak' are world cues only when the WORLD makes them; as a character's voice they follow the companion switch.
-    const world = !voice && WORLD_SOUND_CUES.has(kind);
-    if (!s.enabled || (world ? !s.world : !s.cat) || this.mode !== 'normal' || this.now - this.lastSoundAt < Math.max(SOUND_MIN_GAP_MS, this.character.sound.cooldownMs)) return;
-    if (!world && kind !== 'purr' && ASLEEP_STATES.has(this.act.state)) return;
+    if (!s.enabled || !s.cat || this.mode !== 'normal' || this.now - this.lastSoundAt < Math.max(SOUND_MIN_GAP_MS, this.character.sound.cooldownMs)) return;
+    if (kind !== 'purr' && ASLEEP_STATES.has(this.act.state)) return;
     this.lastSoundAt = this.now;
-    // GizeMate: the cat's three voice cues are the character's own (identity for the cat).
+    // GizeMate: the cat's three voice cues are the character's own (identity for the cat). `voice`: the
+    // cue is already the active character's own (a reaction or signature sound).
     const cues = this.character.sound.cues;
-    const out: SoundCue = world || voice ? kind : kind === 'meow' ? cues.voice : kind === 'purr' ? cues.happy : kind === 'hiss' ? cues.startled : kind;
+    const out: SoundCue = voice ? kind : kind === 'meow' ? cues.voice : kind === 'purr' ? cues.happy : kind === 'hiss' ? cues.startled : kind;
     this.sound = { kind: out, at: this.now, volume: Number.isFinite(s.volume) ? clamp(s.volume, 0, 1) : 0.4 };
   }
 

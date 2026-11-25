@@ -288,9 +288,6 @@ export interface CatHost {
   /** Living Companion Laser Mode: session-only, off at every start, never persisted. */
   readonly laserActive: boolean;
   setLaserMode(on: boolean): void;
-  /** Living Companion: the user paused world events for this session (session-only, never persisted). */
-  readonly eventsPaused: boolean;
-  setEventsPaused(paused: boolean): void;
   /**
    * v1.2 (ADR 0003 §6.1, §3; review C2) seam: screen rects (px) no overlay takes the mouse over
    * right now because of what the cat is doing: obstacle windows next to a cat clinging to, leaping
@@ -366,7 +363,6 @@ export function createCatHost(opts: CatHostOptions): CatHost {
   let fullscreenIds: string[] = [];
   let fullscreenAt = -Infinity;
   let laserActive = false;
-  let eventsPaused = false;
   let reducedMotion = false;
   let reducedMotionAt = -Infinity;
   let quitWaiters: Array<() => void> = [];
@@ -1434,17 +1430,6 @@ export function createCatHost(opts: CatHostOptions): CatHost {
       }
       statusChanged();
       // The next tick draws the dot, or sends the frame without it.
-      nudge();
-    },
-    get eventsPaused() {
-      return eventsPaused;
-    },
-    setEventsPaused(p) {
-      if (eventsPaused === p) return;
-      eventsPaused = p;
-      log.info(p ? 'world events paused (session only)' : 'world events resumed');
-      enqueue({ type: p ? 'command.eventsPause' : 'command.eventsResume' });
-      statusChanged();
       nudge();
     },
     clickGuardRectsPx: () => clickGuardRects(),

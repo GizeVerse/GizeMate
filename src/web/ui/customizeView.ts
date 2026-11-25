@@ -9,17 +9,16 @@
 // is called once, right after the field's own change handler, on the real input inside its row.
 import { SKINS, RENDER_STYLES, type RenderStyle, type SkinId } from '../../shared/cat';
 import { DEFAULT_CHARACTER, getCharacter, type CharacterId } from '../../shared/characters/registry';
-import { ALL_EVENT_IDS, PERSONALITY_IDS, type AnyEventId, type PersonalityChoice } from '../../shared/companion';
+import { PERSONALITY_IDS, type PersonalityChoice } from '../../shared/companion';
 import { PERSONALITY_TEXT } from '../../shared/personalityText';
 import { disabledBehaviorSet, type BehaviorId, type Settings } from '../../shared/settings';
 import { ACTIVITY_PRESET_IDS, type ActivityPresetId } from '../../shared/settingsPresets';
-import { eventDescription, eventName } from '../../shared/worldText';
 import { h, uid } from '../../renderer/settings/dom';
 import { coatArt } from '../../renderer/settings/skins';
 import { attachSecretNote } from '../secretNote';
 import type { WebSecretName } from '../secretName';
 import type { SessionFlags } from '../sessionFlags';
-import { CAT_NAME_MAX, LEVEL_RANGE, MOVEMENT_RANGE, PACE_RANGE, patchFor, selectedPreset, SIZE_RANGE, SLEEP_RANGE, type WebField, type WebPatchResult } from '../settingsModel';
+import { CAT_NAME_MAX, LEVEL_RANGE, MOVEMENT_RANGE, patchFor, selectedPreset, SIZE_RANGE, SLEEP_RANGE, type WebField, type WebPatchResult } from '../settingsModel';
 import { WS } from '../strings';
 import { activeId, displayName, paletteName, skinFor } from './characterInfo';
 import { fold, note, radioCards, slider, subhead, switchRow, type RadioCards } from './controls';
@@ -29,7 +28,7 @@ export interface CustomizeDeps {
   getSettings: () => Settings;
   /** One control's patch, through the web allow-list; `save` false is a live preview while a slider moves. */
   apply: (patch: Record<string, Record<string, unknown>>, save: boolean) => WebPatchResult;
-  /** Session-only switches (laser, events pause): the Android panel only. */
+  /** The session-only switch (laser): the Android panel only. */
   session?: { get(): SessionFlags; set(next: SessionFlags): void };
   secret?: WebSecretName;
   /** Something was saved or refused: the host refreshes its other pages. */
@@ -148,27 +147,6 @@ export function createCustomizeView(deps: CustomizeDeps): CustomizeView {
   const sleep = slider(WS.panel.behavior.sleep, SLEEP_RANGE, (v) => WS.panel.behavior.sleepValue(Math.round(v)), (v, save) => change({ field: 'sleepMinutes', value: v }, save));
   const activity = slider(WS.panel.behavior.activity, LEVEL_RANGE, (v) => `${Math.round(v * 100)}%`, (v, save) => change({ field: 'autonomy', value: v }, save));
 
-  // World events: the master switch, the rare pool, the pace, a session pause and one switch per event.
-  const eventsMaster = switchRow(WS.panel.behavior.eventsMaster, WS.panel.behavior.eventsMasterDesc, (on) => change({ field: 'eventsEnabled', value: on }));
-  const eventsRare = switchRow(WS.panel.behavior.eventsRare, WS.panel.behavior.eventsRareDesc, (on) => change({ field: 'rareEvents', value: on }));
-  const eventsPace = slider(WS.panel.behavior.eventsPace, PACE_RANGE, (v) => WS.panel.behavior.eventsPaceValue(v), (v, save) => change({ field: 'eventPace', value: v }, save));
-  const eventsPause = deps.session
-    ? switchRow(WS.panel.behavior.eventsPause, WS.panel.behavior.eventsPauseDesc, (on) => {
-        const session = deps.session;
-        if (!session) return;
-        session.set({ ...session.get(), eventsPaused: on });
-        refresh();
-      })
-    : null;
-  const eventSwitches = new Map<AnyEventId, HTMLInputElement>();
-  const eventDescs = new Map<AnyEventId, HTMLElement | null>();
-  const eventRows = ALL_EVENT_IDS.map((id) => {
-    const row = switchRow(eventName(id), eventDescription(id, undefined, displayName(deps.getSettings(), activeId(deps.getSettings()))), (on) => change({ field: 'eventToggle', id, enabled: on, current: deps.getSettings() }));
-    eventSwitches.set(id, row.input);
-    eventDescs.set(id, row.desc);
-    return row.root;
-  });
-  const eventsList = h('details', { class: 'events-list' }, [h('summary', { text: WS.panel.behavior.eventsList }), h('p', { class: 'note', text: WS.panel.behavior.eventsListNote }), ...eventRows]);
   const behaviorFold = fold(WS.panel.behavior.title, [
     preset.root,
     speed.root,
@@ -179,12 +157,6 @@ export function createCustomizeView(deps: CustomizeDeps): CustomizeView {
     sleep.root,
     activity.root,
     note(WS.panel.behavior.restNote),
-    subhead(WS.panel.behavior.eventsTitle),
-    eventsMaster.root,
-    eventsRare.root,
-    eventsPace.root,
-    eventsPause?.root ?? null,
-    eventsList,
   ]);
 
   // ---- animation: drawing style, shadow and emotes (reduced motion is under Settings)
@@ -239,27 +211,6 @@ export function createCustomizeView(deps: CustomizeDeps): CustomizeView {
     play.input.disabled = off.has('chaseCursor');
     sleep.set(s.behavior.sleepAfterIdleMinutes);
     activity.set(s.behavior.autonomy);
-
-    const events = s.companion.events;
-    const disabled = new Set<AnyEventId>(events.disabled);
-    eventsMaster.input.checked = events.enabled;
-    eventsRare.input.checked = events.rare;
-    eventsRare.input.disabled = !events.enabled;
-    eventsPace.set(events.pace);
-    eventsPace.input.disabled = !events.enabled;
-    if (eventsPause && deps.session) {
-      eventsPause.input.checked = deps.session.get().eventsPaused;
-      eventsPause.input.disabled = !events.enabled;
-    }
-    for (const [eid, input] of eventSwitches) {
-      input.checked = !disabled.has(eid);
-      const descEl = eventDescs.get(eid);
-      if (descEl) {
-        const text = eventDescription(eid, undefined, displayName(s, id));
-        if (descEl.textContent !== text) descEl.textContent = text;
-      }
-      input.disabled = !events.enabled;
-    }
 
     style.set(s.appearance.style);
     shadow.input.checked = s.appearance.shadow;

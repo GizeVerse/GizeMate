@@ -3,7 +3,6 @@
 import { describe, expect, it } from 'vitest';
 import { ANIM_CLIPS, SOUND_CUES } from '../../../../src/shared/cat';
 import { CLIP_META } from '../../../../src/shared/animationCatalog';
-import { PROP_KINDS, WORLD_EVENT_IDS } from '../../../../src/shared/companion';
 import { resolveForCharacter } from '../../../../src/core/behavior/character';
 import { GHOST_MODULE as m } from '../../../../src/shared/characters/ghost';
 import { ghostEn, ghostTr } from '../../../../src/shared/i18n/characters/ghost';
@@ -29,14 +28,6 @@ describe('ghost module', () => {
     expect(m.behavior.restBias).toBeLessThan(1);
   });
 
-  it('loves and avoids at least six world events, all real', () => {
-    const e = m.behavior.eventAffinity;
-    expect(Object.keys(e).length).toBeGreaterThanOrEqual(6);
-    for (const k of Object.keys(e)) expect((WORLD_EVENT_IDS as readonly string[]).includes(k)).toBe(true);
-    expect(e.littleGhost).toBeGreaterThan(1);
-    expect(Object.values(e).some((v) => (v) < 1)).toBe(true);
-  });
-
   it('has 5+ signature actions in the 20 s..5 min cooldown band, each carried by a natively drawn clip', () => {
     const sigs = m.behavior.signatures;
     expect(sigs.length).toBeGreaterThanOrEqual(5);
@@ -58,11 +49,8 @@ describe('ghost module', () => {
     for (const s of sigs) if (CLIP_META[s.clip].durationS !== null) expect(s.durationMs[1]).toBeGreaterThanOrEqual(CLIP_META[s.clip].durationS! * 1000 - 1);
   });
 
-  it('answers petted, held, startled, cursorNear, laser and 8+ props with clips it can draw', () => {
-    for (const k of ['petted', 'held', 'startled', 'cursorNear', 'laser'] as const) expect(m.reactions[k], k).toBeDefined();
-    const props = Object.keys(m.reactions).filter((k) => (PROP_KINDS as readonly string[]).includes(k));
-    expect(props.length).toBeGreaterThanOrEqual(8);
-    for (const k of ['ghost', 'box', 'leaf', 'butterfly', 'yarn']) expect(props).toContain(k);
+  it('answers petted, held, startled, cursorNear and laser with clips it can draw', () => {
+    expect(Object.keys(m.reactions).sort()).toEqual(['cursorNear', 'held', 'laser', 'petted', 'startled']);
     for (const [k, r] of Object.entries(m.reactions)) {
       expect(m.clips.includes(resolveForCharacter(m, r.clip)), k).toBe(true);
       expect(m.clips.includes(r.clip), `${k} reaction clip ${r.clip} is native`).toBe(true);

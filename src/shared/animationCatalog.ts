@@ -331,7 +331,6 @@ export const BEHAVIOR_CATALOG = {
   floorMovement: { clip: 'walk', realization: 'sim', note: '' },
   windowSurface: { clip: 'walk', realization: 'sim', note: 'Windows only: ledges on window tops and the taskbar' },
   safeFalling: { clip: 'fall', realization: 'composite', note: 'fall, land, impact, landRecover; never breaks the cat' },
-  eventMovement: { clip: 'walk', realization: 'sim', note: 'world events steer the same mover and clips' },
 } as const satisfies Readonly<Record<string, BehaviorEntry>>;
 export type BehaviorKey = keyof typeof BEHAVIOR_CATALOG;
 

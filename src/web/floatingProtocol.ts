@@ -29,7 +29,7 @@ export const MAX_MESSAGE_CHARS = 2048;
 /** Largest coordinate or size accepted (dp): far beyond any display, finite and safe to compute with. */
 const LIMIT_DP = 100_000;
 /**
- * The VISUAL window may widen into a "stage" while world-event props or the laser dot exist
+ * The VISUAL window may widen into a "stage" while the laser dot exists
  * (stageWindow.ts): a wide, short strip. Width up to the widest screens, height a few body heights.
  * Native (OverlayWindow.kt MAX_STAGE_W_DP / MAX_STAGE_H_DP) refuses anything larger; keep in lockstep.
  */
@@ -88,7 +88,7 @@ export interface RectDp {
 
 /**
  * Overlay page -> native. The rectangle `x y w h` is the VISUAL window: the cat and the room it draws
- * into, widened into a wide, short stage while world-event props or the laser dot exist (stageWindow.ts;
+ * into, widened into a wide, short stage while the laser dot exists (stageWindow.ts;
  * up to STAGE_MAX_W_DP x STAGE_MAX_H_DP, the key set is unchanged). It never takes touches (native makes it not touchable), so everything outside the cat's touch
  * window reaches the app underneath. `tx ty tw th` is the TOUCH window: only the cat's own footprint
  * and a small pad, a separate, invisible window that takes the cat's touches. `touch` is false while

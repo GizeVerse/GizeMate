@@ -32,7 +32,6 @@ import {
   PreferencesSchema,
   StatsSchema,
   TraitsSchema,
-  WorldMemorySchema,
   type Counters,
   type Memory,
   type PersistedCat,
@@ -46,7 +45,6 @@ import { PLATFORM_IDS, type PlatformId } from './platform';
 import {
   applySettingsPatch,
   defaultSettings,
-  normalizeDisabledEvents,
   normalizeOptOutList,
   TOGGLEABLE_BEHAVIORS,
   type BehaviorId,
@@ -168,14 +166,9 @@ export const PROFILE_FIELD_POLICY = {
   perception: 'never',
   /** Provider, endpoints, models, cloud permission (API keys are not in settings at all). */
   ai: 'never',
-  sound: { enabled: 'carry', volume: 'carry', cat: 'carry', world: 'carry' },
-  /**
-   * Living Companion choices travel with the character: the personality, which world events it
-   * meets (and how often), calmer motion and whether it keeps a journal. The JOURNAL ITSELF does
-   * not: it is this device's diary of one cat (PROFILE_CAT_POLICY.world), so a copied cat starts a
-   * fresh one.
-   */
-  companion: { personality: 'carry', events: 'carry', reducedMotion: 'carry', journal: 'carry' },
+  sound: { enabled: 'carry', volume: 'carry', cat: 'carry' },
+  /** Living Companion choices travel with the character: the personality and calmer motion. */
+  companion: { personality: 'carry', reducedMotion: 'carry' },
   diagnostics: 'never',
 } as const satisfies SettingsPolicyShape;
 
@@ -307,8 +300,6 @@ export const PROFILE_CAT_POLICY = {
   drives: 'never',
   lastPosition: 'never',
   savedAt: 'never',
-  /** Event history, counters and the journal: one device's diary of one cat; not exported, reset when another cat is adopted. */
-  world: 'never',
 } as const satisfies CatPolicyShape;
 
 type CatPolicy = typeof PROFILE_CAT_POLICY;
@@ -745,28 +736,7 @@ function prepareLeaf(section: CarriedSection, key: string, value: unknown): unkn
     return [...new Set((value as unknown[]).filter((v): v is string => typeof v === 'string' && known.has(v)))];
   }
   if (section === 'behavior' && key === 'disabledExtras') return Array.isArray(value) ? normalizeOptOutList(value) : undefined;
-  if (section === 'companion' && key === 'events') return companionEvents(value);
-  if (section === 'companion' && key === 'journal') return companionJournal(value);
   return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ? value : undefined;
-}
-
-/**
- * companion.events from a file, in the settings' own key order (the survival check compares JSON
- * text): only its four leaves, the id list reduced to this catalogue. Undefined unless every leaf is
- * present and of the right type (the patch check then judges the ranges).
- */
-function companionEvents(value: unknown): Settings['companion']['events'] | undefined {
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) return undefined;
-  const v = value as Record<string, unknown>;
-  const { enabled, rare, pace, disabled } = v;
-  if (typeof enabled !== 'boolean' || typeof rare !== 'boolean' || typeof pace !== 'number' || !Array.isArray(disabled)) return undefined;
-  return { enabled, rare, pace, disabled: normalizeDisabledEvents(disabled) };
-}
-
-function companionJournal(value: unknown): Settings['companion']['journal'] | undefined {
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) return undefined;
-  const { enabled } = value as Record<string, unknown>;
-  return typeof enabled === 'boolean' ? { enabled } : undefined;
 }
 
 /** Numbers present in `raw` that survive `schema` parsing unchanged; the others are skipped. */
@@ -858,8 +828,6 @@ function withPrivacyFloor(incoming: ProfileSection<'behavior'>, current: Setting
 }
 
 function sameValue(a: unknown, b: unknown): boolean {
-  // A small object leaf (companion.events, companion.journal): equal when every named leaf is.
-  if (isRecord(a) && isRecord(b)) return Object.keys(a).every((k) => sameValue(a[k], b[k])) && Object.keys(b).every((k) => Object.hasOwn(a, k));
   if (Array.isArray(a) && Array.isArray(b)) {
     if (a.length !== b.length) return false;
     const x = (a as unknown[]).map((v) => JSON.stringify(v)).sort();
@@ -870,11 +838,9 @@ function sameValue(a: unknown, b: unknown): boolean {
 }
 
 const cloneValue = (v: unknown): ProfileValue => (Array.isArray(v) ? [...(v as string[])] : (v as ProfileValue));
-const isRecord = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 
-/** A carried leaf as a flat copy: an object leaf is deep-copied (its arrays too) so patches never share state with a profile. */
+/** A carried leaf as a copy: a list is copied so patches never share state with a profile. */
 function cloneLeaf(v: unknown): unknown {
-  if (isRecord(v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, cloneLeaf(x)]));
   return Array.isArray(v) ? [...(v as unknown[])] : v;
 }
 
@@ -918,14 +884,6 @@ export function previewImport(profile: GizeProfile, settings: Settings, cat: Per
     const now: Record<string, unknown> = settings[section];
     const part = PROFILE_SECTION_PART[section];
     for (const [key, to] of Object.entries(values)) {
-      if (isRecord(to)) {
-        // An object leaf (companion.events, companion.journal) is listed leaf by leaf, so every change is a plain value.
-        const from = isRecord(now[key]) ? now[key] : {};
-        for (const sub of Object.keys(to)) {
-          if (!sameValue(to[sub], from[sub])) changes.push({ part, target: 'settings', field: `${section}.${key}.${sub}`, from: cloneValue(from[sub]), to: cloneValue(to[sub]) });
-        }
-        continue;
-      }
       changes.push({ part, target: 'settings', field: `${section}.${key}`, from: cloneValue(now[key]), to: cloneValue(to) });
     }
   };
@@ -998,8 +956,6 @@ function nextCatState(current: PersistedCat, profile: GizeProfile, parts: Profil
       next.stats = StatsSchema.parse({ bond: NEW_CAT_BOND });
       next.drives = DrivesSchema.parse({});
       next.memory = MemorySchema.parse({});
-      // The journal and event history belong to the cat they were written for.
-      next.world = WorldMemorySchema.parse({});
       next.memory.lastSeenAt = clock ?? 0;
       next.memory.counters.sessions = 1;
     }

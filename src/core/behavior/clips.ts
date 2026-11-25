@@ -60,9 +60,9 @@ export const CLIP_MAP: Readonly<Record<BehaviorState, Partial<Record<Phase, Clip
   // 'sit' and 'stretch' lead into the yawn (a small settling sequence before sleep, simLaser.ts).
   fallingAsleep: { main: 'yawn', yawn: 'yawn', loaf: 'loaf', sleep: 'sleep', sit: 'sit', stretch: 'stretch' },
   idle: { main: 'sit', stand: 'stand', sit: 'sit', meow: 'meow', stretch: 'stretch' },
-  // 'stalk' and 'sprint' are the world-event body's gaits (a sneak up on a prop, a dash away from a wave).
-  walking: { main: 'locomotion', approach: 'locomotion', arrived: 'stand', crouch: 'crouch', slink: 'slinkGait', stalk: 'stalkGait', sprint: 'sprintGait', sit: 'sit', pawAt: 'pawAt', loaf: 'loaf' },
-  running:{ main: 'locomotion', approach: 'locomotion', arrived: 'stand', sprint: 'sprintGait' },
+  // 'sit', 'pawAt' and 'loaf' while walking are the poses of Laser Mode's hold (simLaser.ts).
+  walking: { main: 'locomotion', approach: 'locomotion', arrived: 'stand', crouch: 'crouch', slink: 'slinkGait', sit: 'sit', pawAt: 'pawAt', loaf: 'loaf' },
+  running: { main: 'locomotion', approach: 'locomotion', arrived: 'stand', sprint: 'sprintGait' },
   chasingCursor: { main: 'locomotion', approach: 'locomotion', stalk: 'stalkGait', pawAt: 'pawAt', look: 'sit', notice: 'crouch', crouch: 'crouch', bat: 'pawAt', swat: 'swat' },
   watchingCursor: { main: 'sit', crouch: 'crouch', loaf: 'loaf' },
   curious: { main: 'sit', approach: 'locomotion', look: 'sit' },

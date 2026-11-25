@@ -1,0 +1,114 @@
+{
+  "kind": "gizeverse-character-profile",
+  "format": {
+    "major": 1,
+    "minor": 1
+  },
+  "character": "cat",
+  "exportedAt": "2026-09-10T08:30:00.000Z",
+  "app": {
+    "version": "1.6.0",
+    "host": "win32"
+  },
+  "cat": {
+    "name": "Pamuk",
+    "catId": "cat-0123456789abcdef",
+    "bornAt": 1767225600000,
+    "traits": {
+      "curiosity": 0.72,
+      "playfulness": 0.61,
+      "affection": 0.55,
+      "confidence": 0.41,
+      "energyLevel": 0.52,
+      "laziness": 0.31,
+      "startleSensitivity": 0.47
+    }
+  },
+  "appearance": {
+    "skin": "tuxedo",
+    "style": "pixel",
+    "size": 1.25,
+    "opacity": 0.8,
+    "animationSpeed": 1.2,
+    "shadow": false,
+    "emotes": false
+  },
+  "preferences": {
+    "behavior": {
+      "movementSpeed": 1.3,
+      "autonomy": 0.35,
+      "cursorPlay": 0.2,
+      "attentionSeeking": 0.7,
+      "activitySensitivity": 0.25,
+      "sleepAfterIdleMinutes": 12,
+      "reactToTyping": false,
+      "reactToWindows": false,
+      "fullscreenBehavior": "quiet",
+      "disabledBehaviors": ["zoomies", "tabStrips"],
+      "chaseDurationSec": 7.5,
+      "exploration": 0.15,
+      "heights": 0.9,
+      "mischief": 0.05,
+      "workDisruption": 0.65,
+      "stayLength": 0.8,
+      "disabledExtras": ["pounce", "slips", "explorerTabs"]
+    },
+    "interaction": {
+      "petting": true,
+      "dragging": false,
+      "throwing": false,
+      "patience": 0.85,
+      "reactionIntensity": 0.15
+    },
+    "sound": {
+      "enabled": true,
+      "volume": 0.75,
+      "cat": false,
+      "world": false
+    },
+    "companion": {
+      "personality": "shy",
+      "events": {
+        "enabled": false,
+        "rare": false,
+        "pace": 1.5,
+        "disabled": ["mouseEncounter", "tinyDragon"]
+      },
+      "reducedMotion": true,
+      "journal": {
+        "enabled": false
+      }
+    }
+  },
+  "memory": {
+    "counters": {
+      "pets": 120,
+      "clicks": 44,
+      "doubleClicks": 9,
+      "drags": 17,
+      "throws": 3,
+      "chasesStarted": 21,
+      "chasesEngaged": 15,
+      "chasesIgnored": 6,
+      "attentionRequests": 12,
+      "attentionAnswered": 8,
+      "windowsInspected": 33,
+      "naps": 56,
+      "sessions": 40,
+      "hunts": 13,
+      "pounces": 7,
+      "excursions": 19,
+      "surfaceHops": 11,
+      "edgeClimbs": 4,
+      "slips": 2,
+      "hardLandings": 1
+    },
+    "learned": {
+      "petRatePerHour": 3.5,
+      "cursorPlayAcceptance": 0.7,
+      "attentionAcceptance": 0.4,
+      "roughRatePerHour": 0.2
+    },
+    "bond": 0.64
+  }
+}

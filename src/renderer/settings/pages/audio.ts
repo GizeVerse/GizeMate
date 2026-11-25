@@ -1,5 +1,5 @@
-// Audio: the sound master switch (off by default), the volume and the two kinds of sound. The category
-// switches only matter while the master switch is on, so they are disabled (and say why) while it is off.
+// Audio: the sound master switch (off by default), the volume and the companion's own sounds. That
+// switch only matters while the master switch is on, so it is disabled (and says why) while it is off.
 import type { AppStatus } from '../../../shared/ipc';
 import type { PageContext, PageView } from '../context';
 import { group, page, setNote, sliderRow, toggleRow } from '../controls';
@@ -12,7 +12,7 @@ const A = S.appearance;
 const U = S.audio;
 
 /** v1.2 (ADR 0003 §10) and Living Companion: the settings the Audio page has controls for. */
-export const SOUND_FIELD_IDS: readonly FieldId[] = [fieldId('sound', 'enabled'), fieldId('sound', 'volume'), fieldId('sound', 'cat'), fieldId('sound', 'world')];
+export const SOUND_FIELD_IDS: readonly FieldId[] = [fieldId('sound', 'enabled'), fieldId('sound', 'volume'), fieldId('sound', 'cat')];
 
 /**
  * The master switch's and the volume's descriptions (1.4.0): Windows (and no platform report) keeps the
@@ -31,14 +31,13 @@ export function audioPage(ctx: PageContext): PageView {
   const master = toggleRow(ctx, 'sound', 'enabled', { title: U.masterTitle, desc: soundText.sound, icon: 'volume' });
   const volume = sliderRow(ctx, NUMERIC_FIELDS.soundVolume, { title: A.volumeTitle, desc: soundText.volume, icon: 'volume' });
   const cat = toggleRow(ctx, 'sound', 'cat', { title: U.catTitle, desc: U.catDesc, icon: 'heart' });
-  const world = toggleRow(ctx, 'sound', 'world', { title: U.worldTitle, desc: U.worldDesc, icon: 'sparkle' });
   const masterDescEl = master.parts.row.querySelector<HTMLElement>('.row-desc');
   const volumeDescEl = volume.parts.row.querySelector<HTMLElement>('.row-desc');
 
   const element = page(S.nav.audio, [
     h('p', { class: 'page-note' }, [icon('info'), h('span', { text: deviceWords(U.intro, wording) })]),
     group(U.groupMaster, [master.parts.row, volume.parts.row]),
-    group(U.groupKinds, [cat.parts.row, world.parts.row]),
+    group(U.groupKinds, [cat.parts.row]),
   ]);
 
   ctx.store.subscribe((view) => {
@@ -51,10 +50,8 @@ export function audioPage(ctx: PageContext): PageView {
     const on = ctx.store.intended('sound', 'enabled');
     volume.setDisabled(!on);
     cat.setDisabled(!on);
-    world.setDisabled(!on);
     setNote(volume.parts.note, on ? null : A.volumeNeedsSound, 'info');
     setNote(cat.parts.note, on ? null : U.needsSound, 'info');
-    setNote(world.parts.note, on ? null : U.needsSound, 'info');
   });
   return { id: 'audio', title: S.nav.audio, element };
 }

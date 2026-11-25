@@ -152,7 +152,6 @@ export function createCharacterRuntime(deps: CharacterRuntimeDeps, initial: { ch
     host.setPaused(oldHost.paused);
     host.setHidden(oldHost.hidden);
     if (oldHost.laserActive) host.setLaserMode(true);
-    if (oldHost.eventsPaused) host.setEventsPaused(true);
     // A fresh companion gets its file at once, so a crash right after the swap leaves a valid one.
     store.saveSync();
     if (wasRunning) host.start();

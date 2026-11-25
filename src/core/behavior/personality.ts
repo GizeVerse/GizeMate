@@ -1,6 +1,6 @@
 // Creating a new cat: identity and randomised (seeded) personality traits.
 import type { PersistedCat, Stats, Traits } from '../../shared/catState';
-import { CAT_STATE_SCHEMA_VERSION, DrivesSchema, MemorySchema, StatsSchema, WorldMemorySchema } from '../../shared/catState';
+import { CAT_STATE_SCHEMA_VERSION, DrivesSchema, MemorySchema, StatsSchema } from '../../shared/catState';
 import { getCharacter } from '../../shared/characters/registry';
 import { drawSevenTraits, storedFromSeven } from '../../shared/characters/seven';
 import { DEFAULT_CHARACTER, type CharacterId } from '../../shared/characters/types';
@@ -106,7 +106,6 @@ export function newPersistedCat(random: Random, nowEpochMs: number, character: C
     stats: defaultStats(),
     memory,
     drives,
-    world: WorldMemorySchema.parse({}),
     lastPosition: null,
     savedAt: now,
   };

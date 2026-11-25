@@ -39,8 +39,8 @@ describe('four areas in both panels', () => {
   it('every setting field the old panels edited is still wired somewhere in the new structure', () => {
     const fields = [
       'catName', 'skin', 'activeCharacter', 'language', 'characterName', 'characterSkin', 'style', 'size', 'shadow', 'emotes',
-      'soundEnabled', 'volume', 'soundCat', 'soundWorld', 'personality', 'eventsEnabled', 'rareEvents', 'reducedMotion', 'journalEnabled',
-      'eventPace', 'eventToggle', 'preset', 'movementSpeed', 'autonomy', 'cursorPlay', 'sleepMinutes', 'petting', 'dragging', 'throwing', 'behaviorToggle',
+      'soundEnabled', 'volume', 'soundCat', 'personality', 'reducedMotion',
+      'preset', 'movementSpeed', 'autonomy', 'cursorPlay', 'sleepMinutes', 'petting', 'dragging', 'throwing', 'behaviorToggle',
     ];
     for (const f of fields) expect(ALL, f).toContain(`field: '${f}'`);
   });

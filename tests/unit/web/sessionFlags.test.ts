@@ -1,6 +1,5 @@
-// Laser mode and the events pause are session-only (src/web/sessionFlags.ts): off unless a record says
-// otherwise, never throwing on blocked or corrupt storage. Written for the Living Companion sprint and
-// NOT RUN by the agent that wrote it (owner rule: no tests).
+// Laser mode is session-only (src/web/sessionFlags.ts): off unless a record says otherwise, never
+// throwing on blocked or corrupt storage.
 import { describe, expect, it } from 'vitest';
 import { NO_SESSION_FLAGS, parseSessionFlags, readSessionFlags, SESSION_FLAGS_KEY, writeSessionFlags } from '../../../src/web/sessionFlags';
 import type { StorageLike } from '../../../src/web/storage';
@@ -20,15 +19,17 @@ describe('session flags', () => {
   });
 
   it('read only strict booleans', () => {
-    expect(parseSessionFlags('{"laser":true,"eventsPaused":false}')).toEqual({ laser: true, eventsPaused: false });
-    expect(parseSessionFlags('{"laser":"yes","eventsPaused":1}')).toEqual(NO_SESSION_FLAGS);
+    expect(parseSessionFlags('{"laser":true}')).toEqual({ laser: true });
+    expect(parseSessionFlags('{"laser":"yes"}')).toEqual(NO_SESSION_FLAGS);
+    // A record written by 1.6.0 (with the removed events pause) still reads its laser flag.
+    expect(parseSessionFlags('{"laser":true,"eventsPaused":true}')).toEqual({ laser: true });
   });
 
-  it('round trip through storage, holding two booleans and nothing else', () => {
+  it('round trip through storage, holding one boolean and nothing else', () => {
     const store = memory();
-    expect(writeSessionFlags(() => store, { laser: true, eventsPaused: true })).toBe(true);
-    expect(JSON.parse(store.data.get(SESSION_FLAGS_KEY) ?? '{}')).toEqual({ laser: true, eventsPaused: true });
-    expect(readSessionFlags(() => store)).toEqual({ laser: true, eventsPaused: true });
+    expect(writeSessionFlags(() => store, { laser: true })).toBe(true);
+    expect(JSON.parse(store.data.get(SESSION_FLAGS_KEY) ?? '{}')).toEqual({ laser: true });
+    expect(readSessionFlags(() => store)).toEqual({ laser: true });
     writeSessionFlags(() => store, NO_SESSION_FLAGS);
     expect(readSessionFlags(() => store)).toEqual(NO_SESSION_FLAGS);
   });
@@ -38,8 +39,8 @@ describe('session flags', () => {
       throw new Error('SecurityError');
     };
     expect(readSessionFlags(blocked)).toEqual(NO_SESSION_FLAGS);
-    expect(writeSessionFlags(blocked, { laser: true, eventsPaused: false })).toBe(false);
-    expect(writeSessionFlags(() => null, { laser: true, eventsPaused: false })).toBe(false);
+    expect(writeSessionFlags(blocked, { laser: true })).toBe(false);
+    expect(writeSessionFlags(() => null, { laser: true })).toBe(false);
     const throwing: StorageLike = {
       getItem: () => {
         throw new Error('x');
@@ -49,6 +50,6 @@ describe('session flags', () => {
       },
     };
     expect(readSessionFlags(() => throwing)).toEqual(NO_SESSION_FLAGS);
-    expect(writeSessionFlags(() => throwing, { laser: false, eventsPaused: true })).toBe(false);
+    expect(writeSessionFlags(() => throwing, { laser: false })).toBe(false);
   });
 });

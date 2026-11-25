@@ -3,7 +3,6 @@
 // decides which overlays draw the cat.
 import { CAT_BASE_HEIGHT_DIP, CAT_BASE_WIDTH_DIP, type CatRenderState } from '../../shared/cat';
 import type { CharacterId, CharacterModule } from '../../shared/characters/types';
-import { MAX_PROPS, type RenderProp } from '../../shared/companion';
 import { rectIntersection, type Point, type Rect } from '../../shared/geometry';
 import type { Settings } from '../../shared/settings';
 import type { SimOutput } from '../../shared/sim';
@@ -52,8 +51,8 @@ export interface RenderMapContext {
   soundVolume?: number;
   /**
    * Living Companion: the target overlay's display bounds (physical px, the same space as SimOutput).
-   * With it, only the props that reach this display are sent and the laser dot goes only to the
-   * display that holds it; without it every prop is sent and the laser is passed through as given.
+   * With it the laser dot goes only to the display that holds it; without it the laser is passed
+   * through as given.
    */
   displayBoundsPx?: Rect;
   /** Living Companion: the cursor position in world px while Laser Mode is on; null/absent = no dot. */
@@ -66,48 +65,6 @@ export interface RenderMapContext {
   character?: CharacterId;
   /** GizeMate: palette id of the active character (free string for non-cat characters); absent = appearance.skin. */
   skin?: string;
-}
-
-/**
- * How far past a prop's anchor (in px, from its nominal width) its drawing can reach: just over one
- * size in any direction plus slack for the outline. The renderer's propsBounds pads the same.
- */
-const propReachPx = (size: number): number => (Number.isFinite(size) ? Math.max(0, size) * 1.1 + 16 : 16);
-
-/** True when the prop's drawn extent (world px) touches `bounds`. Non-finite positions never do. */
-export function propTouchesBounds(p: RenderProp, bounds: Rect): boolean {
-  if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) return false;
-  const r = propReachPx(p.size);
-  return p.x + r >= bounds.x && p.x - r <= bounds.x + bounds.width && p.y + r >= bounds.y && p.y - r <= bounds.y + bounds.height;
-}
-
-/** Ids of displays that show at least one of the sim's props, whether or not the cat is there. */
-export function displaysShowingProps(out: SimOutput, displays: readonly DisplayGeometry[], hidden: boolean): Set<string> {
-  const ids = new Set<string>();
-  if (hidden || !out.props || out.props.length === 0) return ids;
-  for (const d of displays) {
-    for (let i = 0; i < out.props.length && i < MAX_PROPS; i++) {
-      if (propTouchesBounds(out.props[i]!, d.workAreaPx)) {
-        ids.add(d.id);
-        break;
-      }
-    }
-  }
-  return ids;
-}
-
-/** The props for one overlay: world px to overlay-local DIP (sizes divide by the scale factor), at most MAX_PROPS. */
-export function mapProps(props: readonly RenderProp[], ctx: Pick<RenderMapContext, 'toLocalDip' | 'scaleFactor' | 'displayBoundsPx'>): RenderProp[] {
-  const sf = ctx.scaleFactor > 0 ? ctx.scaleFactor : 1;
-  const out: RenderProp[] = [];
-  for (let i = 0; i < props.length && out.length < MAX_PROPS; i++) {
-    const p = props[i]!;
-    if (ctx.displayBoundsPx && !propTouchesBounds(p, ctx.displayBoundsPx)) continue;
-    const at = ctx.toLocalDip({ x: p.x, y: p.y });
-    if (!Number.isFinite(at.x) || !Number.isFinite(at.y)) continue;
-    out.push({ id: p.id, kind: p.kind, x: at.x, y: at.y, size: finiteOr(p.size / sf, 0), dir: p.dir, alpha: clamp01(p.alpha), p: clamp01(p.p), rot: finiteOr(p.rot, 0), variant: p.variant });
-  }
-  return out;
 }
 
 /** The laser dot in this overlay's local DIP, or null when it is off, broken, or on another display. */
@@ -205,7 +162,6 @@ export function mapRenderState(out: SimOutput, appearance: ResolvedAppearance, c
       ? { sound: { kind: out.sound.kind, at: out.sound.at, ...(ctx.soundVolume !== undefined && Number.isFinite(ctx.soundVolume) ? { volume: clamp01(ctx.soundVolume) } : {}) } }
       : {}),
     // Living Companion: only the fields the sim/host gave, so a snapshot without them is unchanged.
-    ...(out.props !== undefined ? { props: mapProps(out.props, ctx) } : {}),
     ...(out.mood !== undefined ? { mood: out.mood } : {}),
     ...(out.sleepDepth !== undefined && Number.isFinite(out.sleepDepth) ? { sleepDepth: clamp01(out.sleepDepth) } : {}),
     ...(ctx.laser !== undefined ? { laser: mapLaser(ctx.laser, ctx) } : {}),
@@ -217,7 +173,7 @@ export function mapRenderState(out: SimOutput, appearance: ResolvedAppearance, c
 
 /** Final "nothing to draw" frame for an overlay the cat just left. */
 export function hiddenRenderState(previous: CatRenderState, seq: number, simNow: number): CatRenderState {
-  // Props and the laser dot go with the cat: the overlay draws nothing and keeps no residue.
+  // The laser dot goes with the cat: the overlay draws nothing and keeps no residue.
   return {
     ...previous,
     seq,
@@ -225,7 +181,6 @@ export function hiddenRenderState(previous: CatRenderState, seq: number, simNow:
     visible: false,
     emote: null,
     snap: true,
-    ...(previous.props !== undefined ? { props: [] } : {}),
     ...(previous.laser !== undefined ? { laser: null } : {}),
   };
 }

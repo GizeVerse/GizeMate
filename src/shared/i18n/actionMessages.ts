@@ -5,11 +5,8 @@
 export const ACTION_MESSAGES = {
   personalityReset: 'Personality reset.',
   historyCleared: 'Interaction history cleared.',
-  journalCleared: 'Journal cleared.',
   outlinesUnavailable: 'Surface outlines are not available.',
   laserUnavailable: 'Laser mode is not available.',
-  eventsUnavailable: 'World events are not available.',
-  journalUnavailable: 'The journal is not available.',
   loginItemsMacOnly: 'Login Items settings exist on macOS only.',
   notOnScreen: 'Your companion is not on screen.',
   actionFailed: 'Something went wrong; details are in the log.',

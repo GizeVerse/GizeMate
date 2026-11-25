@@ -282,7 +282,7 @@ describe('Customize edits the ACTIVE character', () => {
     const s = store();
     const view = createCustomizeView({ getSettings: s.get, apply: s.apply });
     const switches = el(view.root).findAll((e) => e.attrs.get('role') === 'switch');
-    expect(switches.length).toBeGreaterThan(30); // behaviour, 26+ world events, animation, interactions
+    expect(switches.length).toBeGreaterThanOrEqual(7); // behaviour (2), animation (2), interactions (3)
     for (const sw of switches) sw.click();
     // Every click produced a patch (hunting is two: the chase and the pounce) and the allow-list refused none.
     expect(s.state.patches.length).toBeGreaterThanOrEqual(switches.length);

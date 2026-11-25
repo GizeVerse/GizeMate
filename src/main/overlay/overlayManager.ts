@@ -21,7 +21,7 @@ import { WIN32_OVERLAY_PROFILE, type OverlayProfile } from './overlayProfile';
 import { createOverlayShell, createOverlayWindow, overlayUrl, type OverlayShell } from './overlayWindow';
 import { appearanceFor, bodyMargins } from '../characterIdentity';
 import { getCharacter } from '../../shared/characters/registry';
-import { displaysShowingCat, displaysShowingProps, hiddenRenderState, mapRenderState } from './renderMapping';
+import { displaysShowingCat, hiddenRenderState, mapRenderState } from './renderMapping';
 import { surfaceLinesForDisplay, type SurfaceLinesSink } from './surfaceLines';
 
 const DISPLAY_DEBOUNCE_MS = 300;
@@ -900,10 +900,9 @@ export function createOverlayManager(opts: OverlayManagerOptions): OverlayManage
     const movementSpeed = settingsNow.behavior.movementSpeed;
     const world = opts.display.world;
     const catShowing = displaysShowingCat(out, world.displays, appearance, hidden, character === undefined ? undefined : bodyMargins(getCharacter(character)));
-    // Props and the laser dot also show where the cat is not (an event or the cursor on another
-    // display); the cat itself being hidden or out of sight clears the dot.
+    // The laser dot also shows where the cat is not (the cursor on another display); the cat itself
+    // being hidden or out of sight clears the dot.
     const showing = new Set(catShowing);
-    displaysShowingProps(out, world.displays, hidden).forEach((id) => showing.add(id));
     const laserOn = extras?.laser !== undefined;
     const laserPoint = laserOn && extras?.laser && !hidden && out.visible ? extras.laser : null;
     const accessory = opts.getAccessory?.();
@@ -952,7 +951,7 @@ export function createOverlayManager(opts: OverlayManagerOptions): OverlayManage
           // The cat is the default when absent.
           ...(character !== undefined ? { character } : {}),
         });
-        // An overlay that shows only props or the dot still gets a visible frame: the cat's own
+        // An overlay that shows only the dot still gets a visible frame: the cat's own
         // visibility is about the cat, which is not drawn there (it lies on another display).
         if (!catShowing.has(e.displayId) && !holdsPress && !state.visible) state.visible = true;
         if (state.laser) laserSentNow = true;

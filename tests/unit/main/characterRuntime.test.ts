@@ -53,7 +53,6 @@ function fakeHost(id: string, log: string[]): CatHost & { calls: string[] } {
     paused: false,
     hidden: false,
     laserActive: false,
-    eventsPaused: false,
     timeScale: 1,
     start() {
       h.running = true;
@@ -73,9 +72,6 @@ function fakeHost(id: string, log: string[]): CatHost & { calls: string[] } {
     },
     setLaserMode(v: boolean) {
       h.laserActive = v;
-    },
-    setEventsPaused(v: boolean) {
-      h.eventsPaused = v;
     },
     setTimeScale(v: number) {
       h.timeScale = v;
@@ -151,7 +147,6 @@ describe('character runtime: the swap', () => {
     first.setHidden(true);
     first.setTimeScale(4);
     first.setLaserMode(true);
-    first.setEventsPaused(true);
     runtime.swapTo('fox');
     const next = runtime.host;
     expect(next).not.toBe(first);
@@ -160,7 +155,6 @@ describe('character runtime: the swap', () => {
     expect(next.hidden).toBe(true);
     expect(next.timeScale).toBe(4);
     expect(next.laserActive).toBe(true);
-    expect(next.eventsPaused).toBe(true);
     expect(next.running).toBe(false);
     expect(first.running).toBe(false);
   });

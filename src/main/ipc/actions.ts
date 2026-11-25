@@ -30,10 +30,6 @@ export interface ActionTargets {
   setSurfaceOutlines?(on: boolean): void;
   /** Living Companion Laser Mode (session-only, never persisted; the host owns the state). */
   setLaserMode?(on: boolean): void;
-  /** Living Companion: pauses or resumes the world-event schedule for this session (never persisted). */
-  setEventsPaused?(paused: boolean): void;
-  /** Living Companion: clears the journal and the event history behind it, then saves. */
-  clearJournal?(): void;
   /**
    * 1.4.0, macOS only: opens System Settings › General › Login Items at a constant URL (never one
    * from a renderer). Absent elsewhere, where the action reports failure.
@@ -126,15 +122,6 @@ export function createActionRunner(deps: {
         if (!targets.setLaserMode) return { ok: false, message: ACTION_MESSAGES.laserUnavailable };
         targets.setLaserMode(action === 'startLaserMode');
         return { ok: true };
-      case 'pauseEvents':
-      case 'resumeEvents':
-        if (!targets.setEventsPaused) return { ok: false, message: ACTION_MESSAGES.eventsUnavailable };
-        targets.setEventsPaused(action === 'pauseEvents');
-        return { ok: true };
-      case 'clearJournal':
-        if (!targets.clearJournal) return { ok: false, message: ACTION_MESSAGES.journalUnavailable };
-        targets.clearJournal();
-        return { ok: true, message: ACTION_MESSAGES.journalCleared };
       case 'openLoginItemsSettings':
         if (!targets.openLoginItemsSettings) return { ok: false, message: ACTION_MESSAGES.loginItemsMacOnly };
         return targets.openLoginItemsSettings();

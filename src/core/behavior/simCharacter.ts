@@ -1,7 +1,7 @@
 // The cat simulation, layer 10 of 10: the active character (GizeMate). Everything a CharacterModule
 // changes about behaviour that the shared layers do not already read from it: the clip the character
 // actually draws (locomotion style, aliases), its stimulus reactions (petted, held, startled, cursor
-// near, laser, world props), the signature actions (autonomous, weighted, cooldown-limited, interruptible
+// near, laser), the signature actions (autonomous, weighted, cooldown-limited, interruptible
 // one-offs: lead-in, optional travel or teleport, main clip, emote, sound) and their runtime.
 //
 // The cat's module is all-neutral (no signatures, no reactions, every multiplier 1, every clip listed):
@@ -25,8 +25,6 @@ import { mulberry32 } from './random';
 
 /** How long a reaction's mood nudge shows when the spec gives no duration, ms. */
 const DEFAULT_REACTION_MS = 2500;
-/** A prop within this many body widths of the character triggers its reaction. */
-const PROP_REACT_BL = 6;
 /** Travel steps end within this many body widths of their goal. */
 const TRAVEL_ARRIVE_BL = 0.3;
 /** A cursor within this many body widths counts as near (the cursorNear requirement). */
@@ -65,8 +63,6 @@ export abstract class SimCharacter extends SimLaser {
   private pendingSigId: string | null = null;
   private readonly tuning: CharacterTuning | null = isNeutral(this.character) ? null : { ...multipliersOf(this.character), signatures: [] };
   private moodNudge: { mood: Mood; until: number } | null = null;
-  /** The activity a prop reaction already fired for (once per activity). */
-  private propReactedAct: Activity | null = null;
 
   // ---- clips -------------------------------------------------------------------------------------------
 
@@ -107,30 +103,7 @@ export abstract class SimCharacter extends SimLaser {
         break;
     }
     if (a.variant === 'laser' && (raw === 'stand' || raw === 'sit')) return r.laser;
-    if (a.variant === 'event' && (raw === 'stand' || raw === 'sit' || raw === 'crouch')) return this.propReaction();
     return undefined;
-  }
-
-  /** The reaction of the nearest prop the character has a spec for, within PROP_REACT_BL body widths. */
-  private propReaction(): ReactionSpec | undefined {
-    const r = this.character.reactions;
-    const m = this.mover;
-    let best: ReactionSpec | undefined;
-    let bestD = PROP_REACT_BL * m.bodyWidth;
-    for (const p of this.props) {
-      const spec = r[p.kind];
-      if (!spec) continue;
-      const d = Math.abs(p.x - m.x);
-      if (d <= bestD) {
-        bestD = d;
-        best = spec;
-      }
-    }
-    if (best && this.propReactedAct !== this.act) {
-      this.propReactedAct = this.act;
-      this.fireReaction(best);
-    }
-    return best;
   }
 
   /** A reaction's emote, sound and mood nudge (its clip is applied by charClip). */
@@ -174,7 +147,7 @@ export abstract class SimCharacter extends SimLaser {
     const sigs = this.character.behavior.signatures;
     if (sigs.length === 0 || this.mode !== 'normal') return [];
     const m = this.mover;
-    if (m.held || m.airborne || m.onWall || this.laserModeOn() || this.worldEventSnapshot() !== null || this.props.length > 0) return [];
+    if (m.held || m.airborne || m.onWall || this.laserModeOn()) return [];
     const stay = this.stay !== null;
     const onLedge = m.attachedSurface !== null;
     const cursor = this.cursorInfo();

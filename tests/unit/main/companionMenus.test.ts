@@ -44,10 +44,10 @@ describe('Living Companion menu items', () => {
     expect(enabled(trayMenuModel({ ...base, hidden: true }), 'startLaserMode')).toBe(false);
   });
 
-  it('toggles Pause and Resume world events', () => {
-    expect(label(trayMenuModel(base), 'pauseEvents')).toBe('Pause world events');
-    expect(label(catContextMenuModel({ ...base, eventsPaused: true }), 'resumeEvents')).toBe('Resume world events');
-    expect(find(trayMenuModel({ ...base, eventsPaused: true }), 'pauseEvents')).toBeUndefined();
-    expect(enabled(trayMenuModel({ ...base, paused: true }), 'pauseEvents')).toBe(true);
+  it('offers no world-event item in either menu', () => {
+    for (const items of [trayMenuModel(base), catContextMenuModel(base)]) {
+      const text = JSON.stringify(items);
+      expect(text).not.toMatch(/pauseEvents|resumeEvents|world event/i);
+    }
   });
 });

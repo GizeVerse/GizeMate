@@ -18,7 +18,6 @@ vi.mock('../../../../src/shared/characters/registry', async (importOriginal) => 
 
 import { createCatSim, mulberry32, newPersistedCat } from '../../../../src/core/behavior';
 import { scoreAll } from '../../../../src/core/behavior/utility';
-import { chooseEvent, canOffer, EVENT_CATALOG, NORMAL_POOL } from '../../../../src/core/events';
 import { teleportTarget, traitBiasFactor, signatureWeight, buildSteps, type SignatureContext } from '../../../../src/core/behavior/character';
 import { ALIEN_MODULE } from '../../../../src/shared/characters/alien';
 import { CAT_MODULE } from '../../../../src/shared/characters/cat';
@@ -27,7 +26,6 @@ import { GHOST_MODULE } from '../../../../src/shared/characters/ghost';
 import { CHARACTERS } from '../../../../src/shared/characters/registry';
 import { SLIME_MODULE } from '../../../../src/shared/characters/slime';
 import { sevenTraitsOf } from '../../../../src/shared/characters/seven';
-import { WORLD_EVENT_IDS } from '../../../../src/shared/companion';
 import { decisionView, Harness, insideAnyWorkArea, SINGLE, scoreOf, settingsWith, WAKE_MS } from './fixtures';
 
 const MIN = 60_000;
@@ -224,53 +222,6 @@ describe('personality moves behaviour', () => {
     withModule(mod, () => {
       expect(starts(0.95, 0.95)).toBeGreaterThan(starts(0.05, 0.05));
     });
-  });
-});
-
-describe('event affinity', () => {
-  const ctx = { stage: { x: 0, y: 0, width: 1920, height: 1040 }, bodyW: 84, localHour: 14, reducedMotion: false, rare: false, disabled: [] as never[] };
-
-  it('0 disables an event for the character (canOffer and every draw), others keep their weight', () => {
-    const only = NORMAL_POOL.find((id) => canOffer(EVENT_CATALOG[id], ctx)) as (typeof NORMAL_POOL)[number];
-    const affinity: Partial<Record<(typeof WORLD_EVENT_IDS)[number], number>> = {};
-    for (const id of WORLD_EVENT_IDS) if (id !== only) affinity[id] = 0;
-    for (const id of WORLD_EVENT_IDS) expect(canOffer(EVENT_CATALOG[id], { ...ctx, affinity }) || id === only).toBe(id === only ? true : false);
-    const r = mulberry32(4);
-    for (let i = 0; i < 40; i++) expect(chooseEvent(r, { ...ctx, affinity }, [], WALL)).toBe(only);
-  });
-
-  it('a weight above 1 makes an event more frequent, below 1 rarer', () => {
-    const pick = (aff: Partial<Record<string, number>>): number => {
-      const r = mulberry32(8);
-      let n = 0;
-      for (let i = 0; i < 600; i++) if (chooseEvent(r, { ...ctx, affinity: aff }, [], WALL) === 'butterflyEncounter') n++;
-      return n;
-    };
-    const base = pick({});
-    expect(pick({ butterflyEncounter: 4 })).toBeGreaterThan(base);
-    expect(pick({ butterflyEncounter: 0.2 })).toBeLessThan(base);
-  });
-
-  it('inside a running sim, a character whose affinity is 0 for every event but one only ever sees that one', () => {
-    const allowed = 'butterflyEncounter';
-    const affinity: Record<string, number> = {};
-    for (const id of WORLD_EVENT_IDS) if (id !== allowed) affinity[id] = 0;
-    const mod = testModule(CAT_MODULE, { id: 'ghost', behavior: { eventAffinity: Object.freeze(affinity) } });
-    const settings = settingsWith({});
-    settings.companion.events.enabled = true;
-    settings.companion.events.rare = false;
-    settings.companion.events.pace = 2;
-    const seen = new Set<string>();
-    withModule(mod, () => {
-      const h = new Harness({ seed: 3, character: 'ghost', settings });
-      h.run(4 * 60 * MIN, 250, (hh) => {
-        const id = hh.last?.worldEvent?.id;
-        if (id) seen.add(id);
-        return [];
-      });
-    });
-    expect(seen.size).toBeGreaterThan(0);
-    expect([...seen]).toEqual([allowed]);
   });
 });
 

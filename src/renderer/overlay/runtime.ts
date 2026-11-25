@@ -3,11 +3,10 @@
 // (frameRate.ts), clears and redraws only dirty regions, reports the hit region and
 // forwards pointer input. Never decides behaviour.
 import type { CatRenderState } from '../../shared/cat';
-import type { RenderProp } from '../../shared/companion';
 import type { OverlayApi, OverlayConfig } from '../../shared/ipc';
 import type { Ctx2D } from './cat/draw';
 import { CALM_FRAME_MS, FramePacer, FULL_RATE_MS } from './frameRate';
-import { blendProps, drawLaser, drawProps, laserBounds, propsBounds, type PropRect } from './props';
+import { drawLaser, laserBounds, type PropRect } from './props';
 import { HIT_REFRESH_MS, HitRegionReporter } from './hitRegion';
 import { attachPointerInput } from './input';
 import { SnapshotInterpolator, type InterpSample } from './interpolation';
@@ -29,7 +28,6 @@ export interface OverlayRuntimeOptions {
 
 const windowViewport = (): { width: number; height: number } => ({ width: window.innerWidth, height: window.innerHeight });
 
-const NO_PROPS: readonly RenderProp[] = [];
 const MAX_FRAME_DT_MS = 250;
 const MAX_CONSECUTIVE_ERRORS = 30;
 const ERROR_REPORT_INTERVAL_MS = 2000;
@@ -91,8 +89,6 @@ export class OverlayRuntime {
   private readonly prevDirty: DeviceRect = { x: 0, y: 0, w: 0, h: 0 };
   private hasPrevDirty = false;
   private readonly curDirty: DeviceRect = { x: 0, y: 0, w: 0, h: 0 };
-  /** Reused by the per-frame prop blend (no allocation of the array per frame). */
-  private readonly propScratch: RenderProp[] = [];
   private layerCanvas: OffscreenCanvas | null = null;
   private layer: Layer | null = null;
   private consecutiveErrors = 0;
@@ -310,12 +306,11 @@ export class OverlayRuntime {
       return;
     }
     const first = this.sample.snapped || !Number.isFinite(this.lastUpdateAt);
-    const props = this.currentProps(st);
     const laser = st.laser ?? null;
     let interval = first ? FULL_RATE_MS : this.scene.frameIntervalMs(this.sample.x, this.sample.y, st);
-    // Animated props and the laser dot keep at least a calm 30 fps even while the cat sleeps; with
-    // neither, the cat's own (slower) pacing applies again.
-    if ((props.length > 0 || laser !== null) && interval > CALM_FRAME_MS) interval = CALM_FRAME_MS;
+    // The laser dot keeps at least a calm 30 fps even while the cat sleeps; without it the cat's own
+    // (slower) pacing applies again.
+    if (laser !== null && interval > CALM_FRAME_MS) interval = CALM_FRAME_MS;
     if (!this.pacer.shouldDraw(now, interval)) return;
 
     const dt = Number.isFinite(this.lastUpdateAt) ? Math.min(MAX_FRAME_DT_MS, Math.max(0, now - this.lastUpdateAt)) : 0;
@@ -328,11 +323,9 @@ export class OverlayRuntime {
       cur.h += Math.round(18 * this.dpr);
       cur.w = Math.max(cur.w, Math.round(220 * this.dpr));
     }
-    // Props and the laser dot join the dirty rect, so what they drew last frame is cleared when they
-    // move or vanish (the previous union is cleared together with this one below).
+    // The laser dot joins the dirty rect, so what it drew last frame is cleared when it moves or
+    // vanishes (the previous union is cleared together with this one below).
     const reduced = st.reducedMotion === true;
-    const propBox = props.length > 0 ? propsBounds(props, st.scale) : null;
-    if (propBox) this.unionDip(cur, propBox);
     const laserBox = laser ? laserBounds(laser.x, laser.y) : null;
     if (laserBox) this.unionDip(cur, laserBox);
     const ctx = this.ctx;
@@ -345,12 +338,8 @@ export class OverlayRuntime {
     } else {
       ctx.clearRect(cur.x, cur.y, cur.w, cur.h);
     }
-    // Props behind the cat, the laser dot over it; neither is part of the hit region (reported from the cat only).
-    if (propBox) {
-      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-      drawProps(ctx, props, { t: this.sample.simTime, scale: st.scale, style: st.style, reducedMotion: reduced, width: this.cssW, height: this.cssH });
-    }
     this.scene.draw(ctx, this.dpr, this.layers);
+    // The laser dot goes over the cat; it is never part of the hit region (reported from the cat only).
     if (laser) {
       ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
       drawLaser(ctx, laser.x, laser.y, { t: this.sample.simTime, reducedMotion: reduced });
@@ -363,16 +352,6 @@ export class OverlayRuntime {
     this.hasPrevDirty = true;
 
     this.hits.update(this.scene.hitRects, this.scene.hitCount, performance.now());
-  }
-
-  /** The props to draw this frame: the current snapshot's, blended by id toward the next one when the render time lies between them. */
-  private currentProps(st: CatRenderState): readonly RenderProp[] {
-    const a = st.props;
-    if (!a || a.length === 0) return NO_PROPS;
-    const next = this.sample.next;
-    const k = this.sample.k ?? 0;
-    if (next && next.props && !next.snap && k > 0) return blendProps(a, next.props, k, this.propScratch);
-    return a;
   }
 
   /** Grows `r` (device px) to cover a DIP rectangle, with the same 2 px of anti-aliasing slack as the cat's rect. */

@@ -149,15 +149,13 @@ const CAT_GOLDEN: Record<string, string> = {
   growl: '5c841425',
   thud: '6dbd0e78',
   squeak: 'a4a131cb',
-  rumble: '09396dec',
   chime: 'd3275f49',
-  splash: 'e7d45981',
 };
 
 describe('the cat voice is unchanged', () => {
   it('matches the golden fingerprints of the original recipes (absent character and "cat" alike)', () => {
     const got: Record<string, string> = {};
-    for (const kind of ['meow', 'chirp', 'trill', 'purr', 'hiss', 'growl', 'thud', 'squeak', 'rumble', 'chime', 'splash'] as const) {
+    for (const kind of ['meow', 'chirp', 'trill', 'purr', 'hiss', 'growl', 'thud', 'squeak', 'chime'] as const) {
       const a = fingerprint(render(kind));
       expect(fingerprint(render(kind, 'cat')), kind).toBe(a);
       got[kind] = a;

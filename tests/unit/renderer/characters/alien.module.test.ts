@@ -1,7 +1,7 @@
 // Module specifics of the alien: the exact clip list, aliases, signatures, reactions, palettes and voice.
 import { describe, expect, it } from 'vitest';
 import { ANIM_CLIPS, type AnimClip } from '../../../../src/shared/cat';
-import { MOODS, PROP_KINDS, WORLD_EVENT_IDS } from '../../../../src/shared/companion';
+import { MOODS } from '../../../../src/shared/companion';
 import { resolveForCharacter, locomotionClip } from '../../../../src/core/behavior/character';
 import { PALETTES } from '../../../../src/renderer/overlay/characters/alien/palettes';
 import { ALIEN_MODULE } from '../../../../src/shared/characters/alien';
@@ -54,14 +54,9 @@ describe('alien module', () => {
     expect(sigs.some((s) => s.movement === 'toward-cursor')).toBe(true);
   });
 
-  it('reacts to the laser, the cursor, petting, holding, a startle and at least eight props, with resolvable clips', () => {
+  it('reacts to the laser, the cursor, petting, holding and a startle, with resolvable clips', () => {
     const r = ALIEN_MODULE.reactions;
-    for (const k of ['laser', 'cursorNear', 'petted', 'held', 'startled'] as const) {
-      expect(r[k], k).toBeDefined();
-    }
-    const props = PROP_KINDS.filter((k) => r[k] !== undefined);
-    expect(props.length).toBeGreaterThanOrEqual(8);
-    for (const k of ['box', 'ghost', 'butterfly', 'leaf'] as const) expect(r[k], k).toBeDefined();
+    expect(Object.keys(r).sort()).toEqual(['cursorNear', 'held', 'laser', 'petted', 'startled']);
     for (const [k, spec] of Object.entries(r)) {
       expect(ALIEN_MODULE.clips, k).toContain(resolveForCharacter(ALIEN_MODULE, spec.clip));
       expect(spec.clip, k).toSatisfy((c: AnimClip) => ALIEN_MODULE.clips.includes(c));
@@ -71,16 +66,6 @@ describe('alien module', () => {
     const longest = Math.max(...Object.values(r).map((s) => s.durationMs ?? 0));
     expect(r.laser?.durationMs).toBe(longest);
     expect(r.laser?.mood).toBe('excited');
-  });
-
-  it('loves technology and the sky, shrugs at storms and water', () => {
-    const a = ALIEN_MODULE.behavior.eventAffinity;
-    expect(Object.keys(a).length).toBeGreaterThanOrEqual(6);
-    for (const id of Object.keys(a)) expect(WORLD_EVENT_IDS as readonly string[]).toContain(id);
-    expect(a.tinyUfo).toBeGreaterThan(2);
-    expect(a.fallingStar).toBeGreaterThan(1.5);
-    expect(a.miniTsunami).toBeLessThan(1);
-    expect(a.thunderstorm).toBeLessThan(1);
   });
 
   it('is curious and lively: explores and follows the cursor more than average, rests less', () => {

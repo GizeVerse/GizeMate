@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "catId": "cat-0123456789abcdef",
+  "bornAt": 1767225600000,
+  "traits": {
+    "curiosity": 0.72,
+    "playfulness": 0.61,
+    "affection": 0.55,
+    "confidence": 0.41,
+    "energyLevel": 0.52,
+    "laziness": 0.31,
+    "startleSensitivity": 0.47
+  },
+  "stats": {
+    "energy": 0.91,
+    "boredom": 0.22,
+    "bond": 0.64,
+    "annoyance": 0.11,
+    "fear": 0.06
+  },
+  "memory": {
+    "favoriteSpots": [{ "displayKey": "display-1", "xFrac": 0.3, "kind": "floor", "score": 4.5, "lastUsedAt": 1788000000000 }],
+    "counters": {
+      "pets": 120,
+      "clicks": 44,
+      "doubleClicks": 9,
+      "drags": 17,
+      "throws": 3,
+      "chasesStarted": 21,
+      "chasesEngaged": 15,
+      "chasesIgnored": 6,
+      "attentionRequests": 12,
+      "attentionAnswered": 8,
+      "windowsInspected": 33,
+      "naps": 56,
+      "sessions": 40,
+      "hunts": 13,
+      "pounces": 7,
+      "excursions": 19,
+      "surfaceHops": 11,
+      "edgeClimbs": 4,
+      "slips": 2,
+      "hardLandings": 1
+    },
+    "preferences": {
+      "petRatePerHour": 3.5,
+      "cursorPlayAcceptance": 0.7,
+      "attentionAcceptance": 0.4,
+      "roughRatePerHour": 0.2
+    },
+    "recent": [
+      { "at": 1788000000000, "kind": "pet" },
+      { "at": 1788000100000, "kind": "play", "detail": "hop" }
+    ],
+    "lastSeenAt": 1788000200000,
+    "totalAwakeMs": 7200000
+  },
+  "drives": {
+    "socialNeed": 0.33,
+    "playNeed": 0.44,
+    "exploreNeed": 0.55,
+    "sleepiness": 0.21,
+    "mischief": 0.31,
+    "huntDrive": 0.29,
+    "irritability": 0.04,
+    "frustration": 0.03,
+    "wariness": 0.02
+  },
+  "world": {
+    "events": [
+      { "id": "mouseEncounter", "at": 1788000000000, "outcome": "watched" },
+      { "id": "goldenButterfly", "at": 1788000100000, "outcome": "watched" }
+    ],
+    "counts": { "mouseEncounter": 4, "goldenButterfly": 1 },
+    "lastEndedAt": 1788000100000,
+    "journal": [{ "id": "mouseEncounter", "at": 1788000000000, "outcome": "watched" }]
+  },
+  "lastPosition": { "displayKey": "display-1", "xFrac": 0.42, "support": "floor" },
+  "savedAt": 1788000300000
+}

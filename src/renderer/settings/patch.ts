@@ -59,8 +59,8 @@ export function readField<S extends SectionKey, K extends FieldKey<S>>(settings:
 const isPlainObject = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 /**
- * Structural equality for setting leaves: primitives, arrays and (Living Companion: companion.events,
- * companion.journal) plain objects of those, so a switch moved back to where it was is not sent.
+ * Structural equality for setting leaves: primitives, arrays and plain objects of those (the
+ * per-character records), so a control moved back to where it was is not sent.
  */
 export function valuesEqual(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) return true;

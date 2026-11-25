@@ -420,8 +420,8 @@ test.describe('GizeMate characters in the real overlay (app REAL, pointer input 
     // ---- render, geometry, hit region, persistence ---------------------------------------------------------
     test(`${id}: runs as the active character, the overlay draws it, the hit region follows the body`, async ({ userData }, info) => {
       test.setTimeout(480_000);
-      // No world events and no emote bubbles: props and bubbles are drawn on the same canvas but are (by design) not part of the hit region.
-      const { app } = await boot(userData, id, {}, { companion: { events: { enabled: false } }, appearance: { emotes: false } });
+      // No emote bubbles: they are drawn on the same canvas but are (by design) not part of the hit region.
+      const { app } = await boot(userData, id, {}, { appearance: { emotes: false } });
       try {
         expect((await hook(app, 'getSettings')).general.activeCharacter).toBe(id);
         await hook(app, 'saveNow');
@@ -787,10 +787,10 @@ test.describe('GizeMate characters in the real overlay (app REAL, pointer input 
       }
     });
 
-    // ---- laser mode and world events ------------------------------------------------------------------------
-    test(`${id}: laser mode chases but never hunts or catches, and a world event makes it react`, async ({ userData }, info) => {
+    // ---- laser mode -----------------------------------------------------------------------------------------
+    test(`${id}: laser mode chases but never hunts or catches`, async ({ userData }, info) => {
       test.setTimeout(240_000);
-      const { app } = await boot(userData, id, {}, { companion: { events: { enabled: true, rare: false, pace: 2 } } });
+      const { app } = await boot(userData, id);
       try {
         const module = getCharacter(id);
         // --- laser ---
@@ -841,41 +841,6 @@ test.describe('GizeMate characters in the real overlay (app REAL, pointer input 
         await hook(app, 'injectCursor', null);
         expect((await hook(app, 'runAction', 'stopLaserMode')) as { ok: boolean }).toMatchObject({ ok: true });
 
-        // --- world event through the real event engine (the schedule runs at x20 until one starts) ---
-        await hook(app, 'setTimeScale', 20);
-        let started: SimOutput | null = null;
-        const tEv = Date.now() + 100_000;
-        while (Date.now() < tEv && !started) {
-          const o = await hook(app, 'getSimOutput');
-          if (o?.worldEvent) started = o;
-          else await sleep(60);
-        }
-        expect(started, 'a world event started within 100 s of wall time').not.toBeNull();
-        await hook(app, 'setTimeScale', 3);
-        const evId = (started as SimOutput).worldEvent!.id;
-        const evClips = new Set<string>();
-        const evStates = new Set<string>();
-        let props = 0;
-        let shot = false;
-        const tObs = Date.now() + 30_000;
-        while (Date.now() < tObs) {
-          const o = await hook(app, 'getSimOutput');
-          if (!o) break;
-          if (o.worldEvent) {
-            evClips.add(o.clip);
-            evStates.add(o.state);
-            props = Math.max(props, o.props?.length ?? 0);
-            if (!shot && (o.props?.length ?? 0) > 0) {
-              shot = true;
-              await shoot(app, id, `event-${evId}`);
-            }
-          } else if (evClips.size > 0) break;
-          await sleep(120);
-        }
-        record(info, `${id} world event`, { event: evId, clips: [...evClips], states: [...evStates], maxProps: props });
-        expect(evClips.size, `the character was observed during the event ${evId}`).toBeGreaterThan(0);
-        expect(props, 'the event drew props (they reach the overlay renderer through the snapshot)').toBeGreaterThan(0);
-        expect(evClips.size + evStates.size, 'clips or states changed during the event').toBeGreaterThanOrEqual(2);
         expect(await logProblems(app)).toEqual({ warn: 0, error: 0 });
       } finally {
         await hook(app, 'injectCursor', null).catch(() => undefined);
