@@ -57,6 +57,7 @@ import type { OverlayInfo, OverlayInteractionStats } from '../../src/main/overla
 import { enablePerMonitorDpiAwareness } from '../integration/uia/realBrowser';
 import { characterStateFile, expect, hook, launchApp, quitApp, readLogLines, test, waitForCat } from './fixtures';
 import { keepTopmost, openOwnWindow, type OwnWindow } from './ownWindows';
+import { win32Probe } from './win32Probe';
 
 const SOAK = process.env.DESKTOP_CAT_E2E_SOAK === '1';
 const SOAK_MIN = Math.max(1, Number(process.env.DESKTOP_CAT_SOAK_MIN ?? '30') || 30);
@@ -424,7 +425,11 @@ test.describe('interaction soak: the real app under random gestures and perturba
       const stats0 = s0;
       const results = Object.fromEntries(GESTURES.map((g): [Gesture, GestureResult] => [g, { attempts: 0, ok: 0, designed: 0, harness: 0, harnessSamples: [], failed: [] }])) as Record<Gesture, GestureResult>;
       const latencyMs: number[] = [];
-      const loopSamples: Array<{ p50Ms: number; p99Ms: number; maxMs: number }> = [];
+      /** The same, per character, so a slow one stands out. */
+      const latencyBy: Partial<Record<CharacterId, number[]>> = {};
+      const loopSamples: Array<{ p50Ms: number; p99Ms: number; maxMs: number; atS: number; since: string[] }> = [];
+      /** What the soak did since the last event-loop sample, so a stall can be laid beside it. */
+      let sinceSample: string[] = [];
       const stuck: Array<Record<string, unknown>> = [];
       /** Buttonless pointer moves the page saw while the primary button was down (by gesture). */
       const strayMoves: Array<Record<string, unknown>> = [];
@@ -545,6 +550,7 @@ test.describe('interaction soak: the real app under random gestures and perturba
       const runGesture = async (g: Gesture): Promise<void> => {
         const res = results[g];
         res.attempts++;
+        sinceSample.push(`${Math.round((Date.now() - soakStart) / 1000)}s ${g}`);
         await scaled(false);
         await sleep(150);
         const pre = await snapshot();
@@ -644,7 +650,10 @@ test.describe('interaction soak: the real app under random gestures and perturba
               let p = await pathMove(page, toLocal, c, { x: c.x, y: c.y - 14 * scale }, 2, 16);
               const latency = await heldWithin(t0);
               detail.heldMs = latency;
-              if (latency !== null) latencyMs.push(latency);
+              if (latency !== null) {
+                latencyMs.push(latency);
+                (latencyBy[pre.character] ??= []).push(latency);
+              }
               const lostBefore = pre.stats?.overlay ? Object.values(pre.stats.overlay.lostPresses).reduce((x, y) => x + y, 0) : null;
               if (g === 'slowDrag') {
                 // Longer than the old 400 ms lost-press window, moving all the time (a real held drag reports every move).
@@ -889,10 +898,11 @@ test.describe('interaction soak: the real app under random gestures and perturba
       const helperGone = (why: string): string => `${why}${own.closedFromOutside() ? ' (its window was closed from outside the test)' : ''}`;
 
       const swaps: string[] = [];
-      const covers: Array<{ character: CharacterId; shown: boolean; before: number | null; after: number | null; state: string; support: string }> = [];
+      const covers: Array<{ character: CharacterId; shown: boolean; coveredFirst: boolean; interactive: boolean; raisedAgain: boolean; before: number | null; after: number | null; state: string; support: string }> = [];
 
       const perturb = async (k: Perturbation): Promise<void> => {
         perturbations[k] = (perturbations[k] ?? 0) + 1;
+        sinceSample.push(`${Math.round((Date.now() - soakStart) / 1000)}s ${k}`);
         switch (k) {
           case 'maxWindow': {
             // A draw that only reopens the helper is a harness incident, not a maximize perturbation.
@@ -981,30 +991,48 @@ test.describe('interaction soak: the real app under random gestures and perturba
             await hook(a, 'injectEvent', { type: 'command.sleep' });
             await sleep(2500);
             const o = await hook(a, 'getSimOutput');
-            if (!o) break;
+            const under = o ? await catOverlay(a, o) : null;
+            if (!o || !under) break;
             const b = o.boundsPx;
             const rect = { x: Math.round(b.x - 60), y: Math.round(b.y - 60), width: Math.round(b.width + 120), height: Math.round(b.height + 120) };
             const before = (await stats(true))?.overlay?.routingRepairs ?? null;
             const cover = openOwnWindow({ layout: 'floating', rect });
+            const probe = win32Probe();
+            const inFrontOf = (hwnd: string, other: string): boolean => {
+              const i = probe.zIndex(hwnd);
+              const j = probe.zIndex(other);
+              return i >= 0 && j >= 0 && i < j;
+            };
             let shown: boolean;
+            let coveredFirst = false;
+            let interactive = false;
+            let raisedAgain = false;
             try {
               // A window that never answers is a harness incident, not a covered character.
-              shown = await cover.next().then(
-                () => true,
-                () => false,
+              const report = await cover.next().then(
+                (r) => r,
+                () => null,
               );
-              for (let i = 0; shown && i < 14; i++) {
-                const cur = await hook(a, 'getSimOutput');
-                const here = cur ? await catOverlay(a, cur) : null;
-                if (cur && here) await hook(a, 'injectCursor', await aimAt(here.page, here.ov, here.scale, cur));
-                await sleep(250);
+              shown = report !== null;
+              if (report) {
+                // Put it above the overlay, once: asserting it again and again would undo the very repair under test.
+                keepTopmost([report.hwnd])();
+                coveredFirst = inFrontOf(report.hwnd, under.ov.hwnd);
+                for (let i = 0; i < 14; i++) {
+                  const cur = await hook(a, 'getSimOutput');
+                  const here = cur ? await catOverlay(a, cur) : null;
+                  if (cur && here) await hook(a, 'injectCursor', await aimAt(here.page, here.ov, here.scale, cur));
+                  await sleep(250);
+                  if ((await hook(a, 'getOverlays')).some((x) => x.hwnd === under.ov.hwnd && !x.ignoreMouse)) interactive = true;
+                  if (inFrontOf(under.ov.hwnd, report.hwnd)) raisedAgain = true;
+                }
               }
             } finally {
               await hook(a, 'injectCursor', null);
               await cover.close();
             }
             const after = (await stats(true))?.overlay?.routingRepairs ?? null;
-            covers.push({ character: await activeCharacter(), shown, before, after, state: o.state, support: o.support.kind });
+            covers.push({ character: await activeCharacter(), shown, coveredFirst, interactive, raisedAgain, before, after, state: o.state, support: o.support.kind });
             await hook(a, 'injectEvent', { type: 'command.wake' });
             await sleep(800);
             await runGesture(pick(['drag', 'tap'] as const));
@@ -1024,7 +1052,8 @@ test.describe('interaction soak: the real app under random gestures and perturba
         await sleep(between(1500, 4500));
         if (Date.now() >= nextLoop && loopDelayAvailable) {
           const d = await hook(a, 'eventLoopDelay', true);
-          loopSamples.push({ p50Ms: d.p50Ms, p99Ms: d.p99Ms, maxMs: d.maxMs });
+          loopSamples.push({ p50Ms: d.p50Ms, p99Ms: d.p99Ms, maxMs: d.maxMs, atS: Math.round((Date.now() - soakStart) / 1000), since: sinceSample });
+          sinceSample = [];
           nextLoop = Date.now() + 10_000;
         }
         if (Date.now() >= nextProbe) {
@@ -1082,6 +1111,7 @@ test.describe('interaction soak: the real app under random gestures and perturba
           return acc;
         }, {}),
         heldLatencyMs: { n: latencyMs.length, p50: percentile(latencyMs, 0.5), p95: percentile(latencyMs, 0.95), max: latencyMs.length ? Math.max(...latencyMs) : null },
+        heldLatencyByCharacterMs: Object.fromEntries(Object.entries(latencyBy).map(([id, xs]) => [id, { n: xs.length, p50: percentile(xs, 0.5), max: Math.max(...xs) }])),
         falls: { thrown: falls(profile1, 'thrown') - falls(profile0, 'thrown'), dropped: falls(profile1, 'dropped') - falls(profile0, 'dropped') },
         interaction: stats1 ? { presses: delta('presses'), lostPresses: delta('lostPresses'), win32Disagreements: delta('win32Disagreements'), contextCancels: delta('contextCancels'), failClosedPolls: delta('failClosedPolls'), ignoreToggles: delta('ignoreToggles'), recreates: delta('recreates'), staleRegionDenials: delta('staleRegionDenials'), clickGuard: stats1.clickGuard, lifecycle: stats1.lifecycle } : null,
         clickThrough: { ...clickThrough, onCatDenied: clickThrough.onCatDenied.slice(0, 10), offCatBlocking: clickThrough.offCatBlocking.slice(0, 10) },
@@ -1091,7 +1121,7 @@ test.describe('interaction soak: the real app under random gestures and perturba
         swaps,
         covers,
         freezes,
-        eventLoop: loopSamples.length ? { samples: loopSamples.length, p99Median: percentile(loopSamples.map((s) => s.p99Ms), 0.5), p99Max: Math.max(...loopSamples.map((s) => s.p99Ms)), maxMs: Math.max(...loopSamples.map((s) => s.maxMs)) } : null,
+        eventLoop: loopSamples.length ? { samples: loopSamples.length, p99Median: percentile(loopSamples.map((s) => s.p99Ms), 0.5), p99Max: Math.max(...loopSamples.map((s) => s.p99Ms)), maxMs: Math.max(...loopSamples.map((s) => s.maxMs)), stalls: loopSamples.filter((s) => s.maxMs >= 500).map((s) => ({ atS: s.atS, maxMs: s.maxMs, since: s.since })) } : null,
         heap: { start: heapStart, end: heapEnd },
         host: { ticks: dbg.ticks, tickErrors: dbg.tickErrors, droppedEvents: dbg.droppedEvents },
         capabilities: { interactionStats: statsAvailable, overlayStats: overlayStatsAvailable, eventLoopDelay: loopDelayAvailable, systemEvent: systemAvailable },
@@ -1112,7 +1142,12 @@ test.describe('interaction soak: the real app under random gestures and perturba
       // judge most of each kind, or it says little about that kind.
       for (const g of GESTURES) expect(results[g].harness, `${g}: at most a quarter set aside as harness input (${results[g].attempts} attempts)`).toBeLessThanOrEqual(Math.max(3, Math.floor(results[g].attempts / 4)));
       expect(stuck, 'no press, drag or hold left behind after a gesture').toEqual([]);
-      if (covers.some((c) => c.shown && c.before !== null)) expect(covers.some((c) => c.shown && (c.after ?? 0) > (c.before ?? 0)), 'a window above the overlay was noticed and repaired at least once').toBe(true);
+      // A cover counts only when it really lay above the overlay while the overlay took the mouse under the cursor.
+      if (covers.some((c) => c.shown)) {
+        const tested = covers.filter((c) => c.shown && c.coveredFirst && c.interactive);
+        expect(tested.length, `a window lay above the overlay while it took the mouse (else nothing was tested): ${JSON.stringify(covers)}`).toBeGreaterThan(0);
+        expect(tested.filter((c) => !((c.after ?? 0) > (c.before ?? 0) && c.raisedAgain)), 'every such window was noticed and the overlay raised above it again').toEqual([]);
+      }
       expect(clickThrough.offCatBlocking, 'T8: the overlay never takes the mouse off the cat').toEqual([]);
       expect(clickThrough.onCatDenied, 'the cat takes the mouse when no designed guard says otherwise').toEqual([]);
       for (const f of freezes) expect(f.recoveredMs, `renderer freeze (${String(f.how)}) recovered`).not.toBeNull();

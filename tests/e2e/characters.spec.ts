@@ -164,10 +164,11 @@ async function drawnBounds(page: Page): Promise<Drawn | null> {
 
 /**
  * Up to 6x5 points on the visible body: in each cell of a grid over the drawn bounding box, the opaque pixel nearest the
- * cell centre (alpha over 200 of an opaque body, so soft shadow and outline fringe are left out). A body the character
- * draws translucent (the ghost fades down to a third) is held to the same share of its own opacity. Overlay DIP.
+ * cell centre (alpha over 200 of an opaque body, so soft shadow and outline fringe are left out). A body drawn
+ * translucent (the ghost fades down to a third, and its drawing fades further in places) is held to the same share of
+ * its own opacity, read off the canvas: the alpha nine painted pixels in ten stay under. Overlay DIP.
  */
-async function bodySamples(page: Page, d: Drawn, bodyAlpha = 1): Promise<Point[]> {
+async function bodySamples(page: Page, d: Drawn): Promise<Point[]> {
   const script = `((b) => {
     const c = document.getElementById('cat');
     const ctx = c.getContext('2d');
@@ -175,6 +176,11 @@ async function bodySamples(page: Page, d: Drawn, bodyAlpha = 1): Promise<Point[]
     const x0 = Math.floor(b.x0 * k), y0 = Math.floor(b.y0 * k);
     const w = Math.ceil((b.x1 - b.x0) * k), h = Math.ceil((b.y1 - b.y0) * k);
     const data = ctx.getImageData(x0, y0, w, h).data;
+    const painted = [];
+    for (let i = 3; i < data.length; i += 4) if (data[i] > 8) painted.push(data[i]);
+    painted.sort((a, z) => a - z);
+    const own = painted.length ? painted[Math.floor(painted.length * 0.9)] : 255;
+    const min = Math.min(200, Math.floor((own * 200) / 255));
     const out = [];
     const nx = 6, ny = 5;
     for (let j = 0; j < ny; j++) {
@@ -183,7 +189,7 @@ async function bodySamples(page: Page, d: Drawn, bodyAlpha = 1): Promise<Point[]
         let best = null, bestD = Infinity;
         for (let y = Math.floor((j * h) / ny); y < Math.floor(((j + 1) * h) / ny); y++) {
           for (let x = Math.floor((i * w) / nx); x < Math.floor(((i + 1) * w) / nx); x++) {
-            if (data[(y * w + x) * 4 + 3] > b.min) {
+            if (data[(y * w + x) * 4 + 3] > min) {
               const dd = (x - cx) * (x - cx) + (y - cy) * (y - cy);
               if (dd < bestD) { bestD = dd; best = { x, y }; }
             }
@@ -193,7 +199,7 @@ async function bodySamples(page: Page, d: Drawn, bodyAlpha = 1): Promise<Point[]
       }
     }
     return out;
-  })(${JSON.stringify({ x0: d.x0, y0: d.y0, x1: d.x1, y1: d.y1, min: Math.floor(200 * Math.min(1, bodyAlpha)) })})`;
+  })(${JSON.stringify({ x0: d.x0, y0: d.y0, x1: d.x1, y1: d.y1 })})`;
   return page.evaluate<Point[]>(script);
 }
 
@@ -337,14 +343,16 @@ async function mapHitRegion(app: ElectronApplication, g: Geom, d: Drawn, light =
  * At rest where it can be measured: a resting pose on the floor with no ground speed (a crawling slime shows its resting
  * clip while it creeps), or a hover flyer the product itself reports as resting in the air (support.still: it then takes
  * the mouse at once, like a sitting cat), and none of the marks it leaves behind still on the canvas (a slime's trail is
- * drawn on the same canvas but is by design not part of the body, so not part of the clickable region either).
+ * drawn on the same canvas but is by design not part of the body, so not part of the clickable region either). A
+ * character on its way somewhere is not at rest, even in the pause between two hops.
  */
 function atRest(o: SimOutput): boolean {
   const standing = o.support.kind === 'floor' && o.speed < 0.05;
   const hovering = o.support.kind === 'flight' && o.support.mode === 'hover' && o.support.still === true;
-  return RESTING.has(o.clip) && !PHYSICAL.has(o.state) && (standing || hovering) && o.stance !== 'crawl' && !o.effects?.length;
+  return RESTING.has(o.clip) && !PHYSICAL.has(o.state) && !UNDER_WAY.has(o.state) && (standing || hovering) && o.stance !== 'crawl' && !o.effects?.length;
 }
 const RESTING = new Set(['sit', 'loaf', 'stand', 'sleep', 'groom']);
+const UNDER_WAY = new Set(['walking', 'running', 'chasingCursor', 'playing']);
 
 /**
  * Brings the character to rest and slows the sim to x0.1 so it stays where it is while the hit region is probed.
@@ -383,11 +391,18 @@ interface Measured {
   share: Awaited<ReturnType<typeof clickableShare>>;
 }
 
+/** An edge of the drawn box moved further than breathing or a tail flick moves it: the body took another shape. */
+function reshaped(before: Drawn, after: Drawn): boolean {
+  const slackX = Math.max(8, 0.12 * (before.x1 - before.x0));
+  const slackY = Math.max(8, 0.12 * (before.y1 - before.y0));
+  return Math.abs(after.x0 - before.x0) > slackX || Math.abs(after.x1 - before.x1) > slackX || Math.abs(after.y0 - before.y0) > slackY || Math.abs(after.y1 - before.y1) > slackY;
+}
+
 /**
- * Hit region and clickable share of the body at rest. A measurement means something only while the body stays where it
- * was drawn, and probing takes tens of seconds: when the character set off during it (more than 2 DIP, off its rest
- * support, or leaving marks again) the measurement is reported as discarded and taken again. The overlay must never
- * take the mouse far from the body, in discarded measurements too.
+ * Hit region and clickable share of the body at rest. A measurement means something only while the body stays where and
+ * as it was drawn, and probing takes tens of seconds: when the character set off during it (more than 2 DIP, off its rest
+ * support, or leaving marks again) or took another shape (the slime flattening or rising) the measurement is reported as
+ * discarded and taken again. The overlay must never take the mouse far from the body, in discarded measurements too.
  */
 async function measureAtRest(app: ElectronApplication, info: TestInfo, id: string, label: string, light: boolean, awayFromX?: number): Promise<Measured> {
   const discarded: unknown[] = [];
@@ -399,16 +414,18 @@ async function measureAtRest(app: ElectronApplication, info: TestInfo, id: strin
     const body = d as Drawn;
     await shoot(app, id, label);
     const hit = await mapHitRegion(app, g, body, light);
-    const share = await clickableShare(app, g, await bodySamples(g.page, body, still.bodyAlpha), hit.latencyMs);
+    const share = await clickableShare(app, g, await bodySamples(g.page, body), hit.latencyMs);
     const after = await hook(app, 'getSimOutput');
+    const drawnAfter = await drawnBounds(g.page);
     expect(hit.farHits, 'the overlay never takes the mouse far from the body').toBe(0);
     const movedDip = after ? Math.hypot(after.x - still.x, after.y - still.y) / g.scale : Infinity;
     const resting = after !== null && !after.effects?.length && after.stance !== 'crawl' && (after.support.kind === 'floor' || (after.support.kind === 'flight' && after.support.still === true));
-    if (movedDip <= 2 && resting) {
-      if (discarded.length > 0) record(info, `${id} ${label}: measurements discarded because the body set off`, discarded);
+    const sameShape = drawnAfter !== null && !reshaped(body, drawnAfter);
+    if (movedDip <= 2 && resting && sameShape) {
+      if (discarded.length > 0) record(info, `${id} ${label}: measurements discarded because the body set off or changed shape`, discarded);
       return { still, g, body, hit, share };
     }
-    discarded.push({ movedDip: Math.round(movedDip), state: after?.state, clip: after?.clip, support: after?.support, marks: after?.effects?.length ?? 0, share: share.share });
+    discarded.push({ movedDip: Math.round(movedDip), sameShape, state: after?.state, clip: after?.clip, support: after?.support, marks: after?.effects?.length ?? 0, share: share.share });
   }
   throw new Error(`${id} ${label}: the character never stayed still for a whole measurement: ${JSON.stringify(discarded)}`);
 }
