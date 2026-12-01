@@ -460,6 +460,38 @@ describe('the slime', () => {
   }, slow(120_000));
 });
 
+describe('a body on its way for a signature move (SIMULATED)', () => {
+  // The moves that walk or fly the body somewhere (the slime's crawl draws itself through its stance).
+  for (const id of ['monkey', 'fox', 'rabbit', 'ghost', 'robot'] as const) {
+    it(`${id}: is drawn moving, never sliding along in a resting pose`, () => {
+      let travelling = 0;
+      let longestResting = 0;
+      for (const seed of [1, 2, 3]) {
+        const h = new Harness({ seed, character: id });
+        h.env = { windows: WINDOWS, undersides: true };
+        let prev: SimOutput | null = null;
+        let resting = 0;
+        h.run(30 * MIN, 50, (hh) => {
+          const o = hh.last;
+          if (!o) return [];
+          const moving = (hh.sim as unknown as { move: unknown }).move !== null;
+          // Faster than 20 px/s between two ticks, while a signature move is under way.
+          if (moving && prev && !o.snap && (o.support.kind === 'floor' || o.support.kind === 'flight') && Math.hypot(o.x - prev.x, o.y - prev.y) > 1) {
+            travelling++;
+            resting = o.clip === 'sit' || o.clip === 'loaf' ? resting + 1 : 0;
+            longestResting = Math.max(longestResting, resting);
+          } else resting = 0;
+          prev = o;
+          return [];
+        });
+      }
+      expect(travelling, 'such a move happened').toBeGreaterThan(40);
+      // The one tick on which it starts or stops may still show the pose it is leaving.
+      expect(longestResting, 'consecutive ticks sliding in a resting pose').toBeLessThanOrEqual(2);
+    }, slow(120_000));
+  }
+});
+
 describe('the alien', () => {
   it('watches the pointer: its eyes follow it while it sits about', () => {
     const h = new Harness({ seed: 3, character: 'alien' });

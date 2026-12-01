@@ -108,16 +108,22 @@ export abstract class SimCharacter extends SimLaser {
 
   /** The clip the character draws for what the layers below chose: reaction clip, locomotion style, alias/fallback. */
   protected charClip(raw: AnimClip): AnimClip {
-    // While a signature travels the character shows its locomotion clip (walk/run, restyled to hop/float/bounce just below)
-    // instead of sliding in its sitting pose; the pose returns with the next step of the script.
-    if (this.sig !== null && this.sig.act === this.act && this.sig.steps[this.sig.idx]?.kind === 'travel' && !this.oneShot && (raw === 'sit' || raw === 'stand')) {
+    // While a signature travels (a travel step, or a body move on its way: to a grip, a sniff, a patrol stop, a flight)
+    // the character shows its locomotion clip (walk/run, restyled to hop/float/bounce just below) instead of sliding in
+    // its sitting pose; the pose returns when it stops. A crawl keeps its clip: its stance draws the movement.
+    const sig = this.sig;
+    if (sig !== null && sig.act === this.act && !this.oneShot && (raw === 'sit' || raw === 'stand')) {
       const m = this.mover;
-      raw = clipFor('walking', 'approach', {
-        groundSpeed: m.groundSpeed,
-        runThreshold: 140 * this.settings.behavior.movementSpeed * this.gaitMul() * m.scale,
-        moveThreshold: 6 * m.scale,
-        vy: m.vy,
-      });
+      const moveThreshold = 6 * m.scale;
+      const kind = sig.steps[sig.idx]?.kind;
+      if (kind === 'travel' || (kind === 'move' && sig.def.movement !== 'crawl' && m.grounded && m.groundSpeed >= moveThreshold)) {
+        raw = clipFor('walking', 'approach', {
+          groundSpeed: m.groundSpeed,
+          runThreshold: 140 * this.settings.behavior.movementSpeed * this.gaitMul() * m.scale,
+          moveThreshold,
+          vy: m.vy,
+        });
+      }
     }
     const spec = this.reactionFor(raw);
     const styled = locomotionClip(this.character, spec ? spec.clip : raw);
