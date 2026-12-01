@@ -2,7 +2,7 @@
 
 The curious visitor. In Turkish it is called Uzaylı. Back to the [characters overview](README.md).
 
-Status: *implemented* (`src/shared/characters/alien.ts`, `src/renderer/overlay/characters/alien/`, `src/shared/i18n/characters/alien.ts`); *covered by unit tests* (`tests/unit/renderer/characters/alien.module.test.ts`, `alien.test.ts`, not run by this documentation); *preview sheets* exist; *not yet run in the real app*.
+Status: *implemented* (`src/shared/characters/alien.ts`, `src/renderer/overlay/characters/alien/`, `src/shared/i18n/characters/alien.ts`); *covered by unit tests* (`tests/unit/renderer/characters/alien.module.test.ts`, `alien.test.ts`); *preview sheets* exist; *run in the real Windows app* with simulated pointer input ([test report](../TEST_REPORT.md), 1.7.0).
 
 ## Personality
 

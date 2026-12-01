@@ -2,7 +2,7 @@
 
 The harmless haunter. Back to the [characters overview](README.md).
 
-Status: *implemented* (`src/shared/characters/ghost.ts`, `src/renderer/overlay/characters/ghost/`, `src/shared/i18n/characters/ghost.ts`); *covered by unit tests* (`tests/unit/renderer/characters/ghost.module.test.ts`, `ghost.test.ts`, not run by this documentation); *preview sheets* exist; *not yet run in the real app*.
+Status: *implemented* (`src/shared/characters/ghost.ts`, `src/renderer/overlay/characters/ghost/`, `src/shared/i18n/characters/ghost.ts`); *covered by unit tests* (`tests/unit/renderer/characters/ghost.module.test.ts`, `ghost.test.ts`); *preview sheets* exist; *run in the real Windows app* with simulated pointer input ([test report](../TEST_REPORT.md), 1.7.0).
 
 ## Personality
 

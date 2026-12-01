@@ -2,7 +2,7 @@
 
 Bright-eyed and light on its feet. Back to the [characters overview](README.md).
 
-Status: *implemented* (`src/shared/characters/rabbit.ts`, `src/renderer/overlay/characters/rabbit/`, `src/shared/i18n/characters/rabbit.ts`); *covered by unit tests* (`tests/unit/renderer/characters/rabbit.module.test.ts`, `rabbit.test.ts`, not run by this documentation); *preview sheets* exist; *not yet run in the real app*.
+Status: *implemented* (`src/shared/characters/rabbit.ts`, `src/renderer/overlay/characters/rabbit/`, `src/shared/i18n/characters/rabbit.ts`); *covered by unit tests* (`tests/unit/renderer/characters/rabbit.module.test.ts`, `rabbit.test.ts`); *preview sheets* exist; *run in the real Windows app* with simulated pointer input ([test report](../TEST_REPORT.md), 1.7.0).
 
 ## Personality
 

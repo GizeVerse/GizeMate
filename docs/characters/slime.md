@@ -2,7 +2,7 @@
 
 The bouncy blob. In Turkish it is called Jöle. Back to the [characters overview](README.md).
 
-Status: *implemented* (`src/shared/characters/slime.ts`, `src/renderer/overlay/characters/slime/`, `src/shared/i18n/characters/slime.ts`); *covered by unit tests* (`tests/unit/renderer/characters/slime.module.test.ts`, `slime.test.ts`, not run by this documentation); *preview sheets* exist; *not yet run in the real app*.
+Status: *implemented* (`src/shared/characters/slime.ts`, `src/renderer/overlay/characters/slime/`, `src/shared/i18n/characters/slime.ts`); *covered by unit tests* (`tests/unit/renderer/characters/slime.module.test.ts`, `slime.test.ts`); *preview sheets* exist; *run in the real Windows app* with simulated pointer input ([test report](../TEST_REPORT.md), 1.7.0).
 
 ## Personality
 

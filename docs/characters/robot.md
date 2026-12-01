@@ -2,7 +2,7 @@
 
 The tidy rocketeer. In Turkish it is also called Robot. Back to the [characters overview](README.md).
 
-Status: *implemented* (`src/shared/characters/robot.ts`, `src/renderer/overlay/characters/robot/`, `src/shared/i18n/characters/robot.ts`); *covered by unit tests* (`tests/unit/renderer/characters/robot.module.test.ts`, `robot.test.ts`, the robot cases in `tests/unit/core/behavior/sim-movement.test.ts`); *preview sheets* exist; *not yet run in the real app*.
+Status: *implemented* (`src/shared/characters/robot.ts`, `src/renderer/overlay/characters/robot/`, `src/shared/i18n/characters/robot.ts`); *covered by unit tests* (`tests/unit/renderer/characters/robot.module.test.ts`, `robot.test.ts`, the robot cases in `tests/unit/core/behavior/sim-movement.test.ts`); *preview sheets* exist; *run in the real Windows app* with simulated pointer input ([test report](../TEST_REPORT.md), 1.7.0).
 
 ## Personality
 

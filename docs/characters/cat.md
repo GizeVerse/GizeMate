@@ -2,7 +2,7 @@
 
 The original companion, and the default. Every install made before the multi-character work has it, with its name, coat and memory. Back to the [characters overview](README.md).
 
-Status: *implemented*; its module (`src/shared/characters/cat.ts`) describes the behaviour that shipped in 1.5.0, and a golden test of a seeded run is meant to show the cat's behaviour is unchanged by the character layer (*covered by unit tests*, not run by this documentation; not yet run in the real app).
+Status: *implemented*; its module (`src/shared/characters/cat.ts`) describes the behaviour that shipped in 1.5.0, and a golden test of a seeded run is meant to show the cat's behaviour is unchanged by the character layer (*covered by unit tests*). *Run in the real Windows app* with simulated pointer input ([test report](../TEST_REPORT.md), 1.7.0).
 
 ## Personality
 

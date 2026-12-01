@@ -2,7 +2,7 @@
 
 Clever, quick and a little aloof. Back to the [characters overview](README.md).
 
-Status: *implemented* (`src/shared/characters/fox.ts`, `src/renderer/overlay/characters/fox/`, `src/shared/i18n/characters/fox.ts`); *covered by unit tests* (`tests/unit/renderer/characters/fox.module.test.ts`, `fox.test.ts`, not run by this documentation); *preview sheets* exist; *not yet run in the real app*.
+Status: *implemented* (`src/shared/characters/fox.ts`, `src/renderer/overlay/characters/fox/`, `src/shared/i18n/characters/fox.ts`); *covered by unit tests* (`tests/unit/renderer/characters/fox.module.test.ts`, `fox.test.ts`); *preview sheets* exist; *run in the real Windows app* with simulated pointer input ([test report](../TEST_REPORT.md), 1.7.0).
 
 ## Personality
 

@@ -1,8 +1,8 @@
 # The characters
 
-The product is becoming a small universe of independent companions that share one desktop overlay. Its display name is **GizeMate** (a provisional name; the single place it is set is `src/shared/brand.ts`, and every persistent identifier stays frozen under the old names, see `src/shared/identity.ts`). The decision record is [ADR 0005](../adr/0005-gizemate-multi-character.md).
+**GizeMate** is a small family of independent companions that share one desktop overlay. The single place the display name is set is `src/shared/brand.ts`; persistent technical identifiers are frozen so that existing installs keep their data (`src/shared/identity.ts`). The decision record is [ADR 0005](../adr/0005-gizemate-multi-character.md).
 
-Status of everything on this page: **implemented in the repository on branch `feature/gizemate`; not yet run in the real app.** Where something is backed by unit tests or by the character preview sheets, it says so. Those tests exist in `tests/unit/`; this documentation did not run them, and [docs/TEST_REPORT.md](../TEST_REPORT.md) (the evidence record) has no entry for this work yet. Labels used below: *implemented* (the code exists), *covered by unit tests* (a test exists, not run by this documentation), *preview sheets* (rendered by `npm run preview:characters`, see the end of this page), *not yet run in the real app*.
+What has been run, and how, is recorded in [docs/TEST_REPORT.md](../TEST_REPORT.md), the evidence record. Labels used on the character pages: *implemented* (the code exists), *covered by unit tests* (a test exists in `tests/unit/`), *preview sheets* (rendered by `npm run preview:characters`, see the end of this page).
 
 ## The roster
 
@@ -65,13 +65,13 @@ Adding a character is one module, one renderer folder, one copy file and a few r
 
 `npm run preview:characters` runs `scripts/preview-characters.cjs` under Electron (through the machine lock, so run it one at a time). It renders a character with its real renderer and the real scene, with the scene bounds (cyan) and the numbered hit rectangles (magenta) drawn on every cell, into `out/preview-characters/<id>/`. Options: `--character=<id|all>`, `--sheet=clips|skins|pixel|motion|poses|focus|accessory|movement|faces|squash` (comma list; default all), `--dpr=1|1.25|2`, `--out=<dir>`, `--stride=<ticks>`. It uses a temporary user-data folder and software rendering and never sends operating-system input. `out/` is not tracked and `npm run build` wipes it; copy anything worth keeping first.
 
-At the time of writing, sheets for all seven characters exist in this working copy's `out/preview-characters/` (the cat has only the clips sheets). They are the only runtime-like evidence for the drawing; they show posed frames, not the full simulation, and nobody has written down a review of them yet.
+The sheets show posed frames, not the full simulation.
 
 ## Honest limits of the whole feature
 
 - **One active character at a time.** Several characters on the desktop together would need per-character simulations and hit-region handling in the overlay manager; deferred.
-- **Nothing here has run in the real app.** The unit tests and preview sheets are the only evidence, and this documentation did not execute either.
-- **Android and macOS sources were only inspected, not run** for this work. Windows is the validation platform, and it has not run this work either. Non-Windows platforms were not validated this cycle.
+- **Windows is the only validation platform.** The eight characters were run in the real Windows app with simulated pointer input; nobody has judged how they feel over days of real use.
+- **Android, macOS and Linux were not run** for 1.7.0.
 - **Installers are unsigned** (SmartScreen warns; Smart App Control may block).
 - **The web and Android host reloads the page** when you switch characters.
 - **A saved profile file still carries the cat only** (profile format 1.1). A non-cat companion does not travel in a profile, and the cat is not changed by importing one ([profile transfer](../platforms/profile-transfer.md)).

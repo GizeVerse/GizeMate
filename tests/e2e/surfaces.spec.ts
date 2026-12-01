@@ -676,21 +676,30 @@ test.describe('environment surfaces (real app)', () => {
       expect(best!.pathPx, 'walked along the top').toBeGreaterThanOrEqual(2 * bodyPx);
 
       // The window closes under the cat (if it is still up there): a fall, then the floor.
-      const upAtClose = attachedId((await observe(app)).out) === topId;
+      const atClose = (await observe(app)).out;
+      const upAtClose = attachedId(atClose) === topId;
+      record(info, 'atClose', { upAtClose, support: atClose?.support ?? null, state: atClose?.state ?? null });
       const closedAt = Date.now();
       await probe.close();
       let landedWallMs: number | null = null;
+      let lastSeen: unknown = null;
       await expect
         .poll(
           async () => {
             const out = (await observe(app)).out;
+            lastSeen = out && { support: out.support, state: out.state, y: Math.round(out.y), floorY };
             const ok = out !== null && out.support.kind === 'floor' && Math.abs(out.y - floorY) <= 1;
             if (ok && landedWallMs === null) landedWallMs = Date.now() - closedAt;
             return ok;
           },
           { timeout: 5_000, intervals: [50] },
         )
-        .toBe(true);
+        .toBe(true)
+        .catch((err: unknown) => {
+          // Where it was instead: another window's top or side is not a failed fall.
+          record(info, 'notOnTheFloor', lastSeen);
+          throw err;
+        });
       record(info, 'afterClose', { upAtClose, landedWallMs });
       await expect.poll(async () => [...(await surfacesById(app)).values()].some((s) => s.ownerId === r.hwnd), { timeout: 5_000 }).toBe(false);
       await sleep(1500);

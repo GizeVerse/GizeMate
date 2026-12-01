@@ -105,9 +105,9 @@ Settings → **Audio**: sound is **off by default**. Turn on **Sound**, then cho
 ### What the cat shows
 
 Its **mood** (Happy, Curious, Sleepy, Startled, Scared, Excited, Relaxed or Confused) is derived from what it is doing and how it is, and shows in its expression. A cat that sleeps for a while sleeps deeper. There are new scratch, shake and confused animations. Settings → **Companion** shows the mood, activity and personality.
-## Characters and language (UNRELEASED 1.6.0)
+## Characters and language
 
-**Status.** Part of the unreleased GizeMate work (provisional name). Everything here is implemented and has **not been run in the real app**. The rest of this guide still describes the cat. Character pages: [characters/README.md](characters/README.md).
+**Status.** Seven characters and the two languages arrived in 1.6.0; the Robot and each character's own way of moving are in 1.7.0, which is not released. The rest of this guide mostly describes the cat. Character pages: [characters/README.md](characters/README.md).
 
 ### Choosing a companion
 
@@ -129,7 +129,7 @@ The cat stays in `cat-state.json`; every other character you have used has `char
 
 ### What you can rely on, and what not
 
-- Implemented; unit tests exist; the app itself has not been run with these characters.
+- Tested on Windows in the real app with simulated pointer input ([test report](TEST_REPORT.md)); not on Android, macOS or Linux for 1.7.0.
 - Only one character at a time; saved profiles carry the cat only.
 - Moves, voices and the look of each character: [characters/](characters/README.md).
 

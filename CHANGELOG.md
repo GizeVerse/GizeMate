@@ -4,7 +4,7 @@ GizeMate. Versions follow semantic versioning. 1.3.0 is the first public release
 
 ## 1.7.0 (unreleased)
 
-**Not released.** Version 1.7.0 in `package.json`; Android 1.7.0, versionCode 10700 (`android/version.properties`). The application identity, install folder, data folder, executable names and Android `applicationId` are unchanged, so it is designed to update an existing install in place (no upgrade has been run). **Not verified:** the new movement and behaviour in the real app, an install or upgrade with these installers, ARM64, Android devices, macOS and Linux.
+**Not released.** Version 1.7.0 in `package.json`; Android 1.7.0, versionCode 10700 (`android/version.properties`). The application identity, install folder, data folder, executable names and Android `applicationId` are unchanged, so it is designed to update an existing install in place (no upgrade has been run). **Verified on Windows** in the real app with simulated pointer input ([test report](docs/TEST_REPORT.md), [engineering report](docs/releases/1.7.0-engineering-report.md)). **Not verified:** an install or upgrade with these installers, ARM64, Android devices, macOS and Linux; see [known limitations](docs/releases/1.7.0-known-limitations.md).
 
 ### Added
 - **Robot**, the eighth companion: walks in even lines, runs scanning patrols, flies to window tops and tab strips on rocket boosters, charges, and has its own visor face, four palettes, English and Turkish text and its own synthesized voice cue. [docs/characters/robot.md](docs/characters/robot.md).
@@ -19,6 +19,7 @@ GizeMate. Versions follow semantic versioning. 1.3.0 is the first public release
 - **Existing data:** settings, companions and profiles saved by 1.6.0 keep loading; the removed keys are ignored, and the journal history is dropped at the next save. It cannot be recovered by this version.
 
 ### Fixed
+- The personality cards are shown in Turkish when the interface is Turkish.
 - A flying character that hovers still is clickable at once; while it moves, and while it hangs or clings, the 300 ms hover rest still applies.
 - **Clicks and drags (interaction reliability).** The owner reported that clicks and drags can stop working after a long uptime. **No root cause has been proven for that failure.** Fixed along the way: the hit-region reporter compared two different clocks; stalled frames could leave an old region in force and delay a drag until release; another window above the overlay under the resting pointer went unnoticed (the overlay is now raised, rate-limited and logged); a press on an overlay closed from outside was never ended. Interaction counters, with no content, are now logged periodically for the next occurrence.
 

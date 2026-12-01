@@ -2,7 +2,7 @@
 
 The acrobat. Back to the [characters overview](README.md).
 
-Status: *implemented* (module `src/shared/characters/monkey.ts`, renderer `src/renderer/overlay/characters/monkey/`, copy `src/shared/i18n/characters/monkey.ts`); *covered by unit tests* (`tests/unit/shared/characters/monkey.test.ts`, `tests/unit/renderer/characters/monkey.test.ts`, not run by this documentation); *preview sheets* exist; *not yet run in the real app*.
+Status: *implemented* (module `src/shared/characters/monkey.ts`, renderer `src/renderer/overlay/characters/monkey/`, copy `src/shared/i18n/characters/monkey.ts`); *covered by unit tests* (`tests/unit/shared/characters/monkey.test.ts`, `tests/unit/renderer/characters/monkey.test.ts`); *preview sheets* exist; *run in the real Windows app* with simulated pointer input ([test report](../TEST_REPORT.md), 1.7.0).
 
 ## Personality
 
