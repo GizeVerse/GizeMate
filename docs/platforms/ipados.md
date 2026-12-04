@@ -12,7 +12,7 @@ On an iPad, GizeMate is the **installable web app**: you open it in Safari and a
 
 The web app must be served over **HTTPS**, because Safari installs web apps and keeps their offline copy only on secure sites.
 
-- **Expected address: `https://gizeverse.github.io/GizeMate/`. It is not deployed.** The web app is prepared for this GitHub project site, but nothing has been published there. The deploy job will print the real address. When it exists, the release notes and the README will give it (REQUIRES_OWNER_CREDENTIALS).
+- **Address: `https://gizeverse.github.io/GizeMate/`. Deployed on 2026-12-04** by the `web-pages` workflow (run 47421524039, from `main`). Before that nothing had ever been published there, which is why the address returned 404. It loads in desktop Chromium and a phone-sized emulation, with its service worker registered. Nobody has opened it on an iPad.
 - **What the owner has to do:** bring the workflow file `pages.yml` to `main`, then run it from the Actions tab (the repository's Pages source is already set to GitHub Actions; nothing is deployed yet) ([release automation](release-automation.md)). The workflow is manual and has never been started.
 - **Until then, you can host it yourself.** `GizeCat-web-1.4.0.zip`, once a release lists it, is a static website of 12 files with no server code. Put its files on any static HTTPS host, at any path. `README-web.txt` lists the details: serve `manifest.webmanifest` as `application/manifest+json`, and opening `index.html` from disk does not work.
 
@@ -65,7 +65,7 @@ What it does not do:
 | Item | Status |
 |---|---|
 | Web bundle (`GizeCat-web-1.4.0.zip`) | COMPILED_OR_PACKAGED |
-| Public HTTPS hosting | REQUIRES_OWNER_CREDENTIALS. Expected address `https://gizeverse.github.io/GizeMate/`, not deployed |
+| Public HTTPS hosting | Deployed 2026-12-04 at `https://gizeverse.github.io/GizeMate/`; checked in Chromium only |
 | Native iPad app, App Store | NOT_IMPLEMENTED (needs the owner's Apple Developer Program enrollment; not justified now) |
 | Overlay over other apps | BLOCKED_BY_PLATFORM |
 

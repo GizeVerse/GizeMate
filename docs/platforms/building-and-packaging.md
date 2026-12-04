@@ -173,7 +173,7 @@ The production build checks itself: the exact file set, no test hook or key-list
 
 **Hosting.** Any static HTTPS host, at any path. HTTPS is needed to install the app and for offline start; `file://` does not work. Serve `manifest.webmanifest` as `application/manifest+json`. Optional headers are in `README-web.txt`.
 
-`.github/workflows/pages.yml` publishes `out/web` to the repository's GitHub project site. The expected address is `https://gizeverse.github.io/GizeMate/`; **it is not deployed**, and the deploy job prints the real address. The workflow is manual and has never been started. The Pages source is already set to GitHub Actions (2026-11-08, through the API; nothing was deployed). The owner brings the workflow file to `main`, then runs it. REQUIRES_OWNER_CREDENTIALS.
+`.github/workflows/pages.yml` publishes `out/web` to the repository's GitHub project site. The address is `https://gizeverse.github.io/GizeMate/`, **deployed on 2026-12-04** (workflow run 47421524039, from `main`; before that the workflow had never been started, which is why the address returned 404). The workflow is manual (`workflow_dispatch`); the Pages source is GitHub Actions. To publish a new web build, run the workflow again on `main`.
 
 ## Android app
 
