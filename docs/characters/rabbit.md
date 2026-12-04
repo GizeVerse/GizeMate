@@ -2,7 +2,7 @@
 
 Bright-eyed and light on its feet. Back to the [characters overview](README.md).
 
-Status: *implemented* (`src/shared/characters/rabbit.ts`, `src/renderer/overlay/characters/rabbit/`, `src/shared/i18n/characters/rabbit.ts`); *covered by unit tests* (`tests/unit/renderer/characters/rabbit.module.test.ts`, `rabbit.test.ts`, not run by this documentation); *preview sheets* exist; *not yet run in the real app*.
+Status: *implemented* (`src/shared/characters/rabbit.ts`, `src/renderer/overlay/characters/rabbit/`, `src/shared/i18n/characters/rabbit.ts`); *covered by unit tests* (`tests/unit/renderer/characters/rabbit.module.test.ts`, `rabbit.test.ts`); *preview sheets* exist; *run in the real Windows app* with simulated pointer input ([test report](../TEST_REPORT.md), 1.7.0).
 
 ## Personality
 
@@ -11,6 +11,8 @@ From the app's copy: "Affectionate, bubbly and a little timid. It needs a calm m
 ## How it moves
 
 It hops instead of walking (locomotion `hop`): `walk`, `run`, `sprint`, `stalk` and `slink` are all drawn as `hop`. It draws `vanish` and `appear` natively (the burrow). Nominal size 66 by 68 DIP. It does **not** climb edges (it has no `climb` clip; that clip is drawn as a stand). It squashes when it lands (capability `squashes`).
+
+**Its own movement (1.7.0, `movement` profile).** Every hop has its own height and length, and planned jumps vary as much. `sniffAbout` noses from spot to spot, `highJumps` leaps one to three times, and after a pet it hops toward the hand and flops down beside it. SIMULATED in unit tests and preview renders only; not run in the real app.
 
 ## Signature behaviours
 
@@ -27,7 +29,7 @@ Eight, with cooldowns of 60 seconds to 4 minutes:
 
 ## What it reacts to
 
-Most keen on: butterflies (2.2), falling leaves (1.8), boxes and bubble parties (1.5), magic sparkles (1.4). Cooler about: a tiny UFO (0.6), a little ghost and shadow visitor (0.5), thunderstorm (0.4), mouse encounter (0.7). Reactions: hops after a butterfly or the laser, nibbles at a leaf, hides in a box, freezes and thumps at a ghost or lightning bolt, shakes at a raindrop, hides from a shadow.
+Reactions: a trill when petted, a squeak when held, a freeze and thump when startled, a look at a cursor that comes near and a hop after the laser dot.
 
 ## Palettes
 

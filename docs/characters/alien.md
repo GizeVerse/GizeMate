@@ -2,7 +2,7 @@
 
 The curious visitor. In Turkish it is called Uzaylı. Back to the [characters overview](README.md).
 
-Status: *implemented* (`src/shared/characters/alien.ts`, `src/renderer/overlay/characters/alien/`, `src/shared/i18n/characters/alien.ts`); *covered by unit tests* (`tests/unit/renderer/characters/alien.module.test.ts`, `alien.test.ts`, not run by this documentation); *preview sheets* exist; *not yet run in the real app*.
+Status: *implemented* (`src/shared/characters/alien.ts`, `src/renderer/overlay/characters/alien/`, `src/shared/i18n/characters/alien.ts`); *covered by unit tests* (`tests/unit/renderer/characters/alien.module.test.ts`, `alien.test.ts`); *preview sheets* exist; *run in the real Windows app* with simulated pointer input ([test report](../TEST_REPORT.md), 1.7.0).
 
 ## Personality
 
@@ -11,6 +11,8 @@ From the app's copy: "Endlessly curious and a little unpredictable, drawn to any
 ## How it moves
 
 It levitates a few DIP above the ground and glides (locomotion `glide`, gait scale 1.1): `walk`, `run`, `stalk`, `slink`, `sprint` and `climb` are all drawn as `float` (`bounce` as `hop`). It draws `meow`, `pawAt`, `swat`, `hiss`, `impact`, `edgeSit` and `tailChase` natively (they used to be aliases). Nominal size 76 by 80 DIP. It can fly (capability), but it does not pass through things and does not climb edges.
+
+**Its own movement (1.7.0, `movement` profile).** Cannot climb and cannot jump up onto windows. It opens a pair of portals to get onto window tops and tab strips (`portalVisit`) and to cross the desktop (`teleportHop`), and watches the pointer while it sits about (looking and turning only; nothing is observed or recorded that was not before). SIMULATED in unit tests and preview renders only; not run in the real app.
 
 ## Signature behaviours
 
@@ -27,7 +29,7 @@ Eight, with cooldowns of 45 seconds to 3 minutes:
 
 ## What it reacts to
 
-Most keen on: the tiny UFO (3.0, it dances), falling stars (2.2), paper planes and mysterious balls (1.8), magic sparkles (1.6), boxes (1.6), little ghost (1.5). Cooler about: thunderstorm (0.6), mini tsunami (0.5), wind gust (0.7). The laser is "the most fascinating thing there is": it tracks and scans it for up to six seconds. It scans a box, leaf, ball or paper plane, beams at a golden butterfly or a star, and startles at a lightning bolt or the tiny dragon.
+The laser is "the most fascinating thing there is": it tracks and scans it for up to six seconds. It studies a cursor that comes near, chimes when petted and bleeps when held or startled.
 
 ## Palettes
 

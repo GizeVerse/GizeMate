@@ -9,10 +9,10 @@
 // and calls setLocale with the result (`hostLocale` below does both).
 import { createLocaleFacade } from '../shared/i18n/facade';
 import { resolveLocale, type LanguagePreference, type Locale } from '../shared/i18n/locale';
-import { setWorldTextLocale } from '../shared/worldText';
 import type { InstallHint } from './hostMode';
 import { WS_EN } from './strings.en';
 import { WS_TR } from './strings.tr';
+import { setPersonalityLocale } from '../shared/personalityText';
 
 export type { Place } from './strings.en';
 export type WebStrings = typeof WS_EN;
@@ -30,10 +30,10 @@ export function createStrings(locale: Locale): WebStrings {
   return WEB_STRING_TABLES[locale];
 }
 
-/** Switches the whole web host's text (and the world-event text it shows); call before re-rendering. */
+/** Switches the whole web host's text; call before re-rendering. */
 export function setLocale(locale: Locale): void {
   handle.setLocale(locale);
-  setWorldTextLocale(locale);
+  setPersonalityLocale(locale);
 }
 export const getLocale = (): Locale => handle.getLocale();
 

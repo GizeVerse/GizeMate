@@ -97,7 +97,7 @@ export const IDENTITY = Object.freeze({
    */
   androidWebOrigin: 'https://appassets.androidplatform.net',
   /**
-   * 1.4.0: the `kind` of an exported GizeCat character profile (src/shared/profileTransfer.ts).
+   * 1.4.0: the `kind` of an exported character profile (src/shared/profileTransfer.ts).
    * Files on users' disks and other devices match on it, so it is frozen from its first release.
    */
   profileKind: 'gizeverse-character-profile',

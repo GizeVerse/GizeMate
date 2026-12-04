@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 3,
+  "general": {
+    "catName": "Pamuk",
+    "shortcutsEnabled": false,
+    "toggleShortcut": "Control+Alt+Shift+K",
+    "firstRunCompleted": true,
+    "startupState": "remember",
+    "rememberedState": "paused",
+    "showDockIcon": false,
+    "activeCharacter": "fox",
+    "language": "tr",
+    "characterNames": {
+      "fox": "Rusty",
+      "slime": "Blob"
+    }
+  },
+  "loginItem": {
+    "preference": "disabled",
+    "decidedBy": "user",
+    "disabledBy": "user",
+    "registeredPath": "C:\\Apps\\GizeMate\\GizeMate.exe",
+    "v1Value": false,
+    "noticeShown": true
+  },
+  "appearance": {
+    "skin": "tuxedo",
+    "characterSkins": {
+      "fox": "arctic",
+      "slime": "berry"
+    },
+    "style": "pixel",
+    "size": 1.25,
+    "opacity": 0.8,
+    "animationSpeed": 1.2,
+    "shadow": false,
+    "emotes": false,
+    "hideFromScreenCapture": true
+  },
+  "behavior": {
+    "movementSpeed": 1.3,
+    "autonomy": 0.35,
+    "cursorPlay": 0.2,
+    "attentionSeeking": 0.7,
+    "activitySensitivity": 0.25,
+    "sleepAfterIdleMinutes": 12,
+    "allowMultiMonitor": false,
+    "reactToTyping": false,
+    "reactToWindows": false,
+    "fullscreenBehavior": "quiet",
+    "disabledBehaviors": ["zoomies", "tabStrips"],
+    "chaseDurationSec": 7.5,
+    "activityPreset": "custom",
+    "exploration": 0.15,
+    "heights": 0.9,
+    "mischief": 0.05,
+    "workDisruption": 0.65,
+    "stayLength": 0.8,
+    "disabledExtras": ["pounce", "slips", "explorerTabs"]
+  },
+  "interaction": {
+    "enabled": true,
+    "petting": true,
+    "dragging": false,
+    "throwing": false,
+    "patience": 0.85,
+    "reactionIntensity": 0.15
+  },
+  "perception": {
+    "visualMode": "local-stats",
+    "consentAt": "2026-09-01T10:00:00.000Z",
+    "paused": true,
+    "region": "active-window",
+    "minIntervalSec": 45,
+    "excludedProcesses": ["keepass.exe", "mybank.exe"],
+    "excludedTitlePatterns": ["password", "diary"]
+  },
+  "ai": {
+    "provider": "ollama",
+    "allowCloud": false,
+    "ollamaBaseUrl": "http://127.0.0.1:11500",
+    "ollamaModel": "example-vision-model",
+    "openaiBaseUrl": "http://127.0.0.1:1235/v1",
+    "openaiModel": "example-openai-model",
+    "anthropicModel": "claude-haiku-5-5",
+    "minIntervalSec": 300,
+    "maxPerHour": 6,
+    "timeoutSec": 45
+  },
+  "sound": {
+    "enabled": true,
+    "volume": 0.75,
+    "cat": false,
+    "world": false
+  },
+  "companion": {
+    "personality": "shy",
+    "events": {
+      "enabled": false,
+      "rare": false,
+      "pace": 1.5,
+      "disabled": ["mouseEncounter", "tinyDragon"]
+    },
+    "reducedMotion": true,
+    "journal": {
+      "enabled": false
+    }
+  },
+  "diagnostics": {
+    "logLevel": "debug",
+    "hardwareAcceleration": false
+  }
+}

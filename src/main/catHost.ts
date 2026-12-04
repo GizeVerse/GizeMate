@@ -43,7 +43,7 @@ import { DEFAULT_CHARACTER, getCharacter, type CharacterId } from '../shared/cha
 import type { Point, Rect } from '../shared/geometry';
 import type { Settings } from '../shared/settings';
 import type { CatSim, SimEnv, SimEvent, SimOutput, SimRequest } from '../shared/sim';
-import { SCREEN_EDGE_KIND, type ScreenEdgeBand, type Surface } from '../shared/surfaces';
+import { SCREEN_EDGE_KIND, type ScreenEdgeBand, type Surface, type Underside } from '../shared/surfaces';
 import type { WorldGeometry } from '../shared/world';
 import { simWorld } from '../core/display/simWorld';
 import type { ActivityMonitor, DisplayService, Logger, PerceptionService, SurfaceProvider, TaskbarTracker, Win32Api, WindowTracker } from './contracts';
@@ -288,9 +288,6 @@ export interface CatHost {
   /** Living Companion Laser Mode: session-only, off at every start, never persisted. */
   readonly laserActive: boolean;
   setLaserMode(on: boolean): void;
-  /** Living Companion: the user paused world events for this session (session-only, never persisted). */
-  readonly eventsPaused: boolean;
-  setEventsPaused(paused: boolean): void;
   /**
    * v1.2 (ADR 0003 §6.1, §3; review C2) seam: screen rects (px) no overlay takes the mouse over
    * right now because of what the cat is doing: obstacle windows next to a cat clinging to, leaping
@@ -314,6 +311,8 @@ export interface CatHost {
 export function perceptionPausedFor(h: Pick<CatHost, 'hidden' | 'locked' | 'unlockUnconfirmed'>): boolean {
   return h.hidden || h.locked || h.unlockUnconfirmed;
 }
+
+const NO_UNDERSIDES: readonly Underside[] = Object.freeze([]);
 
 /** No extra click-guard rects (the guard is not needed right now). */
 const NO_GUARD_RECTS: readonly Rect[] = Object.freeze([]);
@@ -366,7 +365,6 @@ export function createCatHost(opts: CatHostOptions): CatHost {
   let fullscreenIds: string[] = [];
   let fullscreenAt = -Infinity;
   let laserActive = false;
-  let eventsPaused = false;
   let reducedMotion = false;
   let reducedMotionAt = -Infinity;
   let quitWaiters: Array<() => void> = [];
@@ -706,6 +704,16 @@ export function createCatHost(opts: CatHostOptions): CatHost {
     return rects;
   }
 
+  /** The active character grips windows from below: only then are their bottom edges asked for. */
+  const gripsUndersides = bodyModule.movement?.hang?.undersides === true;
+  const getUnderside = (id: string): Underside | null => {
+    try {
+      return surfaces?.underside?.(id, clock()) ?? null;
+    } catch {
+      return null;
+    }
+  };
+
   /** Live geometry of one surface (the sim calls it for the surface it rides). */
   const getSurface = (id: string): Surface | null => {
     if (!surfaces) return null;
@@ -1001,6 +1009,7 @@ export function createCatHost(opts: CatHostOptions): CatHost {
       foreground,
       surfaces: envSurfaces,
       getSurface,
+      ...(gripsUndersides && surfaces?.undersides ? { undersides: safe(() => surfaces.undersides?.() ?? NO_UNDERSIDES, NO_UNDERSIDES, 'undersides'), getUnderside } : {}),
       fullscreenDisplayIds: fullscreenIds,
       paused,
       hidden,
@@ -1434,17 +1443,6 @@ export function createCatHost(opts: CatHostOptions): CatHost {
       }
       statusChanged();
       // The next tick draws the dot, or sends the frame without it.
-      nudge();
-    },
-    get eventsPaused() {
-      return eventsPaused;
-    },
-    setEventsPaused(p) {
-      if (eventsPaused === p) return;
-      eventsPaused = p;
-      log.info(p ? 'world events paused (session only)' : 'world events resumed');
-      enqueue({ type: p ? 'command.eventsPause' : 'command.eventsResume' });
-      statusChanged();
       nudge();
     },
     clickGuardRectsPx: () => clickGuardRects(),

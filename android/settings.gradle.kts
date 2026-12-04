@@ -1,4 +1,4 @@
-// GizeCat Android app (docs: android/README.md). One :app module, no npm dependencies.
+// GizeMate Android app (docs: android/README.md). One :app module, no npm dependencies.
 pluginManagement {
     repositories {
         google {
@@ -21,5 +21,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "GizeCat"
+rootProject.name = "GizeMate"
 include(":app")

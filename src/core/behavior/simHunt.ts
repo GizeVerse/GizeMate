@@ -269,8 +269,6 @@ export abstract class SimHunt extends SimStay {
     if (!this.huntReady()) return false;
     const a = this.act;
     if (a.cause === 'command' || a.cause === 'interaction') return false;
-    // A world event holds the body (it is never prey-hunting while it watches a mouse or runs from a wave).
-    if (a.variant === 'event') return false;
     // Laser Mode: the cursor is a light, never prey (no hunt, no pounce, no catch).
     if (this.laserModeOn() || a.variant === 'laser') return false;
     return activityClassOf(a.state, a.variant) === 'calm' && a.state !== 'chasingCursor';

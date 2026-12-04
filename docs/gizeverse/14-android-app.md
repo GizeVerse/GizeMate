@@ -1,4 +1,4 @@
-# GizeCat for Android tablets: decision record (1.4.0)
+# GizeMate for Android tablets: decision record (1.4.0)
 
 Status: accepted for the 1.4.0 release candidate, 2026-11-08. Code: `android/` ([android/README.md](../../android/README.md)). Statuses use the 1.4.0 vocabulary ([docs/platforms/README.md](../platforms/README.md#status-vocabulary-for-140)).
 
@@ -43,7 +43,7 @@ Both main values live in `src/shared/identity.ts` (`androidApplicationId`, `andr
 
 ### A4. Backup and data
 
-- `allowBackup="false"`: no cloud backup at any API level. GizeCat has no cloud features. Cloud backup stays an owner decision (NOT_IMPLEMENTED).
+- `allowBackup="false"`: no cloud backup at any API level. GizeMate has no cloud features. Cloud backup stays an owner decision (NOT_IMPLEMENTED).
 - `dataExtractionRules` keeps only a device-transfer rule for `root/app_webview/`, so an Android 12+ phone-to-tablet transfer can carry the cat. This relies on WebView's internal storage layout, which is not a public contract.
 - `hasFragileUserData="true"`: uninstalling offers to keep the cat's data.
 - The cat lives in the WebView's localStorage on that device only. Nothing syncs.
@@ -73,7 +73,7 @@ The design first said "no WebChromeClient, no addWebMessageListener". The lead r
 | Type | What it is | Signing |
 |---|---|---|
 | `release` | R8 minify and resource shrinking; version-control info off | The first source that holds anything: the `ANDROID_KEYSTORE_FILE`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` environment variables, then `android/keystore.properties`. Otherwise the APK and AAB are unsigned. A partial set or an incomplete file is a build error that names what is missing, never a value. |
-| `trial` | The release code with id suffix `.trial`, versionName `-trial` and the label "GizeCat (trial)"; not debuggable | The Android SDK debug keystore. For sideload trials only; never a release. |
+| `trial` | The release code with id suffix `.trial`, versionName `-trial` and the label ending in "(trial)"; not debuggable | The Android SDK debug keystore. For sideload trials only; never a release. |
 | `debug` | Developers only; WebView DevTools on | Debug keystore |
 
 `versionName` comes from `package.json`; `versionCode` = MAJOR×10000 + MINOR×100 + PATCH (1.4.0 → 10400). Commands: [building-and-packaging.md](../platforms/building-and-packaging.md#android-app).
@@ -92,10 +92,10 @@ No forced orientation, `resizeableActivity="true"` (split screen, free-form wind
 ## Known limits
 
 - Never run: offline asset serving without the INTERNET permission (the standard WebViewAssetLoader pattern), the lifecycle (`onPause` making the page hidden before timers pause; the 30 s autosave bounds any loss), long-press and haptics against hold-to-drag, and device transfer.
-- An outdated Android System WebView (without ES2022 or `WEB_MESSAGE_LISTENER`) shows "GizeCat has not started" instead of a cat, or has no save bridge, so the save controls are hidden. There is no minimum-version guard.
+- An outdated Android System WebView (without ES2022 or `WEB_MESSAGE_LISTENER`) shows "GizeMate has not started" instead of a cat, or has no save bridge, so the save controls are hidden. There is no minimum-version guard.
 - `.json` files that a document provider labels `application/octet-stream` are not offered by the picker.
 - External links in the page do not open.
-- The third-party notices are inside the APK: `licenses.html`, linked from Settings → About (IMPLEMENTED; never run on a device). Whether it meets a given store's rules is the owner's call. From that page, Android's Back sends the app to the background; the page has its own **Back to GizeCat** links.
+- The third-party notices are inside the APK: `licenses.html`, linked from Settings → About (IMPLEMENTED; never run on a device). Whether it meets a given store's rules is the owner's call. From that page, Android's Back sends the app to the background; the page has its own **Back to GizeMate** links.
 - The full privacy policy text is not inside the app (NOT_IMPLEMENTED); Settings has a short Privacy section.
 - The keyboard over the settings name field has not been handled: the app pads system bars and the cutout only, not the IME.
 - Two builds have not been compared, so reproducible builds are not claimed.

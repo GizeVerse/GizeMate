@@ -2,31 +2,30 @@
 
 **A small universe of companions that live on your screen, and never get in the way of your clicks.**
 
-GizeMate (formerly GizeCat, and before that Desktop Cat) is a desktop and Android companion from **GizeVerse**, a small, open-source home for playful digital characters that share your screen. It is free, MIT-licensed, and honest about where it has actually been tested.
+GizeMate is a desktop and Android companion from **GizeVerse**, a small, open-source home for playful digital characters that share your screen. It is free, MIT-licensed, and honest about where it has actually been tested.
 
-Pick one of seven companions: the original **cat**, a **monkey**, a **fox**, a **rabbit**, a **ghost**, a **slime** and an **alien**. One companion lives on your screen at a time. Each has its own look, way of moving (walk, hop, float, bounce, glide), personality, memory, voice and special behaviours, and each keeps its own memory and journal. The interface comes in **English and Turkish** (Automatic follows your system language).
+Pick one of eight companions: the original **cat**, a **monkey**, a **fox**, a **rabbit**, a **ghost**, a **slime**, an **alien** and a **robot** (new in 1.7.0). One companion lives on your screen at a time. Each has its own look and its own way of moving (the monkey hangs from the top of the screen, the ghost flies, the slime sticks, the alien uses portals, the robot flies on rockets), personality, memory, voice and special behaviours, and each keeps its own memory. The interface comes in **English and Turkish** (Automatic follows your system language).
 
-On a desktop, everything except the companion's own body stays clickable. On Windows it climbs the sides of windows, walks along their tops and browser tab strips, rides an auto-hiding taskbar and chases your cursor. On Android it floats over your launcher and other apps. If you already have a cat from an earlier version, it is kept: name, coat, personality, memory and journal carry over.
+On a desktop, everything except the companion's own body stays clickable. On Windows it climbs the sides of windows, walks along their tops and browser tab strips, rides an auto-hiding taskbar and chases your cursor. On Android it floats over your launcher and other apps. If you already have a cat from an earlier version, it is kept: name, coat, personality and memory carry over.
 
 ![The cat's coats and poses, rendered by the app's own renderer](docs/images/skins.png)
 
 ## Get it on your device
 
-**GizeMate 1.6.0** is on the [Releases page](https://github.com/GizeVerse/GizeMate/releases/tag/v1.6.0):
+**GizeMate 1.7.0** is the current release, on the [Releases page](https://github.com/GizeVerse/GizeMate/releases/tag/v1.7.0):
 
 | Device | File | Status | Signing |
 |---|---|---|---|
-| Windows 10/11, x64 | `GizeMate-Setup-1.6.0-x64.exe` | Built and packaged; the app ran from the unpacked build on the builders' Windows 11 PC; the installer itself was never executed by the builders | **Not code-signed**: SmartScreen warns, Smart App Control may block it |
-| Windows 11 on Arm | `GizeMate-Setup-1.6.0-arm64.exe` | Built and statically inspected; **never run on ARM hardware** | **Not code-signed**, as above |
-| Android phones and tablets | `GizeMate-1.6.0-android.apk` (install directly) and `GizeMate-1.6.0-android.aab` (for Google Play) | Built and signature-verified; **not run by the builders**: real-device testing is the owner's | Signed with the project's release key; not distributed through Google Play |
+| Windows 10/11, x64 | `GizeMate-Setup-1.7.0-x64.exe` | The app ran on the builders' Windows 11 PC (real-app test suites, packaged build with all eight companions); the installer itself was never executed by the builders | **Not code-signed**: SmartScreen warns, Smart App Control may block it |
+| Windows 11 on Arm | `GizeMate-Setup-1.7.0-arm64.exe` | Built and statically inspected; **never run on ARM hardware** | **Not code-signed**, as above |
+| Android phones and tablets | `GizeMate-1.7.0-android.apk` (install directly) and `GizeMate-1.7.0-android.aab` (Google Play bundle) | Built and signature-verified; **not run on a device by the builders**; tested by the owner | Signed with the project's release key; not distributed through Google Play |
 
-Check each file against `SHA256SUMS.txt` on the release page before running it. macOS and iPad are not part of this release. What the status words mean: [docs/platforms/](docs/platforms/README.md). If something does not work: [troubleshooting](docs/platforms/troubleshooting.md). Release notes: [docs/releases/1.6.0-release-notes.md](docs/releases/1.6.0-release-notes.md); known limitations: [docs/releases/1.6.0-known-limitations.md](docs/releases/1.6.0-known-limitations.md).
-
+The owner tested 1.7.0 and approved it for publication; what the builders verified, and what they did not, is in the [release notes](docs/releases/1.7.0-release-notes.md). Check each file against `SHA256SUMS.txt` on the release page before running it. macOS and iPad are not part of this release. 1.7.0 removes the world events and the journal (your companions and settings are kept; the journal history is deleted). What the status words mean: [docs/platforms/](docs/platforms/README.md). If something does not work: [troubleshooting](docs/platforms/troubleshooting.md). Known limitations: [docs/releases/1.7.0-known-limitations.md](docs/releases/1.7.0-known-limitations.md). Earlier releases stay on the Releases page.
 
 ## Features
 
 - **A living companion.** A 24-state behaviour simulation with needs, moods, a personality and a small memory. It explores on its own, stays on windows for minutes, hunts the pointer and reacts to throws in varied ways.
-- **Living Companion (since 1.5.0).** Seven selectable personalities plus Auto, a mood and sleep depth derived from what the cat is doing, bounded local memory, and a quiet **world** around it: 20 everyday and 6 rare events, one every 5 to 30 minutes by default, each a short, harmless visit drawn on the overlay (never clickable). **Laser Mode** (a red dot the cat chases and never catches, off at every start), a **Cat Journal** kept only on your device, reduced motion, new scratch, shake and confused animations, and optional world and cat sound cues (audio stays off by default). Everything can be switched off. [Details](docs/living-companion/README.md).
+- **Living Companion (since 1.5.0).** Seven selectable personalities plus Auto, a mood and sleep depth derived from what the cat is doing, bounded local memory, **Laser Mode** (a red dot the cat chases and never catches, off at every start), reduced motion, scratch, shake and confused animations, and optional sound cues (audio stays off by default). [Details](docs/living-companion/README.md).
 - **Original procedural art.** A vector rig drawn in code: 36 animation clips, 7 coats, an optional pixel style, and no third-party assets.
 - **Click-through by design.** Only the cat's body catches the pointer. There are no global mouse or keyboard hooks.
 - **Works offline; no AI required.** Screen perception is optional and **off by default**; see [Privacy and AI vision](#privacy-and-ai-vision).
@@ -36,26 +35,26 @@ Check each file against `SHA256SUMS.txt` on the release page before running it. 
 
 ## Download and install (Windows 10/11)
 
-Download `GizeMate-Setup-1.6.0-x64.exe` (or `GizeMate-Setup-1.6.0-arm64.exe` for Windows on Arm PCs) from **[Releases](https://github.com/GizeVerse/GizeMate/releases)**, check its SHA-256 against `SHA256SUMS.txt`, and run it.
+Download `GizeMate-Setup-1.7.0-x64.exe` (or `GizeMate-Setup-1.7.0-arm64.exe` for Windows on Arm PCs) from **[Releases](https://github.com/GizeVerse/GizeMate/releases)**, check its SHA-256 against `SHA256SUMS.txt`, and run it.
 - **No admin needed.** It is a per-user install into `%LOCALAPPDATA%\Programs\DesktopCat`.
 - **SmartScreen.** The installer is **not code-signed**, so Windows may warn: choose **More info → Run anyway** (only after the hash matches).
 - **First start.** The companion appears at the bottom of your screen, and a Welcome page explains the controls. Choose a character under **Characters**.
 - **Startup.** GizeMate starts when you sign in to Windows (a one-time notification tells you). Turn it off in Settings → General, or in Task Manager → Startup apps; an opt-out is never overridden.
-- **Upgrading.** Run the new installer over the old one (quit the running companion from its tray menu first). Your cat and settings carry over: they live in `%APPDATA%\Desktop Cat`, which every version uses, and the installer keeps the same application identity and install folder. The old "Desktop Cat" shortcuts are replaced by "GizeMate" ones. Back up `%APPDATA%\Desktop Cat` first if you want a safety copy.
+- **Upgrading.** Run the new installer over the old one (quit the running companion from its tray menu first). Your cat and settings carry over: they live in the app's data folder, which every version uses (**Settings → About** shows its location), and the installer keeps the same application identity and install folder. Shortcuts from versions before 1.6.0 are replaced by "GizeMate" ones. Back up the data folder first if you want a safety copy.
 - **Uninstall** from Windows Settings → Apps → GizeMate. This removes the startup entry too, and keeps your data folder.
 
-The program file is still `DesktopCat.exe` and the data folder is still `Desktop Cat`: those names are internal and are kept so that upgrades never lose your companion ([why](docs/gizeverse/12-branding.md)). Full guide: [docs/releases/1.6.0-install-and-upgrade.md](docs/releases/1.6.0-install-and-upgrade.md). You can also build it yourself; see [Build, run, test](#build-run-test).
+The program file and the data folder keep internal technical names, so that upgrades never lose your companion ([why](docs/gizeverse/12-branding.md)). Full guide: [docs/releases/1.7.0-install-and-upgrade.md](docs/releases/1.7.0-install-and-upgrade.md). You can also build it yourself; see [Build, run, test](#build-run-test).
 
 ## Download and install (Android phones and tablets)
 
-**GizeMate 1.6.0** (Android 10 or later) is on the [v1.6.0 release page](https://github.com/GizeVerse/GizeMate/releases/tag/v1.6.0): `GizeMate-1.6.0-android.apk` (direct installation), `GizeMate-1.6.0-android.aab` (the Google Play bundle; not for sideloading) and `SHA256SUMS.txt`.
+**GizeMate 1.7.0** (Android 10 or later) is on the [v1.7.0 release page](https://github.com/GizeVerse/GizeMate/releases/tag/v1.7.0): `GizeMate-1.7.0-android.apk` (direct installation), `GizeMate-1.7.0-android.aab` (the Google Play bundle; not for sideloading) and `SHA256SUMS.txt`.
 
 1. Download the APK and check its SHA-256 against `SHA256SUMS.txt`.
-2. Open it on your device and allow "Install unknown apps" for the app you opened it from. It installs as **GizeMate**. It updates an earlier **release-signed** build of this app (such as the 1.5.0 build) in place and keeps your companion; the earlier debug-signed "GizeCat (trial)" builds are a separate app: use **Take your companion to another device** in the app to move your cat over, then remove the trial.
+2. Open it on your device and allow "Install unknown apps" for the app you opened it from. It installs as **GizeMate**. It updates an earlier **release-signed** build of this app (such as the 1.6.0 build) in place and keeps your companion; the earlier debug-signed trial builds (the label ends in "(trial)") are a separate app: use **Take your companion to another device** in the app to move your cat over, then remove the trial.
 3. Open GizeMate and tap **Float over apps**. The app first explains the **Display over other apps** permission and opens Android's own settings page only when you tap **Open Android settings**; you turn it on yourself, and can turn it off any time. On Android 13 and later it asks once to show a small notification (Pause, Hide, Stop); declining changes nothing else.
 4. The companion now floats over other apps. It never starts by itself, not even after a reboot, and the app works without the permission.
 
-The APK is signed with the project's release key, but it is not a Google Play download, so **Google Play Protect may still ask you to confirm** an app from outside the store. Install only if you trust this source ([report](docs/platforms/android-play-protect.md)). The Android build has not been run by its builders: the owner tests on real devices, so please report what works and what does not through [GitHub Issues](https://github.com/GizeVerse/GizeMate/issues) (device model, Android version, what you saw). Details, grant and revoke steps, uninstall: [docs/platforms/android.md](docs/platforms/android.md).
+The APK is signed with the project's release key, but it is not a Google Play download, so **Google Play Protect may still ask you to confirm** an app from outside the store. Install only if you trust this source ([report](docs/platforms/android-play-protect.md)). The builders did not run the Android build on a device; the owner tests on real devices, so please report what works and what does not through [GitHub Issues](https://github.com/GizeVerse/GizeMate/issues) (device model, Android version, what you saw). Details, grant and revoke steps, uninstall: [docs/platforms/android.md](docs/platforms/android.md).
 
 
 ## Platforms
@@ -115,7 +114,7 @@ Laser Mode (1.5.0 candidate) is started from the Companion page of Settings, the
 
 **Perception (optional, OFF by default).** Tier B: a ~0.3 s burst of three tiny masked in-memory frames → brightness/contrast/colourfulness/edge density/change/motion and the coarse labels dark/bright, busy/quiet, motion/still, video-like, new element (no semantic claims). Tier C: Ollama, OpenAI-compatible local servers, or Anthropic (`claude-haiku-5-5`), strict schema + 8-reaction allow-list, rate limits, circuit breaker; cloud requires a separate switch, and server-forwarded cloud models are detected and fail closed. Consent flow, exclusions (password managers, auth, banking, private browsing — including their dialogs), privacy pause, "preview what the cat sees". See [docs/PRIVACY.md](docs/PRIVACY.md) and [docs/AI_SETUP.md](docs/AI_SETUP.md).
 
-**Settings UI.** Unreleased 1.6.0 restructures it into four areas: Home, Characters, Customize (Appearance, Personality, Behavior, Animation, Interaction) and Settings (Language, Sound, Privacy, Data & memory, Performance, Accessibility, Desktop, Advanced, About), after a first-run Welcome page. The screenshots below show the earlier layout (v1.x pages: General, Appearance, Behavior, Interaction, Privacy & Vision, AI, Personality, Diagnostics, About). Light/dark, keyboard accessible.
+**Settings UI.** Since 1.6.0 it has four areas: Home, Characters, Customize (Appearance, Personality, Behavior, Animation, Interaction) and Settings (Language, Sound, Privacy, Data & memory, Performance, Accessibility, Desktop, Advanced, About), after a first-run Welcome page. The screenshots below show the 1.7.0 source build in English. Light/dark, keyboard accessible.
 
 | Appearance | Privacy & Vision | Personality (dark) |
 |---|---|---|
@@ -139,7 +138,7 @@ Design and review: [ADR 0004](docs/adr/0004-gizeverse-platform.md). Reports: [do
 ## Not implemented / future possibilities
 
 - Top, left and right taskbars as surfaces (they are tracked, but only bottom auto-hide taskbars are ledges); Firefox and vertical-tab layouts for tab strips.
-- Recorded sounds: not implemented. The optional meows, purrs and (1.5.0 candidate) world sound cues are synthesized on your device and off by default.
+- Recorded sounds: not implemented. The optional meows, purrs and other cues are synthesized on your device and off by default.
 - Several characters on the desktop at the same time (one at a time only), localisation beyond English and Turkish, and carrying a non-cat companion in a saved profile.
 - Auto-update: not implemented.
 - Code signing: no build is signed with a publisher's key yet. For 1.4.0, the signing paths for Windows, macOS (Developer ID and notarization) and Android exist in manual workflows that have never been started, and they need the owner's credentials ([release automation](docs/platforms/release-automation.md)). Google Play and public web hosting also need the owner.
@@ -155,7 +154,7 @@ node node_modules/electron/install.js   # Electron 44 downloads its binary lazil
 npm run dev                             # development build + run (separate userData via --user-data-dir if desired)
 npm run typecheck; npm run lint; npm test
 npm run build; npx playwright test      # E2E: launches the real app (a cat appears briefly)
-npm run package                         # -> release/Desktop-Cat-Setup-<version>-x64.exe (+ release/win-unpacked)
+npm run package                         # -> release/GizeMate-Setup-<version>-x64.exe (+ release/win-unpacked)
 npm run package:win                     # x64 + ARM64 installers (stages the ARM64 koffi binary first)
 npm run package:linux                   # Linux AppImage + tar.gz (run on Linux; see docs/gizeverse/05-linux.md)
 npm run package:mac                     # macOS dmg + zip, x64 + arm64 (needs a Mac; not notarized without the owner's identity)
@@ -198,7 +197,7 @@ On shared machines wrap heavy commands: `node scripts/with-lock.mjs <label> -- <
 
 ## Documentation
 
-[Characters (GizeMate, unreleased 1.6.0)](docs/characters/README.md) · [Living Companion (1.5.0 release candidate)](docs/living-companion/README.md) · [1.5.0 draft release notes](docs/releases/1.5.0-release-candidate.md) · [Android floating cat](docs/platforms/android-overlay.md) · [Android Play Protect review](docs/platforms/android-play-protect.md) · [Platforms and install guides](docs/platforms/README.md) · [Troubleshooting by device](docs/platforms/troubleshooting.md) · [Take your cat to another device](docs/platforms/profile-transfer.md) · [Release automation](docs/platforms/release-automation.md) · [GizeVerse platform (ADR 0004)](docs/adr/0004-gizeverse-platform.md) · [Capability matrix](docs/gizeverse/capability-matrix.md) · [GizeVerse reports](docs/gizeverse/README.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Roadmap](ROADMAP.md) · [Architecture decision record](docs/adr/0001-architecture.md) · [User guide](docs/USER_GUIDE.md) · [Privacy](docs/PRIVACY.md) · [Threat model](docs/THREAT_MODEL.md) · [AI setup](docs/AI_SETUP.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Test report](docs/TEST_REPORT.md) · [Release checklist](docs/RELEASE_CHECKLIST.md) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Example settings](docs/settings.example.json) · [Research notes](docs/research/)
+[Characters](docs/characters/README.md) · [1.7.0 release notes](docs/releases/1.7.0-release-notes.md) · [1.7.0 known limitations](docs/releases/1.7.0-known-limitations.md) · [Living Companion (1.5.0 release candidate)](docs/living-companion/README.md) · [1.5.0 draft release notes](docs/releases/1.5.0-release-candidate.md) · [Android floating cat](docs/platforms/android-overlay.md) · [Android Play Protect review](docs/platforms/android-play-protect.md) · [Platforms and install guides](docs/platforms/README.md) · [Troubleshooting by device](docs/platforms/troubleshooting.md) · [Take your cat to another device](docs/platforms/profile-transfer.md) · [Release automation](docs/platforms/release-automation.md) · [GizeVerse platform (ADR 0004)](docs/adr/0004-gizeverse-platform.md) · [Capability matrix](docs/gizeverse/capability-matrix.md) · [GizeVerse reports](docs/gizeverse/README.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Roadmap](ROADMAP.md) · [Architecture decision record](docs/adr/0001-architecture.md) · [User guide](docs/USER_GUIDE.md) · [Privacy](docs/PRIVACY.md) · [Threat model](docs/THREAT_MODEL.md) · [AI setup](docs/AI_SETUP.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Test report](docs/TEST_REPORT.md) · [Release checklist](docs/RELEASE_CHECKLIST.md) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Example settings](docs/settings.example.json) · [Research notes](docs/research/)
 
 ## License
 

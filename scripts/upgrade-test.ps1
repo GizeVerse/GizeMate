@@ -72,7 +72,9 @@ function Remove-Value([string]$key) {
   $k = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($key, $true)
   if ($null -ne $k) { try { $k.DeleteValue($valueName, $false) } finally { $k.Close() } }
 }
-function Find-UninstallKey { @(Get-ChildItem $uninstallRoot -ErrorAction SilentlyContinue | Where-Object { (Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue).DisplayName -eq 'Desktop Cat' }) }
+# Apps-list names: GizeMate since 1.6.0, the frozen productName in earlier builds.
+$displayNames = @('GizeMate', 'Desktop Cat')
+function Find-UninstallKey { @(Get-ChildItem $uninstallRoot -ErrorAction SilentlyContinue | Where-Object { (Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue).DisplayName -in $displayNames }) }
 function Wait-Until([scriptblock]$cond, [int]$seconds) {
   $deadline = (Get-Date).AddSeconds($seconds)
   while ((Get-Date) -lt $deadline) { if (& $cond) { return $true }; Start-Sleep -Milliseconds 250 }
@@ -85,8 +87,8 @@ $userData = Join-Path $env:TEMP ("dcat-upgrade-data-" + $rand)
 $exe = Join-Path $target 'DesktopCat.exe'
 $expectedRun = '"' + $exe + '" --launched-at-login'
 $result = [ordered]@{ oldInstaller = (Split-Path -Leaf $OldInstaller); oldArch = $oldArch; newInstaller = $new.Name; newArch = $Arch; crossArch = ($oldArch -ne $Arch); nativeArch = $nativeArch; target = $target }
-if ((Find-UninstallKey).Count -gt 0) { throw 'Desktop Cat is already installed for this user; refusing to touch an existing install' }
-if ($null -ne (Get-Value $runKey)) { throw 'a Desktop Cat startup entry already exists; refusing to touch it' }
+if ((Find-UninstallKey).Count -gt 0) { throw 'GizeMate is already installed for this user; refusing to touch an existing install' }
+if ($null -ne (Get-Value $runKey)) { throw 'a GizeMate startup entry already exists; refusing to touch it' }
 $appProc = $null
 try {
   $p = Start-Process -FilePath $OldInstaller -ArgumentList @('/S', "/D=$target") -Wait -PassThru

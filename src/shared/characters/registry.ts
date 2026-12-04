@@ -6,14 +6,15 @@ import { FOX_MODULE } from './fox';
 import { GHOST_MODULE } from './ghost';
 import { MONKEY_MODULE } from './monkey';
 import { RABBIT_MODULE } from './rabbit';
+import { ROBOT_MODULE } from './robot';
 import { SLIME_MODULE } from './slime';
 import { CHARACTER_IDS, DEFAULT_CHARACTER, type CharacterId, type CharacterModule } from './types';
 
 export { CHARACTER_IDS, DEFAULT_CHARACTER };
 export type { CharacterId, CharacterModule };
 
-/** Every character, animals first, then the fantasy creatures; the cat (the original companion) leads. */
-export const CHARACTERS: readonly CharacterModule[] = Object.freeze([CAT_MODULE, MONKEY_MODULE, FOX_MODULE, RABBIT_MODULE, GHOST_MODULE, SLIME_MODULE, ALIEN_MODULE]);
+/** Every character, animals first, then the fantasy creatures and the robot; the cat (the original companion) leads. */
+export const CHARACTERS: readonly CharacterModule[] = Object.freeze([CAT_MODULE, MONKEY_MODULE, FOX_MODULE, RABBIT_MODULE, GHOST_MODULE, SLIME_MODULE, ALIEN_MODULE, ROBOT_MODULE]);
 
 const BY_ID: ReadonlyMap<string, CharacterModule> = new Map(CHARACTERS.map((c) => [c.id, c]));
 

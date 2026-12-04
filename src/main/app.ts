@@ -133,7 +133,7 @@ export function startApp(boot: AppBootstrap): RunningApp {
     Menu.setApplicationMenu(platform.applicationMenu === 'darwin-minimal' ? Menu.buildFromTemplate(darwinApplicationMenu(BRAND.product, lang)) : null);
   };
   applyApplicationMenu(effectiveLocale(settings.get(), app.getLocale()));
-  // macOS (1.4.0, D4): "Show GizeCat in the Dock" (general.showDockIcon, on by default). 'regular' is
+  // macOS (1.4.0, D4): "Show GizeMate in the Dock" (general.showDockIcon, on by default). 'regular' is
   // Electron's default policy, so only an 'off' choice needs a call at start (no Dock flicker otherwise).
   if (platform.dockPolicyConfigurable && !settings.get().general.showDockIcon) applyDockPolicy(app, false, logger.child('dock'));
   installSecurity(app, session.defaultSession, logger.child('security'));
@@ -356,7 +356,6 @@ export function startApp(boot: AppBootstrap): RunningApp {
   function companionField(s: Settings): { companion?: CompanionStatus } {
     const h = host;
     const companion = buildCompanionStatus(sim, h ? h.state : sim.state, s.companion.personality, {
-      eventsPaused: h?.eventsPaused ?? false,
       laserActive: h?.laserActive ?? false,
     });
     return companion ? { companion } : {};
@@ -376,7 +375,6 @@ export function startApp(boot: AppBootstrap): RunningApp {
       perceptionPaused: s.perception.paused,
       perceptionMode: perception?.status.mode ?? 'off',
       laserActive: h.laserActive,
-      eventsPaused: h.eventsPaused,
     };
   }
 
@@ -468,11 +466,6 @@ export function startApp(boot: AppBootstrap): RunningApp {
     },
     // Living Companion session state lives in the host (off at every start, never persisted).
     setLaserMode: (on) => requireHost().setLaserMode(on),
-    setEventsPaused: (p) => requireHost().setEventsPaused(p),
-    clearJournal: () => {
-      sim.clearJournal();
-      void (runtime?.store ?? catStore).save();
-    },
     setPaused: (p) => requireHost().setPaused(p),
     setHidden: (h) => requireHost().setHidden(h),
     callCat: () => requireHost().callCat(),
@@ -577,6 +570,7 @@ export function startApp(boot: AppBootstrap): RunningApp {
       return extra.length === 0 ? bars : [...bars, ...extra];
     },
     isLeftButtonDown: () => (win32.available ? win32.isLeftButtonDown() : null),
+    foreignWindowAtPx: (p) => (win32.available ? win32.windowIdAtPoint(p) : null),
     clock: () => performance.now(),
     profile: platform.overlayProfile,
     rectToWorld: (win, r) => platform.coordinates.rectToWorld(win, r),
@@ -829,7 +823,6 @@ export function startApp(boot: AppBootstrap): RunningApp {
     },
     getSurfaceDiagnostics: () => surfaceDiagnostics.get().diagnostics,
     getBehaviorProfile: () => sim.behaviorProfile(),
-    getJournal: () => (typeof sim.journal === 'function' ? sim.journal() : []),
     profiles,
     clock: () => performance.now(),
   });

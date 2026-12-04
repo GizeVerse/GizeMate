@@ -2,7 +2,7 @@
 // clip changes, and procedural layers (breathing, blinks, ear twitches, glances,
 // look-at, one-off reactions, mood on tail/ears/pupils, purr vibration, pendulum
 // swing while held).
-import type { AnimClip, CatReaction, CatReactionKind, JumpKind } from '../../../shared/cat';
+import type { AnimClip, BodyStance, CatReaction, CatReactionKind, JumpKind } from '../../../shared/cat';
 import { CLIP_META } from '../../../shared/animationCatalog';
 import { MOODS, type Mood } from '../../../shared/companion';
 import { climbEngagement, crossFadeMs, gaitHz, isGait, isWallManoeuvre, sampleClip, wallTimeScale, type ClipContext } from './clips';
@@ -43,6 +43,9 @@ export interface AnimInput {
   mood?: Mood;
   sleepDepth?: number;
   reducedMotion?: boolean;
+  /** Per-character movement (the cat is sent neither): how the body carries itself, and the hop in progress. */
+  stance?: BodyStance;
+  hop?: { phase: number; height: number };
 }
 
 /** Length (s at animation speed 1) of each reaction layer. */
@@ -51,6 +54,8 @@ export const REACTION_DURATION_S: Readonly<Record<CatReactionKind, number>> = {
   tailFlick: 0.4,
   headTilt: 0.6,
 };
+/** A slow blink takes this much longer than a quick one (about 0.6 s). */
+const SLOW_BLINK_SLOWER = 2;
 /** Head tilt amplitude: about 12 degrees. */
 export const HEAD_TILT_RAD = (12 * Math.PI) / 180;
 /** An ear flicked back no further than this (rotation + flatness, as draw.ts combines them). */
@@ -185,6 +190,8 @@ export class CatAnimator {
   private blinkTimer: number;
   private blinkAge = -1;
   private blinkDouble = false;
+  /** A contented cat now and then closes its eyes slowly (the cat's quiet greeting). */
+  private blinkSlow = false;
 
   private earTimer: number;
   private earAge = -1;
@@ -342,7 +349,7 @@ export class CatAnimator {
     this.applyBreathing(p, input.sleeping, dt);
     this.applySleepDepth(p);
     this.applyLook(p, c, dt);
-    this.applyBlink(p, dt);
+    this.applyBlink(p, dt, c.contentment);
     this.applyEarTwitch(p, input.sleeping, c.arousal, dt);
     this.noteReaction(input.reaction, simTimeMs, animSpeed);
     this.applyReactions(p, simTimeMs, animSpeed);
@@ -439,14 +446,17 @@ export class CatAnimator {
     p.pupilY = lerp(p.pupilY, this.lookPY, Math.max(w, 0.35));
   }
 
-  private applyBlink(p: Pose, dt: number): void {
+  private applyBlink(p: Pose, dt: number, contentment: number): void {
     const allowed = p.blinkOK > 0.5 && p.eyeOpen > 0.3;
     if (this.blinkAge < 0) {
       this.blinkTimer -= dt;
       if (this.blinkTimer <= 0) {
         if (allowed) {
           this.blinkAge = 0;
-          this.blinkDouble = this.random() < 0.18;
+          // One draw decides both: a double blink, or (content, and not doubled) a slow one.
+          const kind = this.random();
+          this.blinkDouble = kind < 0.18;
+          this.blinkSlow = kind > 0.76 && contentment > 0.62;
           this.blinkTimer = 2 + this.random() * 4;
         } else {
           this.blinkTimer = 0.4 + this.random() * 0.6;
@@ -455,7 +465,7 @@ export class CatAnimator {
       return;
     }
     // A sleepy cat's blink is slow: the lids take longer to close and to open again.
-    this.blinkAge += dt / (1 + SLEEPY_BLINK_SLOWER * this.mood('sleepy'));
+    this.blinkAge += dt / (1 + SLEEPY_BLINK_SLOWER * this.mood('sleepy') + (this.blinkSlow ? SLOW_BLINK_SLOWER : 0));
     const end = this.blinkDouble ? 0.44 : 0.2;
     if (this.blinkAge >= end || !allowed) {
       this.blinkAge = -1;

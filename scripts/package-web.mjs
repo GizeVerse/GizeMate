@@ -4,8 +4,8 @@
 //
 // Rebuilds release/<version>/web/ only (nothing else in release/ is touched: the installers live
 // there) with:
-//   GizeCat-web-<version>/      an exact copy of out/web
-//   GizeCat-web-<version>.zip   the same files, deterministic (sorted entries, fixed 1980-01-01 time,
+//   GizeMate-web-<version>/      an exact copy of out/web
+//   GizeMate-web-<version>.zip   the same files, deterministic (sorted entries, fixed 1980-01-01 time,
 //                               deflate), written here with node:zlib, no dependency
 //   README-web.txt              how to host it
 //   SHA256SUMS.txt              sha256 of the zip, the README and every file of the folder
@@ -90,14 +90,14 @@ export function zipBuffers(entries) {
 
 /** The README shipped next to the web package. */
 export function readmeText(version, files) {
-  return `GizeCat web app ${version}
-${'='.repeat(`GizeCat web app ${version}`.length)}
+  return `GizeMate web app ${version}
+${'='.repeat(`GizeMate web app ${version}`.length)}
 
-GizeCat, a GizeVerse character, as an installable web app (PWA) for tablets and browsers. This
+GizeMate, a GizeVerse character, as an installable web app (PWA) for tablets and browsers. This
 folder (and the zip, which holds the same files) is a static website: ${files.length} files, no server code.
 
 Hosting
-- Put every file of GizeCat-web-${version}/ on any static web host, at any path (a sub-folder is
+- Put every file of GizeMate-web-${version}/ on any static web host, at any path (a sub-folder is
   fine: every URL inside is relative).
 - HTTPS is required to install the app and for it to start offline (the service worker). Browsers
   also treat http://localhost as secure, for trying it on the same computer.
@@ -157,7 +157,7 @@ function main() {
     process.exit(1);
   }
   const outDir = path.join(root, 'release', version, 'web');
-  const name = `GizeCat-web-${version}`;
+  const name = `GizeMate-web-${version}`;
   fs.rmSync(outDir, { recursive: true, force: true });
   const folder = path.join(outDir, name);
   fs.mkdirSync(folder, { recursive: true });

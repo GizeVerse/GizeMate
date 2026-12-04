@@ -1,10 +1,10 @@
-# Signing overview: GizeCat 1.5.0 release candidate (1.4.0 record below)
+# Signing overview: GizeMate 1.5.0 release candidate (1.4.0 record below)
 
 ## 1.5.0 release candidate: current state
 
 Windows and Android only; macOS and iPad are not part of this release candidate. Details and exact owner steps: [1.5.0 signing readiness report](../releases/1.5.0-signing-readiness.md).
 
-**No GizeCat 1.5.0 file is signed with a release credential.** No certificate, SignPath project or production Android keystore exists, and nothing was bought or applied for. No test, emulator, simulator or app launch was performed for 1.5.0 code; all of it is IMPLEMENTED and statically verified only. Nothing is published or tagged.
+**No GizeMate 1.5.0 file is signed with a release credential.** No certificate, SignPath project or production Android keystore exists, and nothing was bought or applied for. No test, emulator, simulator or app launch was performed for 1.5.0 code; all of it is IMPLEMENTED and statically verified only. Nothing is published or tagged.
 
 | File (in `release/1.5.0/`, named by the build; hashes are not recorded in repository docs) | Signature |
 |---|---|
@@ -14,7 +14,7 @@ Windows and Android only; macOS and iPad are not part of this release candidate.
 | `android/GizeCat-1.5.0-android-trial-debugsigned.apk` | **Android debug certificate**, application id `io.github.gizeverse.gizecat.trial`, for sideload trials only |
 | `SHA256SUMS.txt` | Checksums of the files above, written by `npm run release:sums` |
 
-- The signing infrastructure in the repository is unchanged since 1.4.0 (`electron-builder.yml` SHA-256 and timestamp settings, `scripts/sign-windows.ps1`, the SignPath path of `release.yml`, `android/app/build.gradle.kts` key selection, `android-release.yml`). It is IMPLEMENTED and has never been run on a GizeCat file.
+- The signing infrastructure in the repository is unchanged since 1.4.0 (`electron-builder.yml` SHA-256 and timestamp settings, `scripts/sign-windows.ps1`, the SignPath path of `release.yml`, `android/app/build.gradle.kts` key selection, `android-release.yml`). It is IMPLEMENTED and has never been run on a GizeMate file.
 - A production-signed Android app cannot update the debug-signed trial: the certificate and the application id both differ, so they are separate apps. See the upgrade warning in the readiness report.
 - A signature shows who published a file and that it is unchanged. It does not show that the app works, that Windows or Google trusts it, or that it is free of malware.
 - The Android 1.4.2 floating cat was OWNER-VERIFIED on one physical phone; Windows 1.3.0 ran on Windows 11 hardware. Neither says anything about the signing of 1.5.0.
@@ -27,7 +27,7 @@ The sections below describe the 1.4.0 candidate as checked on 2026-11-10 and sta
 
 Where signing stands on every platform, what is prepared, and what only the owner can do. Status words: [README.md](README.md#status-vocabulary-for-140). Checked on 2026-11-10 on the candidate branch `release/1.4.0-universal-devices`.
 
-**No GizeCat 1.4.0 file carries a release signature.** Nothing was bought, enrolled in or applied for. No test, emulator, simulator or app run took place; every statement below comes from static inspection or cryptographic signature verification of files.
+**No GizeMate 1.4.0 file carries a release signature.** Nothing was bought, enrolled in or applied for. No test, emulator, simulator or app run took place; every statement below comes from static inspection or cryptographic signature verification of files.
 
 ## Signing inventory (what exists today)
 
@@ -64,7 +64,7 @@ Older artifacts stay untouched and are not part of 1.4.0: `release/Desktop-Cat-S
 | **Windows** x64 + ARM64 | Two routes:<br>- CI: `release.yml` → `signpath`, with verification and byte comparison;<br>- local: `scripts/sign-windows.ps1`.<br>SHA-256 + RFC 3161 settings in `electron-builder.yml`. | IMPLEMENTED, never run; REQUIRES_OWNER_CREDENTIALS | Apply to SignPath Foundation (free) or buy a Certum Open Source certificate ([windows-signing.md](windows-signing.md)) |
 | **macOS** x64, arm64, universal | `macos-packages.yml` → `developer-id`, which checks:<br>- the Developer ID identity, hardened runtime and secure timestamp;<br>- Gatekeeper's notarization verdict and stapling;<br>- the shipped zips;<br>- a signed, notarized (blocking) and stapled DMG;<br>- Apple's submission record. | IMPLEMENTED, never run; REQUIRES_OWNER_CREDENTIALS | Paid Apple Developer Program, Developer ID Application certificate, API key ([macos-signing.md](macos-signing.md)) |
 | **Android** | Signing from `keystore.properties` or the environment.<br>`android-release.yml` refuses:<br>- debug keys;<br>- APK/AAB certificate mismatch;<br>- with `ANDROID_EXPECTED_CERT_SHA256` set, any other certificate.<br>Owner script `scripts/android-create-upload-key.ps1`. | IMPLEMENTED; no key exists; REQUIRES_OWNER_CREDENTIALS | Run the key script yourself, back the key up, decide Play App Signing option A or B ([android-signing.md](android-signing.md)) |
-| **iPadOS / web (PWA)** | `pages.yml`; Pages configured for GitHub Actions (expected `https://gizeverse.github.io/GizeCat/`).<br>Static review on 2026-11-10 found the bundle consistent:<br>- relative `start_url` and `scope` (`./`);<br>- `standalone`; icons 192/512 and maskable;<br>- a 180×180 `apple-touch-icon`; Apple web-app meta tags;<br>- a service worker;<br>- a CSP with `connect-src 'none'`. | COMPILED_OR_PACKAGED; **not deployed** (the address returns HTTP 404; Pages has never built) | Bring `pages.yml` to `main` (the `github-pages` environment deploys from `main` only) and run it ([ipados.md](ipados.md)) |
+| **iPadOS / web (PWA)** | `pages.yml`; Pages configured for GitHub Actions (expected `https://gizeverse.github.io/GizeMate/`).<br>Static review on 2026-11-10 found the bundle consistent:<br>- relative `start_url` and `scope` (`./`);<br>- `standalone`; icons 192/512 and maskable;<br>- a 180×180 `apple-touch-icon`; Apple web-app meta tags;<br>- a service worker;<br>- a CSP with `connect-src 'none'`. | COMPILED_OR_PACKAGED; **not deployed** (the address returns HTTP 404; Pages has never built) | Bring `pages.yml` to `main` (the `github-pages` environment deploys from `main` only) and run it ([ipados.md](ipados.md)) |
 
 No platform is VERIFIED. A signature, once it exists, shows who published a file and that it is unchanged. It does not show that the app works.
 

@@ -1,5 +1,5 @@
 // The shared parts of the web panels (src/web/ui/*) driven through a tiny fake DOM and the REAL web
-// allow-list (applyWebPatch): the four-area tab bar (a native radio group: one tab stop, arrows by the browser), the Characters area (seven live
+// allow-list (applyWebPatch): the four-area tab bar (a native radio group: one tab stop, arrows by the browser), the Characters area (eight live
 // previews drawn by the real renderers onto a recorded 2D context, one shared loop, no leaks on dispose,
 // choosing a character), Customize (the active character's name and palette go to the right settings leaves;
 // the secret-name note stays attached to the real name input), and the core Settings (language).
@@ -119,13 +119,13 @@ describe('the four-area tab bar', () => {
 });
 
 describe('the Characters area', () => {
-  it('shows all seven characters, each on its own canvas drawn by its real renderer', () => {
+  it('shows all eight characters, each on its own canvas drawn by its real renderer', () => {
     const { loop } = fakeLoop();
     const s = store();
     const view = createCharactersView({ getSettings: s.get, choose: () => undefined, previews: loop });
     const cards = el(view.root).findAll((e) => e.attrs.get('data-character') !== undefined);
     expect(cards.map((c) => c.attrs.get('data-character'))).toEqual(CHARACTERS.map((c) => c.id));
-    expect(loop.size).toBe(7);
+    expect(loop.size).toBe(8);
     loop.setActive(true);
     // Each preview drew a first still frame onto its own context: real draw calls, all numbers finite.
     expect(doc.contexts.length).toBeGreaterThanOrEqual(7);
@@ -135,7 +135,7 @@ describe('the Characters area', () => {
       expect(c.depth()).toBe(0);
     }
     const canvases = el(view.root).findAll((e) => e.tagName === 'canvas');
-    expect(canvases).toHaveLength(7);
+    expect(canvases).toHaveLength(8);
     for (const canvas of canvases) {
       expect(canvas.width).toBeGreaterThan(0);
       expect(canvas.attrs.get('role')).toBe('img');
@@ -282,7 +282,7 @@ describe('Customize edits the ACTIVE character', () => {
     const s = store();
     const view = createCustomizeView({ getSettings: s.get, apply: s.apply });
     const switches = el(view.root).findAll((e) => e.attrs.get('role') === 'switch');
-    expect(switches.length).toBeGreaterThan(30); // behaviour, 26+ world events, animation, interactions
+    expect(switches.length).toBeGreaterThanOrEqual(7); // behaviour (2), animation (2), interactions (3)
     for (const sw of switches) sw.click();
     // Every click produced a patch (hunting is two: the chase and the pounce) and the allow-list refused none.
     expect(s.state.patches.length).toBeGreaterThanOrEqual(switches.length);

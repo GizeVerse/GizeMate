@@ -4,7 +4,7 @@
 // Apps, Task Manager › Startup apps), used only where the text says what to find or click there.
 import type { ActionMessageKey } from '../../shared/i18n/actionMessages';
 import type { MemoryDetail, MemoryKind } from '../../core/behavior/memory';
-import { BRAND, FORMER_NAMES } from '../../shared/brand';
+import { BRAND } from '../../shared/brand';
 import type { ActivityClass, FallCause, HuntOutcome, LeaveKind, MoodExposure, ProfileContext, StayEndReason, StaySurfaceKind, ThrowReactionKind } from '../../shared/behaviorProfile';
 import type { BehaviorState, LandingImpact, RenderStyle, SkinId } from '../../shared/cat';
 import type { Counters, Preferences, Stats, Traits } from '../../shared/catState';
@@ -58,7 +58,6 @@ export const S_EN = {
     interaction: 'Interaction',
     audio: 'Sound',
     accessibility: 'Accessibility',
-    journal: 'Journal',
     privacy: 'Privacy & Vision',
     ai: 'AI',
     diagnostics: 'Diagnostics',
@@ -87,11 +86,8 @@ export const S_EN = {
     known: {
       personalityReset: 'Personality reset.',
       historyCleared: 'Interaction history cleared.',
-      journalCleared: 'Journal cleared.',
       outlinesUnavailable: 'Surface outlines are not available.',
       laserUnavailable: 'Laser mode is not available.',
-      eventsUnavailable: 'World events are not available.',
-      journalUnavailable: 'The journal is not available.',
       loginItemsMacOnly: 'Login Items settings exist on macOS only.',
       notOnScreen: 'Your companion is not on screen.',
       actionFailed: 'Something went wrong; details are in the log.',
@@ -415,24 +411,6 @@ export const S_EN = {
       tabStrips: { title: 'Walk on browser tabs', desc: 'Finds the tab strip of Edge and Chrome windows (shape only, never tab names) and strolls along it without clicking anything.' },
     } satisfies Record<ToggleableBehavior, { title: string; desc: string }>,
     maximizedNote: 'Maximized windows have no edges to climb or walk on: restore a window to a normal size to give your companion somewhere to go.',
-    /** Living Companion: world events. Names and descriptions of the events themselves come from shared/worldText.ts. */
-    groupWorld: 'World events',
-    groupWorldDesc:
-      'Small surprises that visit your companion now and then: a mouse, a butterfly, a little storm. They are only pictures, so clicks always go through them to the app underneath.',
-    worldEnabledTitle: 'World events',
-    worldEnabledDesc: 'Let small things happen around your companion. Off: your companion lives on its own, as before.',
-    worldRareTitle: 'Rare events',
-    worldRareDesc: 'Once in a long while something special: a golden butterfly, a treasure chest, a tiny dragon.',
-    worldPaceTitle: 'How often',
-    worldPaceDesc: 'Default: one event every 5 to 30 minutes. Move right for more often, left for less often. Events are never less than 2 minutes apart.',
-    worldPaceDefault: 'Default',
-    worldNeedsEnabled: 'Turn on World events first.',
-    worldNeedsRare: 'Turn on Rare events to change these.',
-    worldSessionNote: 'To hold events for this session only, use Pause world events on the Companion page.',
-    groupWorldList: 'Everyday events',
-    groupWorldListDesc: 'Switch off any event you would rather not see. Each one is only a short, harmless visit.',
-    groupWorldRare: 'Rare events',
-    groupWorldRareDesc: 'These are drawn from a separate, much smaller pool.',
   },
   interaction: {
     title: 'Interaction',
@@ -465,11 +443,10 @@ export const S_EN = {
     intro: `Your companion lives on your desktop while ${PRODUCT} runs. Here is how it is doing, and a few ways to look after it.`,
     groupStatus: 'Right now',
     groupCat: 'Look after your companion',
-    groupWorld: 'Play and world',
+    groupPlay: 'Play',
     moodTitle: 'Mood',
     activityTitle: 'Doing',
     personalityTitle: 'Personality',
-    worldTitle: 'World event',
     moods: {
       happy: 'Happy',
       curious: 'Curious',
@@ -483,12 +460,6 @@ export const S_EN = {
     personalityChosen: (name: string) => name,
     personalityAuto: (name: string) => `${name} (nearest profile)`,
     personalityAutoNote: 'Your companion keeps the personality it was born with. You can choose one on the Personality page.',
-    eventRunning: (name: string) => `${name} is happening now`,
-    eventNext: (time: string) => `Next in about ${time}`,
-    eventNextSoon: 'Next in less than a minute',
-    eventsOff: 'World events are off.',
-    eventsPaused: 'World events are paused for this session.',
-    eventNone: 'Nothing is planned right now.',
     statusUnavailable: 'Live status is not available in this version of the app.',
     announce: (mood: string, activity: string) => `Your companion is ${mood.toLowerCase()} and ${activity.toLowerCase()}.`,
     laserTitle: 'Laser mode',
@@ -497,12 +468,6 @@ export const S_EN = {
     laserStop: 'Stop laser mode',
     laserOn: 'Laser mode is on. Right-click your companion or use the tray menu to stop it.',
     laserLearnMore: 'How laser mode works is explained on the Interaction page.',
-    pauseEventsTitle: 'Pause world events',
-    pauseEventsDesc: `Holds the next world event until you resume. This is for this session only: events come back when ${PRODUCT} restarts.`,
-    pauseEvents: 'Pause events',
-    resumeEvents: 'Resume events',
-    eventsPausedNote: `World events are paused until you resume or restart ${PRODUCT}.`,
-    eventsSwitchedOff: 'World events are switched off in Behaviour settings, so there is nothing to pause.',
   },
   audio: {
     title: 'Audio',
@@ -512,8 +477,6 @@ export const S_EN = {
     masterTitle: 'Sound',
     catTitle: 'Companion sounds',
     catDesc: 'Meows, chirps, purrs and the odd hiss.',
-    worldTitle: 'World sounds',
-    worldDesc: 'Soft chimes, a rumble of thunder, a splash: the sounds of world events.',
     needsSound: 'Turn on Sound to change this.',
   },
   access: {
@@ -524,36 +487,14 @@ export const S_EN = {
     reducedTitle: 'Reduced motion',
     reducedDesc: `Calmer movement: no sudden pounces or big jumps, and gentler effects. ${PRODUCT} also follows the system setting that reduces animations, so this is on automatically when that is.`,
     pauseTitle: 'Pause all autonomous activity',
-    pauseDesc: 'Your companion settles down and stops doing things on its own, and a world event that is running winds down. It still answers when you pet or call it.',
+    pauseDesc: 'Your companion settles down and stops doing things on its own. It still answers when you pet or call it.',
     pauseButton: 'Pause',
     resumeButton: 'Resume',
     pausedNow: 'Paused.',
-    eventsOffTitle: 'Disable all world events',
-    eventsOffDesc: 'No mice, butterflies or storms. Your companion itself carries on as usual. The same switch as World events in Behaviour settings.',
     fullscreenTitle: 'Full-screen quiet mode',
     fullscreenDesc: 'What your companion does while a game, video or presentation is full screen on its monitor. Hide removes your companion, Stay quiet keeps it low-key, Carry on ignores full-screen apps.',
     fullscreenNote: 'By default your companion stays out of full-screen apps.',
-    clickThroughNote: 'Your companion never blocks your desktop: clicks pass through it unless you point at your companion itself, and world-event pictures and the laser dot never take clicks.',
-  },
-  journal: {
-    title: 'Journal',
-    intro: 'A quiet diary of small moments in your companion’s life. It is kept only on this PC, never sent anywhere, and has no streaks, scores or reminders.',
-    groupSettings: 'Journal',
-    groupEntries: 'Entries',
-    enabledTitle: 'Keep a journal',
-    enabledDesc: 'Write a line when something memorable happens. Off: nothing new is added, and existing lines stay until you clear them.',
-    empty: 'No entries yet. When something memorable happens, it will appear here.',
-    emptyOff: 'No entries, and the journal is off, so nothing new will be added.',
-    loadFailed: 'The journal could not be loaded. It will be tried again in a moment.',
-    unavailable: 'The journal is not available in this version of the app.',
-    count: (n: number, max: number) => `${plural(n, 'entry', 'entries')} (the newest ${max} are kept)`,
-    clearTitle: 'Clear journal',
-    clearDesc: 'Deletes the journal entries, the short event history and the event counters your companion uses to tell familiar events from new ones. Nothing else changes: your companion, its settings and its other memories stay.',
-    clearButton: 'Clear journal',
-    clearConfirmTitle: 'Clear the journal?',
-    clearConfirmText: 'The journal entries, the short event history and the event counters are deleted from this PC, and a running event ends. Events then feel new to your companion again. Your companion, its settings and its other memories stay. This cannot be undone.',
-    clearDone: 'Journal cleared.',
-    entryLabel: (date: string, text: string) => `${date}: ${text}`,
+    clickThroughNote: 'Your companion never blocks your desktop: clicks pass through it unless you point at your companion itself, and the laser dot never takes clicks.',
   },
   privacy: {
     title: 'Privacy & Vision',
@@ -1309,8 +1250,8 @@ export const S_EN = {
   },
   about: {
     title: 'About',
-    /** Follows the product name in the heading: "<product> — a <platform> character (formerly <previous names>)". */
-    identity: ` — a ${BRAND.platform} character (formerly ${FORMER_NAMES.join(' and ')})`,
+    /** Follows the product name in the heading: "<product> — a <platform> character". */
+    identity: ` — a ${BRAND.platform} character`,
     tagline: 'A living desktop companion.',
     version: (v: string) => `Version ${v}`,
     license: 'Released under the MIT License.',

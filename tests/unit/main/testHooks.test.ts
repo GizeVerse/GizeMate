@@ -26,6 +26,7 @@ const OVERLAY_STATS: OverlayInteractionStats = {
   ignoreToggles: 9,
   recreates: 1,
   staleRegionDenials: 0,
+  routingRepairs: 1,
 };
 /** The overlay manager stand-in: anything beyond the four fields it hands over must stay unreachable. */
 const overlays = Object.assign(

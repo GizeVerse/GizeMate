@@ -2,6 +2,8 @@
 // at sudden things (freeze, thump, bolt) and recovers fast, and needs a calm moment before it trusts a
 // surprise. Everything the shared engine needs to know lives here; the drawing is in
 // src/renderer/overlay/characters/rabbit/ (the native clip list below is exactly what it draws).
+// Every hop has its own height and length, jumps vary just as much, it noses from spot to spot, and
+// after being petted it hops closer and flops down beside the hand (movement).
 import type { CharacterModule } from './types';
 
 export const RABBIT_MODULE: CharacterModule = Object.freeze({
@@ -44,6 +46,12 @@ export const RABBIT_MODULE: CharacterModule = Object.freeze({
     means: Object.freeze({ curiosity: 0.55, energy: 0.78, playfulness: 0.68, sociability: 0.72, mischief: 0.22, affection: 0.78, independence: 0.28 }),
     spread: 0.15,
   }),
+  movement: Object.freeze({
+    jump: Object.freeze({ upScale: 1.1, clearance: Object.freeze([0.7, 2.2] as const) }),
+    agility: 1.35,
+    hops: Object.freeze({ heightDip: Object.freeze([5, 34] as const), lengthDip: Object.freeze([26, 74] as const) }),
+    nuzzles: true,
+  }),
   behavior: Object.freeze({
     speedScale: 1.15,
     restBias: 0.9,
@@ -52,26 +60,6 @@ export const RABBIT_MODULE: CharacterModule = Object.freeze({
     cursorInterest: 1.1,
     jumpiness: 1.3,
     shyness: 1.45,
-    eventAffinity: Object.freeze({
-      butterflyEncounter: 2.2,
-      fallingLeaf: 1.8,
-      boxAppears: 1.5,
-      bubbleParty: 1.5,
-      magicSparkles: 1.4,
-      toySpring: 1.3,
-      mysteriousBall: 1.3,
-      tinyTreasure: 1.2,
-      fallingStar: 1.2,
-      curiousBird: 1.1,
-      yarnTrouble: 0.9,
-      flyingFish: 0.8,
-      windGust: 0.8,
-      mouseEncounter: 0.7,
-      tinyUfo: 0.6,
-      littleGhost: 0.5,
-      shadowVisitor: 0.5,
-      thunderstorm: 0.4,
-    }),
     signatures: Object.freeze([
       // The joyful leap with a twist, out of nowhere when the mood is right.
       Object.freeze({
@@ -162,6 +150,31 @@ export const RABBIT_MODULE: CharacterModule = Object.freeze({
         movement: 'teleport',
         emote: 'question',
       }),
+      // Nose down from spot to spot, sniffing at each one.
+      Object.freeze({
+        id: 'sniffAbout',
+        clip: 'scan',
+        weight: 1.6,
+        cooldownMs: 45_000,
+        durationMs: Object.freeze([1500, 2800] as const),
+        requires: Object.freeze({ notWhileSleepy: true }),
+        traitBias: Object.freeze({ curiosity: 0.7 }),
+        movement: 'sniff',
+        emote: 'question',
+      }),
+      // Up! One, two or three leaps, each its own height.
+      Object.freeze({
+        id: 'highJumps',
+        clip: 'dance',
+        weight: 1,
+        cooldownMs: 90_000,
+        durationMs: Object.freeze([900, 1600] as const),
+        requires: Object.freeze({ minEnergy: 0.35, notWhileSleepy: true }),
+        traitBias: Object.freeze({ energy: 0.7, playfulness: 0.5 }),
+        movement: 'big-jump',
+        emote: 'sparkle',
+        sound: 'boing',
+      }),
       // Duck low and peek out again.
       Object.freeze({
         id: 'peekaboo',
@@ -181,20 +194,6 @@ export const RABBIT_MODULE: CharacterModule = Object.freeze({
     startled: Object.freeze({ clip: 'startle', emote: 'exclaim', sound: 'thud', mood: 'startled' }),
     cursorNear: Object.freeze({ clip: 'scan', emote: 'question', mood: 'curious', durationMs: 2000 }),
     laser: Object.freeze({ clip: 'hop', emote: 'exclaim', sound: 'chirp', mood: 'excited', durationMs: 2600 }),
-    butterfly: Object.freeze({ clip: 'hop', emote: 'sparkle', mood: 'excited', durationMs: 3000 }),
-    goldenButterfly: Object.freeze({ clip: 'bounce', emote: 'sparkle', sound: 'trill', mood: 'excited', durationMs: 2800 }),
-    leaf: Object.freeze({ clip: 'pawAt', emote: 'note', mood: 'happy', durationMs: 3200 }),
-    box: Object.freeze({ clip: 'hide', emote: 'question', mood: 'curious', durationMs: 2600 }),
-    yarn: Object.freeze({ clip: 'crouch', emote: 'question', mood: 'curious', durationMs: 1800 }),
-    ghost: Object.freeze({ clip: 'startle', emote: 'exclaim', sound: 'thud', mood: 'scared', durationMs: 1400 }),
-    ball: Object.freeze({ clip: 'hop', emote: 'sparkle', mood: 'excited', durationMs: 2400 }),
-    mouse: Object.freeze({ clip: 'scan', emote: 'question', mood: 'curious', durationMs: 2400 }),
-    bubble: Object.freeze({ clip: 'dance', emote: 'sparkle', mood: 'happy', durationMs: 2600 }),
-    bird: Object.freeze({ clip: 'scan', emote: 'question', mood: 'curious', durationMs: 2600 }),
-    bolt: Object.freeze({ clip: 'startle', emote: 'exclaim', sound: 'thud', mood: 'scared', durationMs: 1400 }),
-    raindrop: Object.freeze({ clip: 'shake', emote: 'question', mood: 'confused', durationMs: 1400 }),
-    shadow: Object.freeze({ clip: 'hide', emote: 'exclaim', mood: 'scared', durationMs: 2600 }),
-    spring: Object.freeze({ clip: 'bounce', emote: 'sparkle', sound: 'boing', mood: 'excited', durationMs: 2400 }),
   }),
   sound: Object.freeze({
     pitch: 1.3,

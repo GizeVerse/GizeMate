@@ -72,10 +72,12 @@ $uninstallRoot = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall'
 $appData = Join-Path $env:APPDATA 'Desktop Cat'
 $marker = Join-Path $appData 'login-item-removed-by-uninstall'
 $uninstallerExe = Join-Path $target 'Uninstall DesktopCat.exe'
-$startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Desktop Cat.lnk'
-$desktop = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Desktop Cat.lnk'
+$startMenu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\GizeMate.lnk'
+$desktop = Join-Path ([Environment]::GetFolderPath('Desktop')) 'GizeMate.lnk'
 
-function Find-UninstallKey { Get-ChildItem $uninstallRoot -ErrorAction SilentlyContinue | Where-Object { (Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue).DisplayName -eq 'Desktop Cat' } }
+# Apps-list names: GizeMate since 1.6.0, the frozen productName in earlier builds.
+$displayNames = @('GizeMate', 'Desktop Cat')
+function Find-UninstallKey { Get-ChildItem $uninstallRoot -ErrorAction SilentlyContinue | Where-Object { (Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue).DisplayName -in $displayNames } }
 function Test-UnderTarget([string]$path) {
   # Windows paths compare case-insensitively; a trailing backslash is not significant.
   $t = $target.TrimEnd('\')
@@ -157,7 +159,7 @@ function Wait-Reconciled([int]$count) { Wait-Until { (Get-ReconcileLines).Count 
 
 $before = @(Find-UninstallKey).Count
 $result = [ordered]@{ installer = $setup.Name; arch = $Arch; nativeArch = $nativeArch; sizeMB = [math]::Round($setup.Length / 1MB, 1); preexistingInstall = $before; target = $target }
-if ($before -gt 0) { throw 'Desktop Cat is already installed for this user; refusing to touch an existing install' }
+if ($before -gt 0) { throw 'GizeMate is already installed for this user; refusing to touch an existing install' }
 if ($null -ne (Get-RunText)) { throw "HKCU\$runKey\$valueName already exists; refusing to touch a real startup entry" }
 if ($null -ne (Get-LoginValue $approvedKey)) { throw "HKCU\$approvedKey\$valueName already exists; refusing to touch a real Startup apps record" }
 $markerPreexisting = Test-Path $marker
@@ -172,7 +174,7 @@ $enabledBytes = [byte[]](0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 
 # Recorded before anything can write, so a dead run can still be cleaned up by hand.
 [ordered]@{
-  purpose = 'Desktop Cat install-test; remove these values (and run the uninstaller if it is still there) if this file is still here'
+  purpose = 'GizeMate install-test; remove these values (and run the uninstaller if it is still there) if this file is still here'
   values = @("HKCU\$runKey\$valueName", "HKCU\$approvedKey\$valueName")
   target = $target
   uninstaller = "`"$uninstallerExe`" /S"

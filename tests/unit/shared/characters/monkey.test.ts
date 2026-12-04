@@ -2,7 +2,6 @@
 import { describe, expect, it } from 'vitest';
 import { ANIM_CLIPS } from '../../../../src/shared/cat';
 import { resolveForCharacter } from '../../../../src/core/behavior/character';
-import { PROP_KINDS, WORLD_EVENT_IDS } from '../../../../src/shared/companion';
 import { MONKEY_MODULE as M } from '../../../../src/shared/characters/monkey';
 import { monkeyEn, monkeyTr } from '../../../../src/shared/i18n/characters/monkey';
 
@@ -30,22 +29,17 @@ describe('monkey module', () => {
     expect(M.behavior.signatures.find((s) => s.id === 'cursorMimic')?.requires?.cursorNear).toBe(true);
   });
 
-  it('reactions resolve to native clips and cover the required stimuli', () => {
-    for (const k of ['petted', 'held', 'startled', 'cursorNear', 'laser'] as const) expect(M.reactions[k], k).toBeDefined();
-    const props = PROP_KINDS.filter((p) => M.reactions[p] !== undefined);
-    expect(props.length).toBeGreaterThanOrEqual(8);
-    for (const p of ['yarn', 'box', 'butterfly', 'leaf'] as const) expect(M.reactions[p], p).toBeDefined();
+  it('reactions resolve to native clips and cover exactly the interaction stimuli', () => {
+    expect(Object.keys(M.reactions).sort()).toEqual(['cursorNear', 'held', 'laser', 'petted', 'startled']);
     for (const r of Object.values(M.reactions)) expect(M.clips.includes(resolveForCharacter(M, r.clip))).toBe(true);
   });
 
-  it('is lively, curious and cursor-loving, with at least six event affinities', () => {
+  it('is lively, curious and cursor-loving', () => {
     expect(M.behavior.restBias).toBeLessThan(1);
     expect(M.behavior.exploreBias).toBeGreaterThan(1);
     expect(M.behavior.cursorInterest).toBeGreaterThan(1);
     expect(M.capabilities.climbsEdges).toBe(true);
     expect(M.locomotion).toBe('walk');
-    expect(Object.keys(M.behavior.eventAffinity).length).toBeGreaterThanOrEqual(6);
-    for (const id of Object.keys(M.behavior.eventAffinity)) expect(WORLD_EVENT_IDS as readonly string[]).toContain(id);
     expect(M.skins.length).toBeGreaterThanOrEqual(4);
     expect(M.sound.cooldownMs).toBeGreaterThanOrEqual(2000);
   });

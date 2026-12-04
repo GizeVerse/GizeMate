@@ -64,7 +64,7 @@ app.whenReady().then(() => {
   const height = Math.min(Math.round(wa.height * 0.7), bottom - wa.y - Math.round(120 / d.scaleFactor));
   const w = new BrowserWindow({ x: wa.x + Math.round((wa.width - width) / 2), y: bottom - height, width, height, movable: false, resizable: false, minimizable: false, maximizable: false, show: false, alwaysOnTop: true, backgroundColor: '#ffffff', title: 'dcat-qa' });
   w.showInactive();
-  w.loadURL('data:text/html,' + encodeURIComponent('<!doctype html><meta charset="utf-8"><body style="font:20px sans-serif;margin:40px">Desktop Cat test window (packaged-build check). It closes by itself within a few minutes; please leave it where it is.</body>'));
+  w.loadURL('data:text/html,' + encodeURIComponent('<!doctype html><meta charset="utf-8"><body style="font:20px sans-serif;margin:40px">GizeMate test window (packaged-build check). It closes by itself within a few minutes; please leave it where it is.</body>'));
   const hwnd = w.getNativeWindowHandle().readBigUInt64LE(0);
   topmost(hwnd);
   setTimeout(() => { const ok = topmost(hwnd); const r = {}; const hr = DwmGetWindowAttribute(hwnd, 9, r, koffi.sizeof(RECT)); write({ frame: hr === 0 ? { x: r.left, y: r.top, width: r.right - r.left, height: r.bottom - r.top } : null, scale: d.scaleFactor, topmostReasserted: ok !== 0 }); }, 800);

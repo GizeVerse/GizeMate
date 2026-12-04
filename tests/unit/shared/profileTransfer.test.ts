@@ -196,9 +196,9 @@ describe('the field policy is exhaustive', () => {
     expect(PROFILE_SETTINGS_FIELDS.appearance).toHaveLength(7);
     expect(PROFILE_SETTINGS_FIELDS.behavior).toHaveLength(17);
     expect(PROFILE_SETTINGS_FIELDS.interaction).toHaveLength(5);
-    expect(PROFILE_SETTINGS_FIELDS.sound).toEqual(['enabled', 'volume', 'cat', 'world']);
-    expect(PROFILE_SETTINGS_FIELDS.companion).toEqual(['personality', 'events', 'reducedMotion', 'journal']);
-    expect(leaves('carry')).toHaveLength(7 + 17 + 5 + 4 + 4);
+    expect(PROFILE_SETTINGS_FIELDS.sound).toEqual(['enabled', 'volume', 'cat']);
+    expect(PROFILE_SETTINGS_FIELDS.companion).toEqual(['personality', 'reducedMotion']);
+    expect(leaves('carry')).toHaveLength(7 + 17 + 5 + 3 + 2);
   });
 
   it('the cat policy classifies every persisted cat field: identity and traits travel, memory only as memory', () => {
@@ -573,26 +573,21 @@ describe('applying: a copy, not a sync', () => {
 describe('Living Companion choices (format 1.1)', () => {
   const choices = (): Settings =>
     patched(defaultSettings(), {
-      companion: { personality: 'shy', reducedMotion: true, events: { pace: 1.5, rare: false, disabled: ['tinyUfo', 'thunderstorm'] }, journal: { enabled: false } },
-      sound: { cat: false, world: false },
+      companion: { personality: 'shy', reducedMotion: true },
+      sound: { cat: false },
     });
 
-  it('personality, event choices, calmer motion, the journal switch and the sound categories travel and round-trip', () => {
+  it('personality, calmer motion and the companion sounds travel and round-trip', () => {
     const built = buildProfile(choices(), makeCat(), OPTS);
     const r = parsedOk(serializeProfile(built));
     expect(r.skipped).toEqual([]);
     expect(r.profile).toEqual(built);
-    expect(r.profile.preferences.companion).toEqual({
-      personality: 'shy',
-      events: { enabled: true, rare: false, pace: 1.5, disabled: ['tinyUfo', 'thunderstorm'] },
-      reducedMotion: true,
-      journal: { enabled: false },
-    });
-    expect(r.profile.preferences.sound).toMatchObject({ cat: false, world: false });
+    expect(r.profile.preferences.companion).toEqual({ personality: 'shy', reducedMotion: true });
+    expect(r.profile.preferences.sound).toMatchObject({ cat: false });
     const applied = applyProfile(r.profile, { ...NONE, preferences: true }, defaultSettings(), makeCat(), { now: NOW });
     if (!applied.ok) throw new Error(applied.reason);
     expect(applied.settings.companion).toEqual(choices().companion);
-    expect(applied.settings.sound.world).toBe(false);
+    expect(applied.settings.sound.cat).toBe(false);
   });
 
   it('a 1.0 file (no companion section) still loads: nothing to apply for the companion, nothing skipped', () => {
@@ -600,7 +595,6 @@ describe('Living Companion choices (format 1.1)', () => {
       j.format = { major: 1, minor: 0 };
       delete j.preferences.companion;
       delete j.preferences.sound.cat;
-      delete j.preferences.sound.world;
     }));
     expect(r.skipped).toEqual([]);
     expect(r.profile.preferences.companion).toEqual({});
@@ -609,42 +603,20 @@ describe('Living Companion choices (format 1.1)', () => {
     expect(applied.settings.companion).toEqual(choices().companion);
   });
 
-  it('bad companion values are skipped one by one (unknown event ids are stripped, a bad pace is left alone)', () => {
+  it('bad companion values are skipped one by one', () => {
     const r = parsedOk(fileWith((j) => {
-      j.preferences.companion = { personality: 'grumpy', reducedMotion: true, events: { enabled: true, rare: true, pace: 9, disabled: ['tinyUfo'] }, journal: { enabled: 'yes' } };
+      j.preferences.companion = { personality: 'grumpy', reducedMotion: true };
     }));
-    expect(r.skipped.sort()).toEqual(['preferences.companion.events', 'preferences.companion.journal', 'preferences.companion.personality']);
+    expect(r.skipped).toEqual(['preferences.companion.personality']);
     expect(r.profile.preferences.companion).toEqual({ reducedMotion: true });
-    const stripped = parsedOk(fileWith((j) => {
-      j.preferences.companion.events = { enabled: true, rare: true, pace: 1, disabled: ['tinyUfo', 'notAnEvent', 'tinyUfo', 7] };
-    }));
-    expect(stripped.profile.preferences.companion.events?.disabled).toEqual(['tinyUfo']);
   });
 
-  it('the preview lists object leaves leaf by leaf, as plain values', () => {
+  it('the preview lists the companion choices as plain values', () => {
     const preview = previewImport(buildProfile(choices(), makeCat(), OPTS), defaultSettings(), makeCat());
     const fields = preview.changes.map((c) => c.field);
-    expect(fields).toEqual(expect.arrayContaining(['companion.personality', 'companion.reducedMotion', 'companion.events.pace', 'companion.events.rare', 'companion.events.disabled', 'companion.journal.enabled']));
-    expect(fields).not.toContain('companion.events');
-    expect(preview.changes.find((c) => c.field === 'companion.events.disabled')).toEqual({ part: 'preferences', target: 'settings', field: 'companion.events.disabled', from: [], to: ['tinyUfo', 'thunderstorm'] });
+    expect(fields).toEqual(expect.arrayContaining(['companion.personality', 'companion.reducedMotion', 'sound.cat']));
+    expect(preview.changes.find((c) => c.field === 'companion.reducedMotion')).toEqual({ part: 'preferences', target: 'settings', field: 'companion.reducedMotion', from: false, to: true });
     expect(structuredClone(preview)).toEqual(preview);
-  });
-
-  it('the journal and event history are never exported, and adopting another cat starts a fresh world', () => {
-    const world = { events: [{ id: 'tinyUfo', at: 5, outcome: 'watched' }], counts: { tinyUfo: 3 }, lastEndedAt: 5, journal: [{ id: 'tinyUfo', at: 5, outcome: 'watched' }] };
-    const local = makeCat({ world });
-    expect(local.world.journal).toHaveLength(1);
-    const text = serializeProfile(buildProfile(defaultSettings(), local, { ...OPTS, includeMemory: true }));
-    // Only the journal SWITCH travels (companion.journal.enabled); no entry, count or time does.
-    for (const word of ['watched', 'lastEndedAt', '"counts"', '"events": [', '"outcome"']) expect(text).not.toContain(word);
-    expect('world' in JSON.parse(text)).toBe(false);
-    const other = buildProfile(defaultSettings(), makeCat({ catId: 'cat-fedcba9876543210' }), OPTS);
-    const replaced = applyProfile(other, { ...NONE, cat: true }, defaultSettings(), local, { now: NOW });
-    if (!replaced.ok) throw new Error(replaced.reason);
-    expect(replaced.catState.world).toEqual({ events: [], counts: {}, lastEndedAt: 0, journal: [] });
-    const same = applyProfile(buildProfile(defaultSettings(), local, OPTS), { ...NONE, cat: true }, defaultSettings(), local, { now: NOW });
-    if (!same.ok) throw new Error(same.reason);
-    expect(same.catState.world.journal).toHaveLength(1);
   });
 });
 
@@ -684,7 +656,7 @@ describe('export helpers', () => {
     const r = prepareProfileExport(patched(defaultSettings(), { general: { catName: 'Miso' } }), makeCat(), OPTS);
     if (!r.ok) throw new Error(r.reason);
     expect(parseProfile(r.text).ok).toBe(true);
-    expect(r.fileName).toMatch(/^gizecat-miso-\d{4}-\d{2}-\d{2}\.json$/);
+    expect(r.fileName).toMatch(/^gizemate-miso-\d{4}-\d{2}-\d{2}\.json$/);
   });
 
   it('refuses to produce a file this build could not load (a catId outside the pattern)', () => {
@@ -697,11 +669,11 @@ describe('export helpers', () => {
     const date = `${String(d.getFullYear())}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const at = new Date(NOW).toISOString();
     const cat = buildProfile(defaultSettings(), makeCat(), OPTS).cat;
-    expect(suggestedFileName({ cat: { ...cat, name: 'Miso' }, exportedAt: at })).toBe(`gizecat-miso-${date}.json`);
-    expect(suggestedFileName({ cat: { ...cat, name: 'Ünal Kedi!' }, exportedAt: at })).toBe(`gizecat-ünal-kedi-${date}.json`);
-    expect(suggestedFileName({ cat: { ...cat, name: '../../CON' }, exportedAt: at })).toBe(`gizecat-con-${date}.json`);
-    expect(suggestedFileName({ cat: { ...cat, name: '***' }, exportedAt: at })).toBe(`gizecat-cat-${date}.json`);
-    expect(suggestedFileName({ cat: { ...cat, name: 'Miso' }, exportedAt: null })).toBe('gizecat-miso.json');
+    expect(suggestedFileName({ cat: { ...cat, name: 'Miso' }, exportedAt: at })).toBe(`gizemate-miso-${date}.json`);
+    expect(suggestedFileName({ cat: { ...cat, name: 'Ünal Kedi!' }, exportedAt: at })).toBe(`gizemate-ünal-kedi-${date}.json`);
+    expect(suggestedFileName({ cat: { ...cat, name: '../../CON' }, exportedAt: at })).toBe(`gizemate-con-${date}.json`);
+    expect(suggestedFileName({ cat: { ...cat, name: '***' }, exportedAt: at })).toBe(`gizemate-cat-${date}.json`);
+    expect(suggestedFileName({ cat: { ...cat, name: 'Miso' }, exportedAt: null })).toBe('gizemate-miso.json');
   });
 
   it('a name that cleans to nothing exports as the default name', () => {

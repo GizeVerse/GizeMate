@@ -19,7 +19,7 @@
 | G8 | Experience | A **web host** (`src/web`) runs the real `createCatHost`, the real sim and the real overlay renderer in one page: one logical display (the viewport), pointer input from the page, touch gestures, localStorage persistence. No perception, no network, no key listeners, no test hooks in the production build. |
 | G9 | Mobile | Native Android and iOS overlays are not built. The web host is the mobile experience (Chrome on Android, Safari on iOS, in-page only). The capability table records the native options with honest statuses. |
 | G10 | Character | Type-level seams only: a `CharacterDescriptor` that the cat fills. Persisted formats do not change (downgrade safety, R13). |
-| G11 | Branding | Display strings say **GizeCat** ("a GizeVerse character"), drawn from one constant. Every persistent identifier is frozen and pinned by tests (§9). Installer-visible names change only after an upgrade test on a disposable machine. |
+| G11 | Branding | Display strings say **GizeMate** ("a GizeVerse character"), drawn from one constant. Every persistent identifier is frozen and pinned by tests (§9). Installer-visible names change only after an upgrade test on a disposable machine. |
 | G12 | Electron | Stays at 44.9.3 on this branch. A 44.10.x bump is the next milestone, behind a Windows regression run. Electron 45 deprecates the synchronous safeStorage API that secretStore uses (L4). |
 
 ## 1. Context
@@ -167,11 +167,11 @@ Default-on startup was verified and disclosed for the Windows installer only. Of
 
 ## 9. Branding and frozen identifiers
 
-**Display.** `src/shared/brand.ts` holds `{ platform: 'GizeVerse', product: 'GizeCat', installedName: 'Desktop Cat', formerName: 'Desktop Cat' }`. `installedName` is what Windows shows for the installed app (shortcuts, Apps list, Task Manager › Startup apps); text that tells the user what to click there uses it. The frozen identifiers live in `src/shared/identity.ts`. `product` feeds:
+**Display.** `src/shared/brand.ts` holds the platform (`GizeVerse`), the product name and `installedName`. `installedName` is what Windows shows for the installed app (shortcuts, Apps list, Task Manager › Startup apps); text that tells the user what to click there uses it. It was the frozen product name when this was decided and is the product name since 1.6.0 ([naming](../gizeverse/12-branding.md)). The frozen identifiers live in `src/shared/identity.ts`. `product` feeds:
 - UI strings, window titles, the tray tooltip and menus;
 - dialogs and notices.
 
-About reads "GizeCat, a GizeVerse character (formerly Desktop Cat)".
+About names the product as "a GizeVerse character".
 
 **Frozen.** Each of these is pinned by a test against package.json, electron-builder.yml, installer.nsh or the code:
 
@@ -188,7 +188,7 @@ About reads "GizeCat, a GizeVerse character (formerly Desktop Cat)".
 | Environment variables | `DESKTOP_CAT_*` | Users' opt-outs and portable paths |
 | Scheme and preload globals | `desktop-cat://`, `window.desktopCat`, `window.desktopCatSettings` | Security code and renderers |
 
-**Deferred.** The builder `productName`, shortcutName, uninstallDisplayName and artifactName keep "Desktop Cat" until `upgrade-test.ps1` passes from 1.2.0 on a disposable Windows user or VM. That test must never run on this machine, because the owner's install is here. **Assets.** No new logos or assets.
+**Deferred.** The builder `productName`, shortcutName, uninstallDisplayName and artifactName keep the frozen value (`Desktop Cat`) until `upgrade-test.ps1` passes from 1.2.0 on a disposable Windows user or VM. That test must never run on this machine, because the owner's install is here. **Assets.** No new logos or assets.
 
 ## 10. Character seams (G10)
 

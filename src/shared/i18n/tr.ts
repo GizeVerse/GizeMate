@@ -6,6 +6,7 @@ import { foxTr } from './characters/fox';
 import { ghostTr } from './characters/ghost';
 import { monkeyTr } from './characters/monkey';
 import { rabbitTr } from './characters/rabbit';
+import { robotTr } from './characters/robot';
 import { slimeTr } from './characters/slime';
 import { systemTr } from './system';
 
@@ -24,5 +25,6 @@ export const tr: Mirror<typeof en> = {
     ghost: ghostTr,
     slime: slimeTr,
     alien: alienTr,
+    robot: robotTr,
   },
 };

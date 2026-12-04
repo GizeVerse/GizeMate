@@ -1,4 +1,4 @@
-// GizeCat's service worker (1.4.0), built by scripts/build.mjs into out/web/sw.js (a classic
+// GizeMate's service worker (1.4.0), built by scripts/build.mjs into out/web/sw.js (a classic
 // script, IIFE). It makes the installed app start offline: on install it caches the app's own files
 // (the list and the version are compiled in, so sw.js changes byte for byte whenever any file
 // changes); afterwards loads of the app's page and those files come from the cache, falling back to

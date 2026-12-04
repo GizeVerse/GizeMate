@@ -6,7 +6,7 @@ import type { AnimClip, Emote } from '../../shared/cat';
 import { CLIP_FALLBACK, CLIP_META } from '../../shared/animationCatalog';
 import type { Mood } from '../../shared/companion';
 import { sevenTraitsOf, type SevenSource } from '../../shared/characters/seven';
-import type { CharacterModule, SevenTraits, SignatureAction } from '../../shared/characters/types';
+import type { CharacterModule, SevenTraits, SignatureAction, SignatureMovement } from '../../shared/characters/types';
 import type { CharacterTuning, SignatureOffer } from './decide';
 
 // ---- clips ---------------------------------------------------------------------------------------
@@ -150,6 +150,12 @@ export interface SignatureContext {
   canRelocate: boolean;
 }
 
+/** The movements the movement engine runs as a script of its own (types.ts SignatureMovement). */
+const BODY_MOVES: ReadonlySet<SignatureMovement> = new Set<SignatureMovement>(['fly', 'fly-cursor', 'rocket', 'patrol', 'hang-top', 'hang-under', 'portal', 'crawl', 'sniff', 'big-jump', 'circle']);
+export const isBodyMove = (m: SignatureMovement | undefined): boolean => m !== undefined && BODY_MOVES.has(m);
+/** Longest one body move may take (ms): its own script ends it much sooner. */
+export const MOVE_MAX_MS = 60_000;
+
 /** Does the signature relocate or travel (it is kept away from typing and from ledges)? */
 export function isMoving(sig: SignatureAction): boolean {
   return sig.movement !== undefined && sig.movement !== 'none';
@@ -173,8 +179,10 @@ export function signatureAllowed(sig: SignatureAction, disabled: ReadonlySet<str
     if (gate !== undefined && disabled.has(gate)) return false;
   }
   if (reducedMotion) {
-    if (isMoving(sig) && sig.movement !== 'teleport') return false;
-    for (const c of clips) if (BIG_MOTION_CLIPS.has(c)) return false;
+    // Body moves have calm forms of their own (slower flight and grips, fade-only portals); a big jump has none.
+    const calmMove = isBodyMove(sig.movement) && sig.movement !== 'big-jump';
+    if (isMoving(sig) && sig.movement !== 'teleport' && !calmMove) return false;
+    if (!calmMove) for (const c of clips) if (BIG_MOTION_CLIPS.has(c)) return false;
   }
   return true;
 }
@@ -218,7 +226,7 @@ export const sevenOf = (s: SevenSource): SevenTraits => sevenTraitsOf(s);
 
 // ---- the signature timeline -----------------------------------------------------------------------------
 
-export type SigStepKind = 'leadIn' | 'travel' | 'vanish' | 'appear' | 'main';
+export type SigStepKind = 'leadIn' | 'travel' | 'vanish' | 'appear' | 'move' | 'main';
 
 export interface SigStep {
   kind: SigStepKind;
@@ -246,11 +254,14 @@ export const TRAVEL_MAX_MS = 2600;
  * leaves them out: the relocation happens between two ticks), and the main clip for a duration drawn
  * between the two ends of durationMs (a one-shot main clip plays at least its own length).
  */
-export function buildSteps(sig: SignatureAction, drawMs: number, opts: { reducedMotion: boolean }): SigStep[] {
+export function buildSteps(sig: SignatureAction, drawMs: number, opts: { reducedMotion: boolean; portal?: boolean }): SigStep[] {
   const steps: SigStep[] = [];
   for (const c of sig.leadIn ?? []) steps.push({ kind: 'leadIn', clip: c, ms: Math.max(clipMs(c), ONE_SHOT_DEFAULT_MS) });
   const mv = sig.movement ?? 'none';
-  if (mv === 'teleport') {
+  // A character with a portal device teleports through it: a body move, not a vanish and appear.
+  if (isBodyMove(mv) || (mv === 'teleport' && opts.portal === true)) {
+    steps.push({ kind: 'move', clip: sig.clip, ms: MOVE_MAX_MS });
+  } else if (mv === 'teleport') {
     if (!opts.reducedMotion) {
       steps.push({ kind: 'vanish', clip: 'vanish', ms: Math.max(clipMs('vanish'), ONE_SHOT_DEFAULT_MS) });
       steps.push({ kind: 'appear', clip: 'appear', ms: Math.max(clipMs('appear'), ONE_SHOT_DEFAULT_MS) });

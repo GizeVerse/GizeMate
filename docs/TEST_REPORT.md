@@ -1,6 +1,65 @@
-# Test report — Desktop Cat
+# Test report — GizeMate
 
 Labels: **REAL** = executed and observed on the machine below; **MOCKED** = executed against fakes/mock servers; **SIMULATED** = real code driven with synthetic geometry/events; **UNVERIFIED** = not executed.
+
+# v1.7.0 (released 2026-12-04): eight characters that move their own way, no world events, interaction fixes
+
+Code: branch `feature/gizemate-1.7`, cut from release v1.6.0 (`d52e78d`). Machine: this Windows 11 PC (10.0.26200, one 1920×1200 display at 125 %), shared with other work; heavy runs went one at a time under the machine lock. The owner's installed copy kept running and was never touched. Nothing ran on macOS, Linux, Android or ARM64. Product code and the installers are those of commit `80d9844`; later commits change tests and documentation only.
+
+## Automated suites
+
+| Tier | Result |
+|---|---|
+| `node .claude/scripts/verify.mjs fast` (typecheck, lint, unit) | **PASS** on the final candidate tree `9a7e480` (and on `608a32a` before it): unit 5549 passed, 26 skipped, 1 todo (315 of 317 files); run with `VITEST_TEST_TIMEOUT_MS=240000`. An earlier run on `80d9844` passed with 5546 (three packaging tests run only when built installers are present) |
+| Playwright desktop suite (REAL app, own temporary profile, SIMULATED pointer input) | **84 passed, 1 failed, 22 skipped** (opt-in scenarios). The failure: the window-traversal test (`surfaces.spec.ts`, "REAL traversal"): after the test window closed, the cat was not back on the floor within 5 s. Where it was is not recorded; the diagnostic added since records it. The same test passed 6 of 6 in 1.6.0. The rerun with the diagnostic was **not run** before the release, so the cause is **not established** |
+| Playwright web-host suite (Chromium, emulated devices) | **133 passed, 22 skipped** |
+| Character suite, all eight, repeated (`characters.spec.ts`) | 85 of 86 (the failure was a test rest condition, fixed); hit-region tests repeated afterwards: 15 of 16 (the failure: the cat's drawing cut off at the screen edge, a limitation 1.6.0 already had) |
+
+Before publication, a build-tooling dependency change (a `tar` 8 override and `cross-spawn` 7.1.2, to pass the CI security gate) was checked with `verify fast`, a clean-environment Windows packaging build, installer inspection, packaged smoke tests and real-app interaction tests. Details: [engineering report](releases/1.7.0-engineering-report.md). The published files predate it and are unchanged.
+
+## Interaction reliability
+
+The reported failure (clicks and drags stopping after a long uptime) was **not reproduced and no root cause is proven**. Four weaknesses on that path were fixed (`fb34d1a`), each with a test that fails on the 1.6.0 code (MOCKED): two clocks compared in the hit-region reporter, a stale region and a delayed drag when frames stall, a window above the overlay going unnoticed, and a press never ended on an overlay closed from outside.
+
+| Soak (REAL app, SIMULATED input) | Result |
+|---|---|
+| 16 minutes, swapping through all eight characters and covering the character with another window | **PASS**: 174 of 174 gestures (tap, double tap, stroke, drag, slow drag, throw, slow throw, right click), nothing stuck, the overlay never took the mouse away from the character; 7 of 7 covers noticed and the overlay raised; time from press to held 94–111 ms median per character |
+| 50 minutes, adding hide and show, pause, renderer freeze, suspend, lock, nap and CPU load (suspend and lock through the app's own handlers) | **PASS**: 557 gestures, no failure, no input set aside (8 refused by design); 582 presses, none lost; 6 of 6 covers noticed and raised; 5 of 5 renderer freezes recovered in 272–296 ms and none took the mouse while frozen; 113 of 113 probes found the character clickable and the desktop beside it free; no tick errors; press to held 94 ms median, 135 ms maximum; longest main-process stall 0.16 s; main heap 12.8 to 16.4 MB, renderer heap 3.1 to 6.4 MB. Only three character swaps came up (cat, monkey, fox, rabbit) |
+
+An earlier 8-minute forced soak failed: 10 throws reached the page at 0 DIP/s with input gaps of 144–293 ms, and neither cover led to a repair. The cover step did not make sure its window lay above the overlay (fixed in the test). The slow input did not recur in four 3-minute comparison runs or in the 16-minute soak; its cause is **not established**. The 16-minute soak also had one main-process event-loop stall of 5.2 s in 72 samples (every other sample's 99th percentile at or under 23 ms), with no gesture failing around it; its cause is not established.
+
+## Resources: v1.6.0 against 1.7.0
+
+REAL measurements, `scripts/measure-resources.mjs`, the two builds measured alternately, two runs each, identical arguments (90 s per phase, 300 s soak at 12× simulation speed, switching through the seven characters both versions have), machine load 3–21 %. CPU is percent of one core, memory is private megabytes, both summed over the app's processes; the mean of the two runs is shown with the two values.
+
+| Phase | CPU 1.6.0 | CPU 1.7.0 | Private MB 1.6.0 | Private MB 1.7.0 |
+|---|---|---|---|---|
+| Resting (asleep) | 0.58 (0.55, 0.60) | 0.53 (0.51, 0.55) | 295 (293, 297) | 277 (277, 277) |
+| Awake, no input | 0.75 (0.54, 0.96) | 0.74 (0.93, 0.54) | 322 (314, 329) | 303 (308, 298) |
+| Active (cursor and play) | 1.70 (1.22, 2.17) | 1.30 (1.29, 1.30) | 342 (336, 347) | 325 (327, 322) |
+| After switching characters | 0.72 (0.55, 0.88) | 0.79 (0.94, 0.64) | 338 (332, 343) | 326 (325, 326) |
+| Accelerated soak | 0.84 (0.74, 0.93) | 1.03 (1.32, 0.74) | 345 (336, 354) | 334 (342, 326) |
+| After the soak | 0.51 (0.50, 0.51) | 0.84 (1.15, 0.53) | 347 (336, 357) | 341 (348, 333) |
+
+Reading: private memory was lower in 1.7.0 in both pairs while resting, awake, active and after switching (about 12–18 MB, 4–6 %); after the soak it is mixed. **CPU shows no consistent difference**: the characters act on their own, so runs differ, and the higher 1.7.0 soak figures come from one run on a busier machine. Main-process heap (12–21 MB) and active timers (5) were the same. A swap took 17 ms on average in 1.7.0 and 18 and 84 ms in the two 1.6.0 runs. This is a few hours of accelerated behaviour, not days of use. The first 1.6.0 baseline (taken at 45–70 % machine load) is not comparable with these and is not used.
+
+## Windows packages (built, not published, never executed)
+
+| File | Size | SHA-256 | Signing |
+|---|---|---|---|
+| `GizeMate-Setup-1.7.0-x64.exe` | 121,720,576 bytes | `5031b7c39922c5486d6b7e4b907ebd5241fd94494797a5202f1e3cbd63daed4e` | unsigned |
+| `GizeMate-Setup-1.7.0-arm64.exe` | 116,215,960 bytes | `6a71d5ee7352b7aad8f816dede1aae1f664b4ed648547b3d370f169e5fc0ae5c` | unsigned; never run on ARM hardware |
+
+- **Static inspection** (`scripts/inspect-installer.mjs`, nothing executed): both pass. Application id, NSIS GUID, install folder and data folder match 1.6.0; uninstall does not delete user data. Its two warnings are the renamed Linux and macOS package files and a comment line in the installer script. The packaged `productName` (which names the data folder) is unchanged on both architectures.
+- **Packaged x64 app, launched in isolation** (REAL): `smoke-packaged.mjs` passed (no error lines, second instance exits, no login-item writes); all eight characters start and stay up (`smoke-packaged-characters.mjs`; pixels not examined).
+
+## Existing data
+
+Settings, companion files and web storage saved by 1.6.0 load (fixtures in `tests/fixtures/v1.6.0`, MOCKED); removed keys are ignored and the journal history is dropped at the next save. Schema versions are unchanged. No upgrade install was run.
+
+## Not verified in 1.7.0
+
+See [1.7.0 known limitations](releases/1.7.0-known-limitations.md).
 
 # v1.6.0 (GizeMate, released 2026-11-18): multi-character engine, localisation, new interface
 
@@ -230,7 +289,7 @@ Code: branch `feat/v1.1-surfaces`. The install, upgrade and probe runs below use
 |---|---|
 | `node .claude/scripts/verify.mjs full` | **PASS** — typecheck 0 errors (node + web), lint 0 problems, unit, build, e2e |
 | Vitest (unit + integration) | **2834 passed, 2 skipped** (118 files). The 2 skipped are real-browser tests gated by `DESKTOP_CAT_REAL_BROWSER=1`; run with the flag they passed (REAL, Edge + Chrome) |
-| Playwright E2E (real app) | **28 passed, 2 skipped** of 30 (6 + 1 new spec files). The 2 skips are environment preconditions that held during the final run: *taskbar topmost before start* and *probe window really topmost* — both were false because of the user's full-monitor Chrome window (verified with a read-only check: taskbar `WS_EX_TOPMOST` already cleared with Desktop Cat not running; Windows' hit-test at the probe's edge returned another window). Both tests passed REAL earlier in the session (30/30 at `0413285`) when no fullscreen window was in front |
+| Playwright E2E (real app) | **28 passed, 2 skipped** of 30 (6 + 1 new spec files). The 2 skips are environment preconditions that held during the final run: *taskbar topmost before start* and *probe window really topmost* — both were false because of the user's full-monitor Chrome window (verified with a read-only check: taskbar `WS_EX_TOPMOST` already cleared with the app not running; Windows' hit-test at the probe's edge returned another window). Both tests passed REAL earlier in the session (30/30 at `0413285`) when no fullscreen window was in front |
 
 New coverage (all deterministic): login-item reconcile tables, a FakeWindowsLogin mirroring Electron's quoting/StartupApproved rules, migration v1→v2 (true/false/missing/corrupt, opt-out evidence), property test "no automatic re-enable after an opt-out"; taskbar discovery/state machine/cadence/click guard (incl. hidden secondary taskbars, Explorer restart, flapping); surface provider (occlusion, rounded-corner insets at 100/125/150 %, riding through fast drags/resizes, calm drops when covered, private windows, tab-strip replacement); surface graph, climbing, pull-up, lifting/lowering ledges, retraction without fear, 50 taskbar flaps in 10 s, fuzz with dynamic taskbars/walls/tab strips (invariant: a visible cat never stays inside a shown taskbar); UIA protocol client (timeouts, malformed/oversized lines, crash/stall budgets, per-window quarantine), segment math; climb clip poses, hit rects (paws only past the wall line), presence margins.
 

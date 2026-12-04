@@ -1,10 +1,10 @@
 # Roadmap
 
-GizeCat is the first character of GizeVerse. These are directions, not dates or promises. What each platform can do today is in [docs/gizeverse/capability-matrix.md](docs/gizeverse/capability-matrix.md); how much of it has been run is in the [GizeVerse reports](docs/gizeverse/).
+GizeMate is a GizeVerse product, and the cat is the first GizeVerse character. These are directions, not dates or promises. What each platform can do today is in [docs/gizeverse/capability-matrix.md](docs/gizeverse/capability-matrix.md); how much of it has been run is in the [GizeVerse reports](docs/gizeverse/).
 
 ## Now: v1.2 on Windows, GizeVerse foundation
 
-- Windows 10/11 desktop cat (v1.2.0), validated on Windows 11.
+- The Windows 10/11 app (v1.2.0), validated on Windows 11.
 - A platform layer, a capability model with honest statuses, and fail-safe overlays (none where clicks could be blocked).
 - macOS and Linux X11 profiles. Linux has run only in a container (virtual X server); macOS has never run.
 - A web host: the real character in a browser page, with touch gestures.
@@ -15,7 +15,7 @@ GizeCat is the first character of GizeVerse. These are directions, not dates or 
    - Electron 44.10.x, behind a Windows regression run. Electron 44 is end-of-life on 2027-03-02.
    - Plan the move off synchronous safeStorage, which Electron 45 deprecates.
    - Owner decisions: security and conduct contacts; homepage and maintainer for Linux deb/rpm; whether and where to publish.
-2. **Branding, installer side.** Rename the installer, shortcut and Apps-list names to GizeCat, only after `scripts/upgrade-test.ps1` passes from 1.2.0 on a disposable Windows user or VM.
+2. **Upgrade check.** Run `scripts/upgrade-test.ps1` from an older installer on a disposable Windows user or VM (the installer, shortcut and Apps-list names changed in 1.6.0).
 3. **Real-hardware platform runs**
    - A macOS run of the checklist in [04-macos.md](docs/gizeverse/04-macos.md).
    - A Linux X11 desktop run (GNOME on Xorg, KDE X11, Xfce with compositing).

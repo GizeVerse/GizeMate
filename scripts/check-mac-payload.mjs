@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Static checks of a thin macOS zip: the ad-hoc GizeCat-<version>-mac-<arch>-adhoc.zip, or a
-// Developer ID build's GizeCat-<version>-mac-<arch>.zip. It reads the zip's bytes only and never runs
+// Static checks of a thin macOS zip: the ad-hoc GizeMate-<version>-mac-<arch>-adhoc.zip, or a
+// Developer ID build's GizeMate-<version>-mac-<arch>.zip. It reads the zip's bytes only and never runs
 // anything: this is inspection, not a test.
 //
 //   node scripts/check-mac-payload.mjs --arch <x64|arm64> --zip <file> [--expect-signature adhoc|cms] [--out <report.json>]

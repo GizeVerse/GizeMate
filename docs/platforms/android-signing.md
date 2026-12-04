@@ -1,4 +1,4 @@
-# Signing the GizeCat Android app (owner procedure)
+# Signing the GizeMate Android app (owner procedure)
 
 **1.5.0 release candidate update.** `android/version.properties` is `versionName` 1.5.0, `versionCode` 10500, and the signing logic in `android/app/build.gradle.kts` is unchanged since 1.4.2. The 1.5.0 outputs in `release/1.5.0/android/` are `GizeCat-1.5.0-android-unsigned.apk` and `GizeCat-1.5.0-android-unsigned.aab` (**unsigned**, because no production keystore exists) and `GizeCat-1.5.0-android-trial-debugsigned.apk` (the **Android debug certificate**, application id `io.github.gizeverse.gizecat.trial`). They are COMPILED_OR_PACKAGED only; no 1.5.0 code was run on an emulator or device, and nothing is published. A production-signed app will **not** update over the debug-signed trial (different certificate and different application id: they are separate apps); the user saves the cat, installs the production app, loads the file and uninstalls the trial. The app still requests exactly four permissions. The current secure keystore workflow summary, the upgrade warning and the exact owner actions for 1.5.0 are in the [1.5.0 signing readiness report](../releases/1.5.0-signing-readiness.md); the full procedure below is still correct. The 2026-11-10 check below is historical.
 
@@ -34,9 +34,9 @@ The release build type signs the APK and the AAB with the same key and the same 
 
 | File | What it is |
 |---|---|
-| `GizeCat-<version>-android.apk`, `GizeCat-<version>-android.aab` | Signed with your key |
-| `GizeCat-<version>-android-unsigned.apk`, `GizeCat-<version>-android-unsigned.aab` | Unsigned. Android does not install this APK and Google Play does not accept this AAB |
-| `GizeCat-<version>-android-trial-debugsigned.apk` | The separate sideload trial, signed with the SDK debug key, with its own application id. Never a release |
+| `GizeMate-<version>-android.apk`, `GizeMate-<version>-android.aab` | Signed with your key |
+| `GizeMate-<version>-android-unsigned.apk`, `GizeMate-<version>-android-unsigned.aab` | Unsigned. Android does not install this APK and Google Play does not accept this AAB |
+| `GizeMate-<version>-android-trial-debugsigned.apk` | The separate sideload trial, signed with the SDK debug key, with its own application id. Never a release |
 
 ## 2. Decide how Play and the GitHub APK relate
 
@@ -152,8 +152,8 @@ npm run android:release
 This needs a JDK 17+ and the Android SDK with platform `android-36` (see [android/README.md](../../android/README.md#build)). It rebuilds the web bundle, runs Gradle for `:app:assembleRelease` and `:app:bundleRelease`, and produces:
 
 ```text
-release/<version>/android/GizeCat-<version>-android.apk
-release/<version>/android/GizeCat-<version>-android.aab
+release/<version>/android/GizeMate-<version>-android.apk
+release/<version>/android/GizeMate-<version>-android.aab
 release/<version>/android/SHA256SUMS-android.txt
 ```
 
@@ -164,8 +164,8 @@ If a name ends in `-unsigned`, no key was picked up: go back to section 5.
 Check the signatures yourself. The certificate's SHA-256 must be the one from section 3:
 
 ```text
-"%LOCALAPPDATA%\Android\Sdk\build-tools\36.0.0\apksigner.bat" verify --print-certs release\<version>\android\GizeCat-<version>-android.apk
-"C:\Program Files\Android\Android Studio\jbr\bin\jarsigner.exe" -verify -verbose -certs release\<version>\android\GizeCat-<version>-android.aab
+"%LOCALAPPDATA%\Android\Sdk\build-tools\36.0.0\apksigner.bat" verify --print-certs release\<version>\android\GizeMate-<version>-android.apk
+"C:\Program Files\Android\Android Studio\jbr\bin\jarsigner.exe" -verify -verbose -certs release\<version>\android\GizeMate-<version>-android.aab
 ```
 
 A signed file is still not a tested app: nothing in 1.4.0 has run on a device. Install the signed APK on a tablet you own before you distribute it.
@@ -225,7 +225,7 @@ Google Play requires Play App Signing for new apps. Your key is the **upload key
 1. Sign in to the [Play Console](https://play.google.com/console/) and create the app. The application id is fixed at the first upload and can never change: `io.github.gizeverse.gizecat`.
 2. Create a release on a track (start with internal testing).
 3. In **App signing**: for option A, do nothing; the key that signs your first upload becomes your upload key. For option B, choose **Change app signing key** and follow the export and upload steps there.
-4. Upload `GizeCat-<version>-android.aab`.
+4. Upload `GizeMate-<version>-android.aab`.
 5. Sign every later version with the same upload key.
 
 The rest of the store preparation is in [docs/store/google-play/release-readiness.md](../store/google-play/release-readiness.md).

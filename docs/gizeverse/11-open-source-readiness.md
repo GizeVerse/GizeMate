@@ -11,7 +11,7 @@ Status: 2026-11-07, branch `feat/gizeverse-foundation`, written before publicati
 |---|---|---|
 | License | [LICENSE](../../LICENSE) | MIT, © 2026 enesiltas (REAL, unchanged) |
 | Third-party notices | [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) | Runtime components listed, now with full license texts for zod (bundled; its license comment is stripped by the bundler, so this was a real gap), koffi, and koffi's vendored node-addon-api and node-api-headers. The texts were copied from the installed packages and checked as exact substrings (REAL). |
-| README | [README.md](../../README.md) | GizeCat naming, GizeVerse architecture, a platform section that links the generated matrix |
+| README | [README.md](../../README.md) | GizeMate naming, GizeVerse architecture, a platform section that links the generated matrix |
 | Contributing guide | [CONTRIBUTING.md](../../CONTRIBUTING.md) | Setup, verify, honesty labels, the six platform statuses, invariants, frozen identifiers, how to add a platform |
 | Code of conduct | [CODE_OF_CONDUCT.md](../../CODE_OF_CONDUCT.md) | Contributor Covenant 2.1, verbatim from EthicalSource/contributor_covenant (REAL fetch) |
 | Security policy | [SECURITY.md](../../SECURITY.md) | Scope, out of scope, reporting, response goals |

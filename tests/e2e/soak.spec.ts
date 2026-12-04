@@ -29,6 +29,9 @@
 // interaction counters (overlay press path, click guard, lock/suspend bookkeeping), click-through
 // correctness with the injected cursor on and off the cat, recreates, main event-loop delay, and the
 // main and renderer heaps at start and end.
+// Since 1.7.0 the active character may be swapped. Gestures aim at the body the active character has
+// drawn, counters come from its own state file, and a release is judged by how it moves: a fall (or, for a
+// sticky body, a cling to a screen edge that it comes down from); a hover flyer never falls, it flies on.
 // Pass: every gesture outside a designed guard state succeeds; nothing sticks (after each gesture
 // main holds no press or drag, the sim lets go, and the cat takes the mouse again); the overlay never
 // takes the mouse off the cat (T8); bounded heap growth; no tick errors or error log lines.
@@ -44,13 +47,17 @@ import path from 'node:path';
 import type { CDPSession, ElectronApplication, Page, TestInfo } from '@playwright/test';
 import type { BehaviorProfileSnapshot } from '../../src/shared/behaviorProfile';
 import type { Counters } from '../../src/shared/catState';
+import { needsHoverDwell } from '../../src/core/interaction/clickThrough';
+import { getCharacter } from '../../src/shared/characters/registry';
+import { CHARACTER_IDS, type CharacterId } from '../../src/shared/characters/types';
 import type { Point, Rect } from '../../src/shared/geometry';
 import type { SimOutput } from '../../src/shared/sim';
 import type { InteractionStatsReport } from '../../src/main/testHooks';
 import type { OverlayInfo, OverlayInteractionStats } from '../../src/main/overlay/overlayManager';
 import { enablePerMonitorDpiAwareness } from '../integration/uia/realBrowser';
-import { expect, hook, launchApp, quitApp, readLogLines, test, waitForCat } from './fixtures';
+import { characterStateFile, expect, hook, launchApp, quitApp, readLogLines, test, waitForCat } from './fixtures';
 import { keepTopmost, openOwnWindow, type OwnWindow } from './ownWindows';
+import { win32Probe } from './win32Probe';
 
 const SOAK = process.env.DESKTOP_CAT_E2E_SOAK === '1';
 const SOAK_MIN = Math.max(1, Number(process.env.DESKTOP_CAT_SOAK_MIN ?? '30') || 30);
@@ -87,7 +94,7 @@ const ONLY: readonly Gesture[] = (process.env.DESKTOP_CAT_SOAK_ONLY ?? '')
   .map((x) => x.trim())
   .filter((x): x is Gesture => (GESTURES as readonly string[]).includes(x));
 const LOOP_GESTURES: readonly Gesture[] = ONLY.length > 0 ? ONLY : GESTURES;
-const PERTURBATIONS = ['maxWindow', 'hideShow', 'pauseResume', 'freeze', 'cpuHog', 'suspendResume', 'lockUnlock', 'nap'] as const;
+const PERTURBATIONS = ['maxWindow', 'hideShow', 'pauseResume', 'freeze', 'cpuHog', 'suspendResume', 'lockUnlock', 'nap', 'swap', 'cover'] as const;
 type Perturbation = (typeof PERTURBATIONS)[number];
 const PERTURB_ONLY: readonly Perturbation[] = PERTURB_ENV.split(',')
   .map((x) => x.trim())
@@ -110,6 +117,7 @@ interface GestureResult {
 }
 
 interface Snapshot {
+  character: CharacterId;
   out: SimOutput | null;
   profile: BehaviorProfileSnapshot;
   counters: Counters;
@@ -226,6 +234,41 @@ function deliveredReleaseSpeed(press: readonly InSample[]): { speed: number; win
   const speed = first && win.length >= 2 && dt >= 8 ? (Math.hypot(up.x - first.x, up.y - first.y) / dt) * 1000 : 0;
   return { speed: Math.round(speed), windowSamples: win.length, flickSpanMs: Math.round(dt) };
 }
+
+/**
+ * The opaque pixel of the overlay canvas nearest to the centre of what is painted inside `b` (overlay DIP): a point on
+ * the body the user sees (alpha over b.min: 200 of an opaque body, the same share of a translucent one). The bottom
+ * 8 DIP are left out (the auto-hide taskbar's click guard).
+ */
+const AIM_SCRIPT = `((b) => {
+  const c = document.getElementById('cat');
+  const ctx = c && c.getContext('2d');
+  if (!c || !ctx || c.clientWidth === 0) return null;
+  const k = c.width / c.clientWidth;
+  const x0 = Math.max(0, Math.floor(b.x * k)), y0 = Math.max(0, Math.floor(b.y * k));
+  const w = Math.min(c.width - x0, Math.ceil(b.width * k)), h = Math.min(c.height - y0 - Math.ceil(8 * k), Math.ceil(b.height * k));
+  if (w <= 0 || h <= 0) return null;
+  const d = ctx.getImageData(x0, y0, w, h).data;
+  const pts = [];
+  let sx = 0, sy = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > b.min) { pts.push(x, y); sx += x; sy += y; }
+  if (pts.length === 0) return null;
+  const cx = (2 * sx) / pts.length, cy = (2 * sy) / pts.length;
+  let best = 0, bestD = Infinity;
+  for (let i = 0; i < pts.length; i += 2) { const q = (pts[i] - cx) ** 2 + (pts[i + 1] - cy) ** 2; if (q < bestD) { bestD = q; best = i; } }
+  return { x: (x0 + pts[best] + 0.5) / k, y: (y0 + pts[best + 1] + 0.5) / k };
+})`;
+
+/** Where a hand would grab the character (physical px): on its drawn body; the bounds' centre when nothing is painted there. */
+async function aimAt(page: Page, ov: OverlayInfo, scale: number, out: SimOutput): Promise<Point> {
+  const r = out.boundsPx;
+  const local = { x: (r.x - ov.boundsPx.x) / scale, y: (r.y - ov.boundsPx.y) / scale, width: r.width / scale, height: r.height / scale, min: Math.floor(200 * Math.min(1, out.bodyAlpha ?? 1)) };
+  const q = (await page.evaluate(`${AIM_SCRIPT}(${JSON.stringify(local)})`).catch(() => null)) as Point | null;
+  return q ? { x: Math.round(ov.boundsPx.x + q.x * scale), y: Math.round(ov.boundsPx.y + q.y * scale) } : center(r);
+}
+
+/** Not there to be pressed, by design: faded into a vanish or a portal passage (only a token spot is reported, or none). */
+const goneByDesign = (out: SimOutput): boolean => out.clip === 'vanish' || out.support.kind === 'portal' || (out.bodyAlpha !== undefined && out.bodyAlpha < 0.15);
 
 /** The cat's overlay (the one whose display the cat is on) and its page. */
 async function catOverlay(app: ElectronApplication, out: SimOutput): Promise<{ ov: OverlayInfo; page: Page; scale: number } | null> {
@@ -345,10 +388,12 @@ test.describe('interaction soak: the real app under random gestures and perturba
         );
 
       // ---- observation -----------------------------------------------------------------------
+      const activeCharacter = async (): Promise<CharacterId> => (await hook(a, 'getSettings')).general.activeCharacter;
+      /** The active character's own lifetime counters (each character has its own state file). */
       const counters = async (): Promise<Counters> => {
         await hook(a, 'saveNow');
-        const raw = JSON.parse(fs.readFileSync(path.join(userData, 'cat-state.json'), 'utf8')) as { memory: { counters: Counters } };
-        return raw.memory.counters;
+        const raw = JSON.parse(fs.readFileSync(characterStateFile(userData, await activeCharacter()), 'utf8')) as { memory?: { counters: Counters }; companion?: { memory: { counters: Counters } } };
+        return (raw.companion?.memory ?? raw.memory!).counters;
       };
       /** Why the cat is where it is: the sim's mode and last transitions, the host's hidden/paused/locked flags. */
       const context = async (): Promise<Record<string, unknown>> => {
@@ -357,7 +402,7 @@ test.describe('interaction soak: the real app under random gestures and perturba
         const host = await hook(a, 'getHostDebug');
         return { mode: cat.mode, state: cat.state, transitions: (cat.lastTransitions ?? []).slice(-8), host: { hidden: host.hidden, paused: host.paused, locked: host.locked, simNow: Math.round(host.simNow) } };
       };
-      const snapshot = async (): Promise<Snapshot> => ({ out: await hook(a, 'getSimOutput'), profile: await hook(a, 'getBehaviorProfile'), counters: await counters(), stats: await stats(true) });
+      const snapshot = async (): Promise<Snapshot> => ({ character: await activeCharacter(), out: await hook(a, 'getSimOutput'), profile: await hook(a, 'getBehaviorProfile'), counters: await counters(), stats: await stats(true) });
       const heaps = async (): Promise<{ mainHeapMb: number; mainRssMb: number; rendererHeapMb: number[] }> => {
         const mem = await a.evaluate(() => process.memoryUsage());
         const rendererHeapMb: number[] = [];
@@ -380,7 +425,11 @@ test.describe('interaction soak: the real app under random gestures and perturba
       const stats0 = s0;
       const results = Object.fromEntries(GESTURES.map((g): [Gesture, GestureResult] => [g, { attempts: 0, ok: 0, designed: 0, harness: 0, harnessSamples: [], failed: [] }])) as Record<Gesture, GestureResult>;
       const latencyMs: number[] = [];
-      const loopSamples: Array<{ p50Ms: number; p99Ms: number; maxMs: number }> = [];
+      /** The same, per character, so a slow one stands out. */
+      const latencyBy: Partial<Record<CharacterId, number[]>> = {};
+      const loopSamples: Array<{ p50Ms: number; p99Ms: number; maxMs: number; atS: number; since: string[] }> = [];
+      /** What the soak did since the last event-loop sample, so a stall can be laid beside it. */
+      let sinceSample: string[] = [];
       const stuck: Array<Record<string, unknown>> = [];
       /** Buttonless pointer moves the page saw while the primary button was down (by gesture). */
       const strayMoves: Array<Record<string, unknown>> = [];
@@ -413,6 +462,7 @@ test.describe('interaction soak: the real app under random gestures and perturba
       /** One gesture's pre-state verdict: designed guard (hidden, physical) or a press that must land. */
       const designedGuard = (out: SimOutput | null, g: Gesture): string | null => {
         if (!out || !out.visible || hidden) return 'hidden';
+        if (goneByDesign(out)) return `gone:${out.clip}/${out.support.kind}`;
         if ((g === 'tap' || g === 'doubleTap' || g === 'stroke') && PHYSICAL.has(out.state)) return `physical:${out.state}`;
         return null;
       };
@@ -461,19 +511,46 @@ test.describe('interaction soak: the real app under random gestures and perturba
           await sleep(15);
         }
       };
-      const awaitFall = async (before: BehaviorProfileSnapshot): Promise<{ thrown: number; dropped: number }> => {
+      /**
+       * What the release became, by how the active character moves. Everyone: a fall counted by the behaviour profile.
+       * A sticky body (slime) may instead cling to a screen edge; it must come off it again. A hover flyer (ghost) never
+       * falls: the sim lets go and it flies on. For those two the throw is the one the character's own counter recorded.
+       */
+      const awaitRelease = async (character: CharacterId, before: BehaviorProfileSnapshot, throwsBefore: number): Promise<{ thrown: number; dropped: number; by: 'fall' | 'cling' | 'hover' | null }> => {
+        const movement = getCharacter(character).movement;
+        const flyer = movement?.flight?.kind === 'hover';
+        const counted = async (by: 'cling' | 'hover'): Promise<{ thrown: number; dropped: number; by: 'cling' | 'hover' }> => {
+          const thrown = (await counters()).throws > throwsBefore ? 1 : 0;
+          return { thrown, dropped: 1 - thrown, by };
+        };
         const t0 = Date.now();
         for (;;) {
           const p = await hook(a, 'getBehaviorProfile');
           const d = { thrown: falls(p, 'thrown') - falls(before, 'thrown'), dropped: falls(p, 'dropped') - falls(before, 'dropped') };
-          if (d.thrown + d.dropped > 0 || Date.now() - t0 > FALL_WAIT_MS) return d;
-          await sleep(100);
+          if (d.thrown + d.dropped > 0) return { ...d, by: 'fall' };
+          const out = await hook(a, 'getSimOutput');
+          if (flyer && out && out.state !== 'held' && out.support.kind === 'flight') return counted('hover');
+          if (movement?.stick && out?.support.kind === 'stuck') {
+            const t1 = Date.now();
+            for (;;) {
+              const o = await hook(a, 'getSimOutput');
+              if (o && o.support.kind !== 'stuck' && o.support.kind !== 'air') return counted('cling');
+              if (Date.now() - t1 > FALL_WAIT_MS) {
+                stuck.push({ what: 'cling', state: o?.state ?? null, support: o?.support.kind ?? null, afterMs: Date.now() - t1 });
+                return counted('cling');
+              }
+              await sleep(100);
+            }
+          }
+          if (Date.now() - t0 > FALL_WAIT_MS) return { ...d, by: null };
+          await sleep(60);
         }
       };
 
       const runGesture = async (g: Gesture): Promise<void> => {
         const res = results[g];
         res.attempts++;
+        sinceSample.push(`${Math.round((Date.now() - soakStart) / 1000)}s ${g}`);
         await scaled(false);
         await sleep(150);
         const pre = await snapshot();
@@ -486,9 +563,9 @@ test.describe('interaction soak: the real app under random gestures and perturba
         const { ov, page, scale } = located;
         bounds = ov.boundsPx;
         const toLocal = (p: Point): Point => ({ x: (p.x - ov.boundsPx.x) / scale, y: (p.y - ov.boundsPx.y) / scale });
-        const c = center(pre.out.boundsPx);
+        const c = await aimAt(page, ov, scale, pre.out);
         const side = c.x < ov.boundsPx.x + ov.boundsPx.width / 2 ? 1 : -1;
-        const detail: Record<string, unknown> = { g, state: pre.out.state, support: pre.out.support.kind === 'surface' ? pre.out.support.surfaceKind : pre.out.support.kind, at: c };
+        const detail: Record<string, unknown> = { g, character: pre.character, state: pre.out.state, support: pre.out.support.kind === 'surface' ? pre.out.support.surfaceKind : pre.out.support.kind, at: c };
         let ok = false;
         await page.evaluate(STRAY_PROBE).catch(() => undefined);
         await page.evaluate(STRAY_TAKE).catch(() => undefined);
@@ -573,7 +650,10 @@ test.describe('interaction soak: the real app under random gestures and perturba
               let p = await pathMove(page, toLocal, c, { x: c.x, y: c.y - 14 * scale }, 2, 16);
               const latency = await heldWithin(t0);
               detail.heldMs = latency;
-              if (latency !== null) latencyMs.push(latency);
+              if (latency !== null) {
+                latencyMs.push(latency);
+                (latencyBy[pre.character] ??= []).push(latency);
+              }
               const lostBefore = pre.stats?.overlay ? Object.values(pre.stats.overlay.lostPresses).reduce((x, y) => x + y, 0) : null;
               if (g === 'slowDrag') {
                 // Longer than the old 400 ms lost-press window, moving all the time (a real held drag reports every move).
@@ -614,7 +694,7 @@ test.describe('interaction soak: the real app under random gestures and perturba
               before ??= await hook(a, 'getBehaviorProfile');
               await page.mouse.up();
               await hook(a, 'injectCursor', p);
-              const d = await awaitFall(before);
+              const d = await awaitRelease(pre.character, before, pre.counters.throws);
               const mid = await stats(true);
               const lostAfter = mid?.overlay ? Object.values(mid.overlay.lostPresses).reduce((x, y) => x + y, 0) : null;
               detail.falls = d;
@@ -663,7 +743,7 @@ test.describe('interaction soak: the real app under random gestures and perturba
               detail.contextCancels = s?.overlay && pre.stats?.overlay ? s.overlay.contextCancels - pre.stats.overlay.contextCancels : null;
               detail.stateAfter = out?.state ?? null;
               // Then a plain click must be a tap again.
-              const c2 = out ? center(out.boundsPx) : c;
+              const c2 = out ? await aimAt(page, ov, scale, out) : c;
               const before = await counters();
               await hook(a, 'injectCursor', c2);
               await page.mouse.move(toLocal(c2).x, toLocal(c2).y);
@@ -717,19 +797,24 @@ test.describe('interaction soak: the real app under random gestures and perturba
         };
         let last: SimOutput | null = out;
         let interactive = false;
-        for (let i = 0; i < 4 && !interactive && last; i++) {
-          await hook(a, 'injectCursor', bodyPoints(last.boundsPx)[i]!);
+        /** A character that needs the hover dwell here and went on moving under the pointer is not taken in passing (T8). */
+        let passing = false;
+        for (let i = 0; i < 5 && !interactive && last; i++) {
+          const here = await catOverlay(a, last);
+          await hook(a, 'injectCursor', i === 0 && here ? await aimAt(here.page, here.ov, here.scale, last) : bodyPoints(last.boundsPx)[i - 1]!);
           await sleep(300);
           const ovs = await hook(a, 'getOverlays');
           interactive = ovs.some((o) => !o.ignoreMouse);
-          last = await hook(a, 'getSimOutput');
+          const now: SimOutput | null = await hook(a, 'getSimOutput');
+          if (now && needsHoverDwell(now.support) && Math.hypot(now.x - last.x, now.y - last.y) > 3) passing = true;
+          last = now;
         }
         const dbg = await hook(a, 'getHostDebug');
         // Designed click-through over the cat: the T8 guard active or failing closed, a physical state, clinging to a wall.
-        const guarded = dbg.clickGuard.state === 'active' || dbg.clickGuard.state === 'failClosed' || !last || PHYSICAL.has(last.state) || (last.support.kind === 'surface' && last.support.orientation === 'wall');
+        const guarded = dbg.clickGuard.state === 'active' || dbg.clickGuard.state === 'failClosed' || !last || PHYSICAL.has(last.state) || (last.support.kind === 'surface' && last.support.orientation === 'wall') || goneByDesign(last) || passing;
         if (interactive) clickThrough.onCatInteractive++;
         else if (guarded) clickThrough.onCatDeniedByDesign++;
-        else clickThrough.onCatDenied.push({ state: last?.state, support: last?.support.kind, guard: dbg.clickGuard, overlays: (await hook(a, 'getOverlays')).map((o) => ({ healthy: o.healthy, ready: o.ready })) });
+        else clickThrough.onCatDenied.push({ character: await activeCharacter(), state: last?.state, clip: last?.clip, support: last?.support, guard: dbg.clickGuard, overlays: (await hook(a, 'getOverlays')).map((o) => ({ healthy: o.healthy, ready: o.ready })) });
         // Off the cat: a point on the cat's display at least 300 px from it.
         const located = last ? await catOverlay(a, last) : null;
         if (located && last) {
@@ -750,7 +835,7 @@ test.describe('interaction soak: the real app under random gestures and perturba
         const located = out ? await catOverlay(a, out) : null;
         if (!located || !out) return;
         const stBefore = await stats(true);
-        await hook(a, 'injectCursor', center(out.boundsPx));
+        await hook(a, 'injectCursor', await aimAt(located.page, located.ov, located.scale, out));
         let how = 'cdp-debugger-pause';
         try {
           live.cdpFreeze = await a.context().newCDPSession(located.page);
@@ -776,7 +861,8 @@ test.describe('interaction soak: the real app under random gestures and perturba
         let back = false;
         while (Date.now() - t0 < 8000 && !back) {
           const o = await hook(a, 'getSimOutput');
-          if (o) await hook(a, 'injectCursor', center(o.boundsPx));
+          const here = o ? await catOverlay(a, o) : null;
+          if (o && here) await hook(a, 'injectCursor', await aimAt(here.page, here.ov, here.scale, o));
           await sleep(250);
           const ovs = await hook(a, 'getOverlays');
           back = ovs.length > 0 && ovs.every((x) => x.healthy && x.ready) && ovs.some((x) => !x.ignoreMouse);
@@ -811,8 +897,12 @@ test.describe('interaction soak: the real app under random gestures and perturba
       };
       const helperGone = (why: string): string => `${why}${own.closedFromOutside() ? ' (its window was closed from outside the test)' : ''}`;
 
+      const swaps: string[] = [];
+      const covers: Array<{ character: CharacterId; shown: boolean; coveredFirst: boolean; interactive: boolean; raisedAgain: boolean; before: number | null; after: number | null; state: string; support: string }> = [];
+
       const perturb = async (k: Perturbation): Promise<void> => {
         perturbations[k] = (perturbations[k] ?? 0) + 1;
+        sinceSample.push(`${Math.round((Date.now() - soakStart) / 1000)}s ${k}`);
         switch (k) {
           case 'maxWindow': {
             // A draw that only reopens the helper is a harness incident, not a maximize perturbation.
@@ -885,6 +975,69 @@ test.describe('interaction soak: the real app under random gestures and perturba
             await sleep(2500);
             await runGesture(pick(GESTURES));
             break;
+          case 'swap': {
+            // 1.7.0: every character in turn; the gestures that follow (here and in the loop) use whichever is active.
+            const id = CHARACTER_IDS[(swaps.length + 1) % CHARACTER_IDS.length] as (typeof CHARACTER_IDS)[number];
+            expect((await hook(a, 'patchSettings', { general: { activeCharacter: id } })).ok).toBe(true);
+            swaps.push(id);
+            await sleep(2500);
+            await runGesture(pick(['drag', 'throw', 'slowDrag'] as const));
+            await runGesture('tap');
+            break;
+          }
+          case 'cover': {
+            // 1.7.0: our own always-on-top window appears above the overlay where the cursor rests on the character
+            // (the reported "clicks stop working" shape): the app must notice and raise the overlay again.
+            await hook(a, 'injectEvent', { type: 'command.sleep' });
+            await sleep(2500);
+            const o = await hook(a, 'getSimOutput');
+            const under = o ? await catOverlay(a, o) : null;
+            if (!o || !under) break;
+            const b = o.boundsPx;
+            const rect = { x: Math.round(b.x - 60), y: Math.round(b.y - 60), width: Math.round(b.width + 120), height: Math.round(b.height + 120) };
+            const before = (await stats(true))?.overlay?.routingRepairs ?? null;
+            const cover = openOwnWindow({ layout: 'floating', rect });
+            const probe = win32Probe();
+            const inFrontOf = (hwnd: string, other: string): boolean => {
+              const i = probe.zIndex(hwnd);
+              const j = probe.zIndex(other);
+              return i >= 0 && j >= 0 && i < j;
+            };
+            let shown: boolean;
+            let coveredFirst = false;
+            let interactive = false;
+            let raisedAgain = false;
+            try {
+              // A window that never answers is a harness incident, not a covered character.
+              const report = await cover.next().then(
+                (r) => r,
+                () => null,
+              );
+              shown = report !== null;
+              if (report) {
+                // Put it above the overlay, once: asserting it again and again would undo the very repair under test.
+                keepTopmost([report.hwnd])();
+                coveredFirst = inFrontOf(report.hwnd, under.ov.hwnd);
+                for (let i = 0; i < 14; i++) {
+                  const cur = await hook(a, 'getSimOutput');
+                  const here = cur ? await catOverlay(a, cur) : null;
+                  if (cur && here) await hook(a, 'injectCursor', await aimAt(here.page, here.ov, here.scale, cur));
+                  await sleep(250);
+                  if ((await hook(a, 'getOverlays')).some((x) => x.hwnd === under.ov.hwnd && !x.ignoreMouse)) interactive = true;
+                  if (inFrontOf(under.ov.hwnd, report.hwnd)) raisedAgain = true;
+                }
+              }
+            } finally {
+              await hook(a, 'injectCursor', null);
+              await cover.close();
+            }
+            const after = (await stats(true))?.overlay?.routingRepairs ?? null;
+            covers.push({ character: await activeCharacter(), shown, coveredFirst, interactive, raisedAgain, before, after, state: o.state, support: o.support.kind });
+            await hook(a, 'injectEvent', { type: 'command.wake' });
+            await sleep(800);
+            await runGesture(pick(['drag', 'tap'] as const));
+            break;
+          }
         }
       };
 
@@ -899,7 +1052,8 @@ test.describe('interaction soak: the real app under random gestures and perturba
         await sleep(between(1500, 4500));
         if (Date.now() >= nextLoop && loopDelayAvailable) {
           const d = await hook(a, 'eventLoopDelay', true);
-          loopSamples.push({ p50Ms: d.p50Ms, p99Ms: d.p99Ms, maxMs: d.maxMs });
+          loopSamples.push({ p50Ms: d.p50Ms, p99Ms: d.p99Ms, maxMs: d.maxMs, atS: Math.round((Date.now() - soakStart) / 1000), since: sinceSample });
+          sinceSample = [];
           nextLoop = Date.now() + 10_000;
         }
         if (Date.now() >= nextProbe) {
@@ -957,14 +1111,17 @@ test.describe('interaction soak: the real app under random gestures and perturba
           return acc;
         }, {}),
         heldLatencyMs: { n: latencyMs.length, p50: percentile(latencyMs, 0.5), p95: percentile(latencyMs, 0.95), max: latencyMs.length ? Math.max(...latencyMs) : null },
+        heldLatencyByCharacterMs: Object.fromEntries(Object.entries(latencyBy).map(([id, xs]) => [id, { n: xs.length, p50: percentile(xs, 0.5), max: Math.max(...xs) }])),
         falls: { thrown: falls(profile1, 'thrown') - falls(profile0, 'thrown'), dropped: falls(profile1, 'dropped') - falls(profile0, 'dropped') },
         interaction: stats1 ? { presses: delta('presses'), lostPresses: delta('lostPresses'), win32Disagreements: delta('win32Disagreements'), contextCancels: delta('contextCancels'), failClosedPolls: delta('failClosedPolls'), ignoreToggles: delta('ignoreToggles'), recreates: delta('recreates'), staleRegionDenials: delta('staleRegionDenials'), clickGuard: stats1.clickGuard, lifecycle: stats1.lifecycle } : null,
         clickThrough: { ...clickThrough, onCatDenied: clickThrough.onCatDenied.slice(0, 10), offCatBlocking: clickThrough.offCatBlocking.slice(0, 10) },
         stuck,
         strayButtonlessMoves: { n: strayMoves.length, sample: strayMoves.slice(0, 10) },
         perturbations,
+        swaps,
+        covers,
         freezes,
-        eventLoop: loopSamples.length ? { samples: loopSamples.length, p99Median: percentile(loopSamples.map((s) => s.p99Ms), 0.5), p99Max: Math.max(...loopSamples.map((s) => s.p99Ms)), maxMs: Math.max(...loopSamples.map((s) => s.maxMs)) } : null,
+        eventLoop: loopSamples.length ? { samples: loopSamples.length, p99Median: percentile(loopSamples.map((s) => s.p99Ms), 0.5), p99Max: Math.max(...loopSamples.map((s) => s.p99Ms)), maxMs: Math.max(...loopSamples.map((s) => s.maxMs)), stalls: loopSamples.filter((s) => s.maxMs >= 500).map((s) => ({ atS: s.atS, maxMs: s.maxMs, since: s.since })) } : null,
         heap: { start: heapStart, end: heapEnd },
         host: { ticks: dbg.ticks, tickErrors: dbg.tickErrors, droppedEvents: dbg.droppedEvents },
         capabilities: { interactionStats: statsAvailable, overlayStats: overlayStatsAvailable, eventLoopDelay: loopDelayAvailable, systemEvent: systemAvailable },
@@ -976,6 +1133,8 @@ test.describe('interaction soak: the real app under random gestures and perturba
       const reportFile = info.outputPath('soak-report.json');
       fs.writeFileSync(reportFile, JSON.stringify(report, null, 2));
       record(info, 'soak-report-file', reportFile);
+      record(info, 'swaps', swaps);
+      record(info, 'covers', covers);
 
       // ---- pass criteria -----------------------------------------------------------------------
       for (const g of GESTURES) expect(results[g].failed, `${g}: every attempt outside a designed guard state lands`).toEqual([]);
@@ -983,6 +1142,12 @@ test.describe('interaction soak: the real app under random gestures and perturba
       // judge most of each kind, or it says little about that kind.
       for (const g of GESTURES) expect(results[g].harness, `${g}: at most a quarter set aside as harness input (${results[g].attempts} attempts)`).toBeLessThanOrEqual(Math.max(3, Math.floor(results[g].attempts / 4)));
       expect(stuck, 'no press, drag or hold left behind after a gesture').toEqual([]);
+      // A cover counts only when it really lay above the overlay while the overlay took the mouse under the cursor.
+      if (covers.some((c) => c.shown)) {
+        const tested = covers.filter((c) => c.shown && c.coveredFirst && c.interactive);
+        expect(tested.length, `a window lay above the overlay while it took the mouse (else nothing was tested): ${JSON.stringify(covers)}`).toBeGreaterThan(0);
+        expect(tested.filter((c) => !((c.after ?? 0) > (c.before ?? 0) && c.raisedAgain)), 'every such window was noticed and the overlay raised above it again').toEqual([]);
+      }
       expect(clickThrough.offCatBlocking, 'T8: the overlay never takes the mouse off the cat').toEqual([]);
       expect(clickThrough.onCatDenied, 'the cat takes the mouse when no designed guard says otherwise').toEqual([]);
       for (const f of freezes) expect(f.recoveredMs, `renderer freeze (${String(f.how)}) recovered`).not.toBeNull();

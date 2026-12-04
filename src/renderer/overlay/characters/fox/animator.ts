@@ -77,6 +77,7 @@ export class FoxAnimator {
   private moodAny = false;
   private depthK = 0;
   private reduceK = 0;
+  private sniffK = 0;
   private tailBaseLP = 0;
   private tailCurlLP = 0;
   private tailLPValid = false;
@@ -188,8 +189,23 @@ export class FoxAnimator {
     this.applyReactions(p, simTimeMs, animSpeed);
     this.applyReducedMotion(p, dt);
     this.applySwing(p, clip, motionX, dt);
+    this.applySniff(p, input.stance === 'sniff', dt);
     sanitizePose(p);
     return p;
+  }
+
+  /** Nose to the ground on its own errands, ears forward. */
+  private applySniff(p: Pose, on: boolean, dt: number): void {
+    this.sniffK = damp(this.sniffK, on ? 1 : 0, 8, dt);
+    const k = this.sniffK;
+    if (k < 0.002) return;
+    const twitch = Math.sin(this.time * 15) * (1 - 0.6 * this.reduceK);
+    p.headX += 1.5 * k;
+    p.headY += (15 + 1.1 * twitch) * k;
+    p.headRot -= 0.5 * k;
+    p.tilt -= 0.12 * k;
+    p.earNR -= 0.2 * k;
+    p.earFR -= 0.2 * k;
   }
 
   // ---- layers ---------------------------------------------------------------------------------
@@ -336,6 +352,7 @@ export class FoxAnimator {
     if (curious > 0) {
       p.earNR -= 0.15 * curious;
       p.earFR -= 0.12 * curious;
+      p.eyeWide += 0.25 * curious;
       p.headRot += 0.06 * curious * Math.sin(TAU * 0.13 * t);
     }
     const sleepy = this.mood('sleepy');
@@ -348,8 +365,9 @@ export class FoxAnimator {
     }
     const startled = this.mood('startled');
     if (startled > 0) {
-      p.earNF += 0.4 * startled;
-      p.earFF += 0.4 * startled;
+      p.eyeWide += 0.8 * startled;
+      p.earNF += 0.15 * startled;
+      p.earFF += 0.15 * startled;
       p.earNR += 0.2 * startled;
       p.earFR += 0.2 * startled;
     }
@@ -388,6 +406,7 @@ export class FoxAnimator {
     p.earNF = clamp01(p.earNF);
     p.earFF = clamp01(p.earFF);
     p.eyeSquint = clamp01(p.eyeSquint);
+    p.eyeWide = clamp01(p.eyeWide);
     p.eyeOpen = clamp01(p.eyeOpen);
   }
 

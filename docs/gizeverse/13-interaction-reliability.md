@@ -88,7 +88,7 @@ Optional settings:
 - `DESKTOP_CAT_SOAK_PERTURB=0`: no perturbations; a comma-separated list draws only those.
 - `DESKTOP_CAT_SOAK_OS_MOUSE=1`: see "Click-through during gestures" below.
 
-- **Isolation.** The soak launches its own app from `out/` with a temp userData. That also isolates Electron's single-instance lock, so an installed GizeCat running for the user is not involved. The test asserts that `getStartup().userData` is the temp folder.
+- **Isolation.** The soak launches its own app from `out/` with a temp userData. That also isolates Electron's single-instance lock, so an installed GizeMate running for the user is not involved. The test asserts that `getStartup().userData` is the temp folder.
 - **Own windows only.** The only window it opens is its own, `ownWindows.ts` `openOwnWindow`, and it calls `restrictSurfacesToPids([own pid])`. If that helper window goes away (for example someone at the desk closes it), the soak reopens it and records a harness incident; the helper writes `closedFromOutside` when its window was closed from outside the test.
 - **Loop.** Every 1.5–4.5 s of wall time, one random gesture through CDP mouse events on the cat's overlay page, with `injectCursor` alongside. The gestures are:
   - tap and double tap;

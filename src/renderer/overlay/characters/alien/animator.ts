@@ -69,6 +69,7 @@ export class AlienAnimator {
   private pendV = 0;
   private heldW = 0;
   private sleepD = 0;
+  private watchW = 0;
   /** Reduced-motion weight 0..1 (eased). */
   calm = 0;
   private glowL = 0.55;
@@ -374,6 +375,20 @@ export class AlienAnimator {
       out.offY = out.offY * (1 - 0.5 * cm);
     }
 
+    // ---- watching: leaning in, eyes wide, antennae pricked, tips brighter ------------------------
+    this.watchW = damp(this.watchW, input.stance === 'observe' ? 1 : 0, 5, dt);
+    const w = this.watchW;
+    if (w > 0.002) {
+      out.lean += 0.16 * w;
+      out.headX += 2.2 * w;
+      out.headRot += 0.07 * Math.sin(this.clock * 1.3) * w * (1 - cm);
+      out.eyeSize *= 1 + 0.12 * w;
+      out.antDroop *= 1 - 0.7 * w;
+      out.antBend += 0.18 * w;
+      this.glowL = clamp01(this.glowL + 0.25 * w);
+      this.glowR = clamp01(this.glowR + 0.25 * w);
+    }
+
     sanitizePose(out, this.neutral);
     this.reacting = active;
     return out;
@@ -403,8 +418,8 @@ export class AlienAnimator {
         p.headRot += 0.06 * Math.sin(u * TAU) * w;
         break;
       case 3: // inspect a hand
-        p.armRa += (1.9 - p.armRa) * env;
-        p.armRb += (0.9 + 0.2 * Math.sin(ft * TAU * 2.5) - p.armRb) * env;
+        p.armRa += (1.15 - p.armRa) * env;
+        p.armRb += (1.15 + 0.2 * Math.sin(ft * TAU * 2.5) - p.armRb) * env;
         p.headRot += 0.12 * env;
         p.turn += 0.6 * env;
         p.eye *= 1 - 0.15 * env;
@@ -422,6 +437,15 @@ export class AlienAnimator {
         p.antR += -0.15 * env;
         break;
     }
+  }
+
+  /** Where the eyes are drawn toward, -1..1 on each axis (0 without a pointer to look at). */
+  get gazeX(): number {
+    return clamp(this.lookX / 90, -1, 1) * this.lookW;
+  }
+
+  get gazeY(): number {
+    return clamp(this.lookY / 90, -1, 1) * this.lookW;
   }
 
   get glowLeft(): number {

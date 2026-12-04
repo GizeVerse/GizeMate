@@ -13,7 +13,7 @@ import type { DisplayService } from '../../../src/main/contracts';
 import type { WindowRegistry } from '../../../src/main/security';
 import { EVERYWHERE } from '../../../src/core/interaction/clickThrough';
 import { createGestureRecognizer } from '../../../src/core/interaction/gestures';
-import { createOverlayManager, type OverlayManager, type OverlayManagerOptions } from '../../../src/main/overlay/overlayManager';
+import { createOverlayManager, ROUTING_OBSTRUCTED_MS, ROUTING_REPAIR_GAP_MS, SUMMARY_EVERY_MS, type OverlayManager, type OverlayManagerOptions } from '../../../src/main/overlay/overlayManager';
 import { overlayProfileFor } from '../../../src/main/overlay/overlayProfile';
 import type { Hwnd, RawRect } from '../../../src/main/win32/native';
 import { createTaskbarTracker, type TaskbarNative } from '../../../src/main/win32/taskbar';
@@ -79,7 +79,13 @@ const fakes = vi.hoisted(() => {
     showInactive(): void {
       calls.push(`show:${this.displayId}`);
     }
-    setAlwaysOnTop(): void {}
+    raised: string[] = [];
+    setAlwaysOnTop(): void {
+      this.raised.push('top');
+    }
+    moveTop(): void {
+      this.raised.push('moveTop');
+    }
     isAlwaysOnTop(): boolean {
       return true;
     }
@@ -877,6 +883,63 @@ describe('overlay manager v1.2: hover dwell while clinging to a screen edge (T8)
     expect(takes(OVER)).toBe(true);
   });
 
+  it('a flyer hovering still takes the mouse at once, like a sitting cat (and only over its body)', () => {
+    show({ kind: 'flight', mode: 'hover', still: true });
+    expect(takes({ x: 600, y: 470 })).toBe(false);
+    expect(takes(OVER)).toBe(true);
+    expect(takes({ x: 600, y: 470 })).toBe(false);
+  });
+
+  it('a flyer that sets off needs the rest again from a pointer that was not on it; one that stops needs none', () => {
+    show({ kind: 'flight', mode: 'hover' });
+    expect(takes(OVER)).toBe(false);
+    show({ kind: 'flight', mode: 'hover', still: true });
+    rig.advance(16);
+    expect(takes(OVER)).toBe(true);
+    expect(takes({ x: 600, y: 470 })).toBe(false);
+    show({ kind: 'flight', mode: 'hover' });
+    rig.advance(16);
+    expect(takes(OVER)).toBe(false);
+    rig.advance(290);
+    expect(takes(OVER)).toBe(false);
+    rig.advance(20);
+    expect(takes(OVER)).toBe(true);
+  });
+
+  it('a still flyer stays click-through when its renderer is silent', () => {
+    show({ kind: 'flight', mode: 'hover', still: true });
+    rig.advance(60_000);
+    expect(takes(OVER)).toBe(false);
+  });
+
+  // The other characters (1.7.0): flying, hanging from the screen top or a window, passing a portal
+  // or stuck to the screen's side, they cover things the user may be about to click.
+  it.each<[string, SimOutput['support']]>([
+    ['hovering', { kind: 'flight', mode: 'hover' }],
+    ['in a rocket burst', { kind: 'flight', mode: 'rocket' }],
+    ['on a screen side', { kind: 'hang', on: 'screenSide' }],
+    ['hanging from the screen top', { kind: 'hang', on: 'screenTop' }],
+    ['hanging under a window', { kind: 'hang', on: 'underside' }],
+    ['in a portal', { kind: 'portal' }],
+    ['stuck to a side', { kind: 'stuck' }],
+  ])('%s: click-through for a passing cursor, the mouse only after the same 300 ms rest', (_name, support) => {
+    show(support);
+    expect(takes(OVER)).toBe(false);
+    rig.advance(290);
+    expect(takes(OVER)).toBe(false);
+    rig.advance(20);
+    expect(takes(OVER)).toBe(true);
+  });
+
+  it('a click passing over a flyer stays click-through: it moved on before the rest was over', () => {
+    show({ kind: 'flight', mode: 'hover' });
+    expect(takes(OVER)).toBe(false);
+    rig.advance(200);
+    expect(takes({ x: 600, y: 470 })).toBe(false);
+    rig.advance(200);
+    expect(takes(OVER)).toBe(false);
+  });
+
   it('asks for the exclusions only with the cursor on the cat and interactions on, so the guard reads no windows otherwise (RES-5)', () => {
     let asked = 0;
     rig.mgr.dispose();
@@ -1149,40 +1212,9 @@ describe('overlay manager: interaction stats and field logs (F8)', () => {
   });
 });
 
-describe('overlay manager: Living Companion props and the laser dot', () => {
-  type Frame = { visible: boolean; props?: Array<{ x: number; y: number }>; laser?: Point | null; reducedMotion?: boolean };
+describe('overlay manager: Living Companion laser dot', () => {
+  type Frame = { visible: boolean; laser?: Point | null; reducedMotion?: boolean };
   const frames = (id: string): Frame[] => rig.win(id).webContents.sent.filter((m) => m.channel === IPC.overlayRender).map((m) => m.payload as Frame);
-  const prop = (x: number, y = 800) => ({ id: 1, kind: 'mouse' as const, x, y, size: 40, dir: 1 as const, alpha: 1, p: 0, rot: 0, variant: 0 });
-
-  it('sends a visible frame with the props to a display the cat is not on, in that display local DIP', () => {
-    rig.mgr.render(output({ x: 800, y: 860 }, { props: [prop(1700)] }), 1, false);
-    const b = frames('B').at(-1)!;
-    expect(b.visible).toBe(true);
-    expect(b.props).toEqual([expect.objectContaining({ x: 100, y: 800 })]);
-    // The cat's own display only gets the props that reach it.
-    expect(frames('A').at(-1)!.props).toEqual([]);
-  });
-
-  it('keeps a display without cat or props quiet, and clears props with one hidden frame when they end', () => {
-    rig.mgr.render(output({ x: 800, y: 860 }), 1, false);
-    expect(frames('B')).toHaveLength(0);
-    rig.mgr.render(output({ x: 800, y: 860 }, { props: [prop(1700)] }), 2, false);
-    expect(frames('B')).toHaveLength(1);
-    rig.mgr.render(output({ x: 800, y: 860 }, { props: [] }), 3, false);
-    const last = frames('B').at(-1)!;
-    expect(last.visible).toBe(false);
-    expect(last.props).toEqual([]);
-  });
-
-  it('hiding the cat clears props everywhere', () => {
-    rig.mgr.render(output({ x: 800, y: 860 }, { props: [prop(1700), prop(300)] }), 1, false);
-    rig.mgr.render(output({ x: 800, y: 860 }, { props: [prop(1700), prop(300)] }), 2, true);
-    for (const id of ['A', 'B']) {
-      const last = frames(id).at(-1)!;
-      expect(last.visible).toBe(false);
-      expect(last.props).toEqual([]);
-    }
-  });
 
   it('draws the laser dot only on the display that holds the cursor, mapped to local DIP, and shows that display', () => {
     rig.mgr.render(output({ x: 800, y: 860 }), 1, false, { laser: { x: 1900, y: 500 }, laserQuietDisplayIds: [] });
@@ -1190,6 +1222,17 @@ describe('overlay manager: Living Companion props and the laser dot', () => {
     const b = frames('B').at(-1)!;
     expect(b.visible).toBe(true);
     expect(b.laser).toEqual({ x: 300, y: 500 });
+  });
+
+  it('keeps a display without the cat or the dot quiet, and clears the dot there with one hidden frame', () => {
+    rig.mgr.render(output({ x: 800, y: 860 }), 1, false);
+    expect(frames('B')).toHaveLength(0);
+    rig.mgr.render(output({ x: 800, y: 860 }), 2, false, { laser: { x: 1900, y: 500 }, laserQuietDisplayIds: [] });
+    expect(frames('B')).toHaveLength(1);
+    rig.mgr.render(output({ x: 800, y: 860 }), 3, false);
+    const last = frames('B').at(-1)!;
+    expect(last.visible).toBe(false);
+    expect(last.laser).toBeNull();
   });
 
   it('withholds the dot on a display with a fullscreen app in front and sends nothing there', () => {
@@ -1230,5 +1273,97 @@ describe('overlay manager: Living Companion props and the laser dot', () => {
     rig = makeRig({ getSettings: () => settings });
     rig.mgr.render(output({ x: 800, y: 860 }), 1, false);
     expect(frames('A').at(-1)!.reducedMotion).toBe(true);
+  });
+});
+
+describe('overlay manager: a window above the overlay (long-uptime "clicks stopped working")', () => {
+  /** The cursor rests on the character for `ms`, polled every 50 ms with a live renderer. */
+  function rest(r: Rig, ms: number): void {
+    for (let t = 0; t < ms; t += 50) {
+      r.advance(50);
+      r.report('A', 800, 860);
+      r.mgr.updateInteractivity({ x: 800, y: 830 }, false);
+    }
+  }
+  const raises = (r: Rig): number => r.win('A').raised.filter((x) => x === 'moveTop').length;
+
+  it('raises the overlay once a foreign window has covered the character for a while, and re-applies click-through', () => {
+    let foreign: string | null = null;
+    const r = makeRig({ foreignWindowAtPx: () => foreign });
+    r.mgr.render(output({ x: 800, y: 860 }), 1, false);
+    rest(r, 1000);
+    expect(r.win('A').ignoreMouse).toBe(false);
+    expect(raises(r)).toBe(0); // nothing above: nothing to repair
+    foreign = '4242';
+    rest(r, ROUTING_OBSTRUCTED_MS - 200);
+    expect(raises(r)).toBe(0); // a passing tooltip is not an obstruction
+    r.win('A').ignoreMouse = true; // the native style drifted behind the cache
+    rest(r, 600);
+    expect(raises(r)).toBe(1);
+    expect(r.win('A').ignoreMouse).toBe(false);
+    expect(r.mgr.interactionStats().routingRepairs).toBe(1);
+    expect(r.log.entries.some((e) => e.level === 'warn' && /another window is above the overlay/.test(e.msg))).toBe(true);
+    // Still covered: no raise storm, then one more after the repair gap.
+    rest(r, ROUTING_REPAIR_GAP_MS - 2000);
+    expect(raises(r)).toBe(1);
+    rest(r, 3000);
+    expect(raises(r)).toBe(2);
+    r.mgr.dispose();
+  });
+
+  it('does not check while click-through, pressed, or off the character, and survives a throwing probe', () => {
+    let asked = 0;
+    const r = makeRig({
+      foreignWindowAtPx: () => {
+        asked++;
+        throw new Error('win32 gone');
+      },
+    });
+    r.mgr.render(output({ x: 800, y: 860 }), 1, false);
+    r.report('A', 800, 860);
+    r.mgr.updateInteractivity({ x: 100, y: 100 }, false);
+    expect(asked).toBe(0);
+    r.setButton(true);
+    r.pointer('A', 'down', 800, 830);
+    rest(r, 1000);
+    expect(asked).toBe(0);
+    r.pointer('A', 'up', 800, 830);
+    r.setButton(false);
+    rest(r, 2000);
+    expect(asked).toBeGreaterThan(0);
+    expect(raises(r)).toBe(0);
+    r.mgr.dispose();
+  });
+
+  it('ends a press held on an overlay that is closed from outside', () => {
+    const r = makeRig();
+    r.mgr.render(output({ x: 800, y: 860 }), 1, false);
+    r.report('A', 800, 860);
+    r.setButton(true);
+    r.pointer('A', 'down', 800, 830);
+    for (let x = 810; x <= 900; x += 10) r.pointer('A', 'move', x, 830);
+    expect(r.mgr.dragging).toBe(true);
+    r.win('A').closeFromOutside();
+    expect(r.mgr.dragging).toBe(false);
+    expect(r.mgr.pressed).toBe(false);
+    expect(types(r.events)).toEqual(['pointer.dragStart', 'pointer.dragEnd']);
+    r.mgr.dispose();
+  });
+
+  it('writes the content-free interaction counters now and then, only when they changed', () => {
+    const r = makeRig();
+    const summaries = () => r.log.entries.filter((e) => e.msg === 'interaction counters since start').length;
+    r.advance(SUMMARY_EVERY_MS + 11_000);
+    expect(summaries()).toBe(1);
+    r.advance(SUMMARY_EVERY_MS + 11_000);
+    expect(summaries()).toBe(1); // unchanged
+    r.mgr.render(output({ x: 800, y: 860 }), 1, false);
+    r.report('A', 800, 860);
+    r.setButton(true);
+    r.pointer('A', 'down', 800, 830);
+    r.pointer('A', 'up', 800, 830);
+    r.advance(SUMMARY_EVERY_MS + 11_000);
+    expect(summaries()).toBe(2);
+    r.mgr.dispose();
   });
 });

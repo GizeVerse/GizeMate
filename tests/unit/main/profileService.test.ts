@@ -323,9 +323,9 @@ describe('profile apply', () => {
 describe('rejectImportPatch (defense in depth)', () => {
   it('refuses consent, main-owned sections, unknown sections, other general keys and activityPreset', () => {
     expect(rejectImportPatch({ appearance: { skin: 'gray' } })).toBeNull();
-    // The Living Companion choices (personality, events, reduced motion, journal switch) are carried by profiles.
+    // The Living Companion choices (personality, reduced motion) are carried by profiles.
     expect(rejectImportPatch({ companion: { personality: 'shy' } })).toBeNull();
-    expect(rejectImportPatch({ companion: { events: { enabled: false, rare: false, pace: 1.5, disabled: [] } } })).toBeNull();
+    expect(rejectImportPatch({ companion: { reducedMotion: true } })).toBeNull();
     expect(rejectImportPatch({ perception: { visualMode: 'local-stats' } })).not.toBeNull();
     expect(rejectImportPatch({ perception: { consentAt: '2026-01-01T00:00:00.000Z' } })).not.toBeNull();
     expect(rejectImportPatch({ ai: { allowCloud: true } })).not.toBeNull();

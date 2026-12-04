@@ -2,10 +2,14 @@
 //
 // Windows lists an app in Task Manager > Startup apps and in some Settings pages by the exe's version
 // resource (FileDescription / ProductName). electron-builder fills both from `productName`, and `productName`
-// is frozen ("Desktop Cat": it is app.getName(), the userData folder, the encrypted-key scope and the default
-// install folder; see src/shared/identity.ts). The name people see is GizeMate (src/shared/brand.ts), so this
-// hook rewrites those two display strings in the packaged exe and nothing else: no identifier, path or
-// executable name changes, and the exe is not renamed.
+// is frozen (it is app.getName(), the userData folder and the encrypted-key scope; see src/shared/identity.ts).
+// The name people see is GizeMate (src/shared/brand.ts), so this hook:
+// 1. rewrites those two display strings in the packaged exe;
+// 2. for the rest of the build, gives electron-builder the display name as its in-memory productName. The NSIS
+//    target, built after this hook, takes only display text from it: the installer and uninstaller window
+//    titles, the branding line, the "is running" messages and their version resource. The install folder,
+//    executable names, GUID and data folder come from the executable name, the app id and package.json, which
+//    are untouched. No identifier or path changes, and the exe is not renamed.
 //
 // It must run at afterSign, not afterPack: electron-builder writes the exe's version strings (from productName) after
 // afterPack, which would overwrite this. The editor is the same in-process one electron-builder uses (`resedit`).
@@ -38,5 +42,6 @@ exports.default = async function afterSign(context) {
   vi.outputToResourceEntries(res.entries);
   res.outputResource(executable);
   fs.writeFileSync(file, Buffer.from(executable.generate()));
+  context.packager.appInfo.productName = DISPLAY_NAME;
   console.log(`  • afterSign: ${exeName} FileDescription and ProductName set to ${DISPLAY_NAME}`);
 };

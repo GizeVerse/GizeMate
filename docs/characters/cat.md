@@ -2,11 +2,11 @@
 
 The original companion, and the default. Every install made before the multi-character work has it, with its name, coat and memory. Back to the [characters overview](README.md).
 
-Status: *implemented*; its module (`src/shared/characters/cat.ts`) describes the behaviour that shipped in 1.5.0, and a golden test of a seeded run is meant to show the cat's behaviour is unchanged by the character layer (*covered by unit tests*, not run by this documentation; not yet run in the real app).
+Status: *implemented*; its module (`src/shared/characters/cat.ts`) describes the behaviour that shipped in 1.5.0, and a golden test of a seeded run is meant to show the cat's behaviour is unchanged by the character layer (*covered by unit tests*). *Run in the real Windows app* with simulated pointer input ([test report](../TEST_REPORT.md), 1.7.0).
 
 ## Personality
 
-From the app's copy: "Moody in a gentle way: cuddly when it wants to be, aloof when it does not." It is a curious, independent cat who naps in sunny spots and chases the occasional butterfly. Means used when a brand-new cat is born: curiosity 0.6, energy 0.55, playfulness 0.6, sociability 0.5, mischief 0.35, affection 0.6, independence 0.45 (spread 0.2). An existing cat keeps the traits it was born with.
+From the app's copy: "Moody in a gentle way: cuddly when it wants to be, aloof when it does not." It is a curious, independent cat who naps in sunny spots and chases the occasional red dot. Means used when a brand-new cat is born: curiosity 0.6, energy 0.55, playfulness 0.6, sociability 0.5, mischief 0.35, affection 0.6, independence 0.45 (spread 0.2). An existing cat keeps the traits it was born with.
 
 ## How it moves
 
@@ -18,7 +18,7 @@ None as a separate list: its module has every tuning multiplier at 1, no signatu
 
 ## What it reacts to
 
-All world events at their normal weights (no affinity table), and the shared reactions for petting, holding, startling, the laser, yarn and butterflies. The animations it draws are all of the shared vocabulary except the eleven performance clips only other characters perform (`hop`, `bounce`, `float`, `vanish`, `appear`, `swing`, `squish`, `scan`, `beam`, `peek`, `dance`).
+The shared reactions for petting, holding, startling and the laser (the cat has no reaction table of its own). The animations it draws are all of the shared vocabulary except the eleven performance clips only other characters perform (`hop`, `bounce`, `float`, `vanish`, `appear`, `swing`, `squish`, `scan`, `beam`, `peek`, `dance`).
 
 ## Palettes
 

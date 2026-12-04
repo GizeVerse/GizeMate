@@ -1,7 +1,9 @@
 // Alien: a small grey-green visitor with an oversized head, almond eyes and two glowing antennae. It
 // levitates a few DIP above the ground and glides instead of walking. Curious about everything and
 // never quite sure what is normal here. Identity, tuning, signatures and reactions are data; the
-// renderer lives in src/renderer/overlay/characters/alien/.
+// renderer lives in src/renderer/overlay/characters/alien/. It cannot climb (or jump up high): it
+// opens portals with its device to get onto window tops and tab strips, and watches the pointer
+// with its eyes and antennae (nothing new is observed or recorded) (movement).
 import type { AnimClip } from '../cat';
 import type { CharacterModule, SignatureAction } from './types';
 
@@ -162,6 +164,19 @@ const SIGNATURES: readonly SignatureAction[] = [
     sound: 'chime',
   },
   {
+    // The portal device: a way up onto a window or a tab strip, and a look around from up there.
+    id: 'portalVisit',
+    clip: 'scan',
+    weight: 1.8,
+    cooldownMs: 60_000,
+    durationMs: [2000, 4000],
+    requires: { notWhileSleepy: true },
+    traitBias: { curiosity: 0.6 },
+    movement: 'portal',
+    emote: 'question',
+    sound: 'bleep',
+  },
+  {
     // Low on battery: a long recharge stretch with the antennas dimming and flaring.
     id: 'recharge',
     clip: 'yawn',
@@ -192,6 +207,11 @@ export const ALIEN_MODULE: CharacterModule = Object.freeze({
     means: Object.freeze({ curiosity: 0.95, energy: 0.6, playfulness: 0.5, sociability: 0.4, mischief: 0.55, affection: 0.35, independence: 0.7 }),
     spread: 0.15,
   }),
+  movement: Object.freeze({
+    jump: Object.freeze({ upScale: 0.25 }),
+    portal: Object.freeze({ openMs: 520, enterMs: 380, transitMs: 160, exitMs: 420 }),
+    observes: true,
+  }),
   behavior: Object.freeze({
     speedScale: 1.05,
     restBias: 0.8,
@@ -200,26 +220,6 @@ export const ALIEN_MODULE: CharacterModule = Object.freeze({
     cursorInterest: 1.6,
     jumpiness: 0.7,
     shyness: 0.75,
-    eventAffinity: Object.freeze({
-      tinyUfo: 3,
-      fallingStar: 2.2,
-      paperPlane: 1.8,
-      magicSparkles: 1.6,
-      mysteriousBall: 1.8,
-      boxAppears: 1.6,
-      butterflyEncounter: 1.5,
-      fallingLeaf: 1.4,
-      littleGhost: 1.5,
-      toySpring: 1.4,
-      tinyTreasure: 1.4,
-      shadowVisitor: 1.2,
-      flyingFish: 1.3,
-      curiousBird: 1.3,
-      thunderstorm: 0.6,
-      miniTsunami: 0.5,
-      mouseEncounter: 0.8,
-      windGust: 0.7,
-    }),
     signatures: Object.freeze(SIGNATURES.map((s) => Object.freeze(s))),
   }),
   reactions: Object.freeze({
@@ -229,19 +229,6 @@ export const ALIEN_MODULE: CharacterModule = Object.freeze({
     petted: Object.freeze({ clip: 'petted', emote: 'heart', sound: 'chime', mood: 'happy' }),
     held: Object.freeze({ clip: 'held', emote: 'question', sound: 'bleep', mood: 'confused' }),
     startled: Object.freeze({ clip: 'startle', emote: 'exclaim', sound: 'bleep', mood: 'startled' }),
-    box: Object.freeze({ clip: 'scan', emote: 'question', sound: 'bleep', durationMs: 4500, mood: 'curious' }),
-    ghost: Object.freeze({ clip: 'peek', emote: 'question', sound: 'bleep', durationMs: 3500, mood: 'curious' }),
-    butterfly: Object.freeze({ clip: 'scan', emote: 'sparkle', sound: 'chime', durationMs: 4000, mood: 'curious' }),
-    goldenButterfly: Object.freeze({ clip: 'beam', emote: 'sparkle', sound: 'chime', mood: 'excited' }),
-    leaf: Object.freeze({ clip: 'scan', emote: 'question', sound: 'bleep', durationMs: 3500, mood: 'curious' }),
-    ufo: Object.freeze({ clip: 'dance', emote: 'heart', sound: 'chime', durationMs: 5000, mood: 'excited' }),
-    star: Object.freeze({ clip: 'beam', emote: 'sparkle', sound: 'chime', mood: 'excited' }),
-    meteor: Object.freeze({ clip: 'scan', emote: 'exclaim', sound: 'bleep', durationMs: 3500, mood: 'excited' }),
-    paperPlane: Object.freeze({ clip: 'scan', emote: 'question', sound: 'bleep', durationMs: 3500, mood: 'curious' }),
-    ball: Object.freeze({ clip: 'scan', emote: 'question', sound: 'bleep', durationMs: 3500, mood: 'curious' }),
-    bolt: Object.freeze({ clip: 'startle', emote: 'exclaim', sound: 'bleep', mood: 'startled' }),
-    dragon: Object.freeze({ clip: 'startle', emote: 'exclaim', sound: 'bleep', mood: 'scared' }),
-    sparkle: Object.freeze({ clip: 'dance', emote: 'note', sound: 'chime', durationMs: 3500, mood: 'happy' }),
   }),
   sound: Object.freeze({
     pitch: 1.4,

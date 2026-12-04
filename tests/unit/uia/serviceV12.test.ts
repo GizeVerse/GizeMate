@@ -394,19 +394,21 @@ describe('v1.2 T6: a failed read keeps the last good strip for up to 10 s', () =
       expect(listed(r, TERM)).toBeNull();
     });
 
-    it('reads it again after the quarantine: full confidence, and the retention over', { retry: 2 }, async () => {
+    it('reads it again after the quarantine: full confidence, and the retention over', async () => {
       const r = await timedOut();
       r.clock.advance(15_000);
       expect(listed(r, TERM)).toBeNull();
       r.clock.advance(16_000);
-      // The helper was replaced after the timeout: pumped until the replacement has read it. The fake clock is
-      // advanced only for the first 50 polls (5 s of fake time, far more than a read needs): the replacement
-      // answers in REAL time, and a pump that kept advancing on every poll let a slow machine age the listing
-      // out of existence before the answer arrived (the more polls, the later the fake time, the staler the strip).
-      let pumped = 0;
+      // The helper was replaced after the timeout. The fake clock advances only while nothing is waiting on a real
+      // process: it stands still while a replacement is starting and while a read is outstanding. Advancing then
+      // timed those requests out (six times and the service gave up as "unavailable") whenever the new process took
+      // longer to start than the fake request timeout: the intermittent failure on a loaded PC.
+      const before = r.svc.diagnostics();
       await eventually(() => {
-        r.svc.setInterest([TERM], pumped < 50 ? r.clock.advance(100) : r.clock.now());
-        pumped++;
+        const d = r.svc.diagnostics();
+        const helper = r.svc.debugInfo().helper;
+        const waiting = (helper.running && !helper.ready) || d.reads - before.reads > d.errors - before.errors;
+        r.svc.setInterest([TERM], waiting ? r.clock.now() : r.clock.advance(100));
         expect(listed(r, TERM)?.confidence).toBe(1);
       });
       expect(r.svc.debugInfo().retained).toBe(0);

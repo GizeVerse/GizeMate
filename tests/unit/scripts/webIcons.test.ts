@@ -125,8 +125,8 @@ describe('web package zip', () => {
 
   it('is deterministic and holds exactly the given files', () => {
     const entries = [
-      { name: 'GizeCat-web-x/index.html', data: Buffer.from('<!doctype html>'.repeat(50)) },
-      { name: 'GizeCat-web-x/icons/a.png', data: Buffer.from([1, 2, 3]) },
+      { name: 'GizeMate-web-x/index.html', data: Buffer.from('<!doctype html>'.repeat(50)) },
+      { name: 'GizeMate-web-x/icons/a.png', data: Buffer.from([1, 2, 3]) },
     ];
     const a = pkg.zipBuffers(entries);
     const b = pkg.zipBuffers(entries);

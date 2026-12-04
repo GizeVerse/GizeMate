@@ -82,7 +82,7 @@ Postures: S stand, Si sit, L lie, C crouch, A air, W wall, H held. Int = interru
 |---|---|---|
 | `scratch` | Sitting, hind leg scratching behind the ear; a loop. | Grooming variety (a scratch as one of a few body-care steps, `simLaser.ts`). Declared stand-in: `groom`. |
 | `shake` | Standing full-body shake-off, as after getting wet; a one-shot of about 1.1 s. | The wet-cat recovery of the Mini Tsunami, and a small chance after being annoyed for a while or after a hard landing. Declared stand-in: `stand`. |
-| `confused` | Sitting, head tilting side to side, one ear up; a loop. | Event aftermaths (the "question" ending of several events), and a puzzled look when the pointer vanishes after a hunt or the laser dot is lost. Declared stand-in: `sit`. |
+| `confused` | Sitting, head tilting side to side, one ear up; a loop. | A puzzled look when the pointer vanishes after a hunt or the laser dot is lost. Declared stand-in: `sit`. |
 
 All three are IMPLEMENTED and statically verified only; the rig drawing them has never been looked at on a screen.
 
@@ -130,7 +130,7 @@ Mood, deep sleep and reduced motion are not clips. They are layers the animator 
 
 - **Mood layers.** Each of the eight moods has an eased weight (a mood never pops in or out; a startle comes in quickly and leaves slowly). The layers are small additive tweaks to ears, tail, pupils, eyelids and head: happy (tail up, soft eyes), curious (ears forward, head tipped), sleepy (heavy lids, drooping ears, slow tail), startled (ears flat, pupils wide), scared (ears back, tail low and puffed, a crouch bias), excited (wide pupils, fast higher tail), relaxed (half-closed eyes, slow tail), confused (one ear up, head tilting). Authored tails take only a share of a mood's tail motion.
 - **Deep sleep.** `sleepDepth` (0 to 1) slows the breathing and the ears, eases the posture and lowers the frame rate further (`frameRate.ts`).
-- **Reduced motion.** The animator damps the tail swing. The sim drops the decorative ear and tail flicks and head tilts. The props are drawn with halved amplitude and the laser dot does not pulse.
+- **Reduced motion.** The animator damps the tail swing. The sim drops the decorative ear and tail flicks and head tilts. The laser dot does not pulse.
 
 ## The behaviour catalogue
 
@@ -191,9 +191,8 @@ Counts: 17 clip, 11 variant, 2 alias, 4 composite, 4 layer, 5 sim (43 in all).
 | floorMovement | `walk` | sim | |
 | windowSurface | `walk` | sim | Windows only: ledges on window tops and the taskbar |
 | safeFalling | `fall` | composite | fall, land, impact, `landRecover`; never breaks the cat |
-| eventMovement | `walk` | sim | world events steer the same mover and clips |
 
-Note on `mischievous`: Mischievous is a temperament, not a mood. The `Mood` type has eight moods and none of them is mischievous (`MOODS` in `src/shared/companion.ts`). It is a personality profile whose `mischief` knob raises the temperament's `mischief` value, which makes the cat more likely to try the crouch-and-wiggle, the swat and other unusual reactions. The catalogue note (`BEHAVIOR_CATALOG` in `src/shared/animationCatalog.ts`) now says so; the clip (`crouch`) and the realization (`variant`) are unchanged. Also note that the behaviour keys `happy`, `curious`, `scared`, `sleepy`, `excited` and `relaxed` are variants because the mood layers change the same clip rather than adding a clip.
+Note on `mischievous`: Mischievous is a temperament, not a mood. The `Mood` type has eight moods and none of them is mischievous (`MOODS` in `src/shared/companion.ts`). It is a personality profile (high playfulness and confidence, low startle sensitivity), which the crouch-and-wiggle and the swat illustrate. The catalogue note (`BEHAVIOR_CATALOG` in `src/shared/animationCatalog.ts`) now says so; the clip (`crouch`) and the realization (`variant`) are unchanged. Also note that the behaviour keys `happy`, `curious`, `scared`, `sleepy`, `excited` and `relaxed` are variants because the mood layers change the same clip rather than adding a clip.
 
 ## Consistency checks
 

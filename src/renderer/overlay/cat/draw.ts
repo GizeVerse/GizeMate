@@ -837,6 +837,11 @@ function drawEye(ctx: Ctx2D, cx: number, cy: number, rx: number, ry: number, p: 
   const outerY = top - slant * ry * 0.25;
   const bottom = cy + ry - squint * ry * 0.85;
   const lidded = open < 0.97 || slant > 0.02;
+  // A relaxed half-lid is arched (it comes in with the closing, so nothing pops); a cross one stays straight.
+  const sag = slant > 0.02 ? 0 : ry * 0.26 * Math.min(1, (1 - open) * 3);
+  const leftY = side < 0 ? outerY : innerY;
+  const rightY = side < 0 ? innerY : outerY;
+  const midY = (leftY + rightY) / 2 - sag;
 
   ctx.save();
   ctx.beginPath();
@@ -865,13 +870,8 @@ function drawEye(ctx: Ctx2D, cx: number, cy: number, rx: number, ry: number, p: 
     ctx.beginPath();
     ctx.moveTo(cx - rx - 1, cy - ry - 1);
     ctx.lineTo(cx + rx + 1, cy - ry - 1);
-    if (side < 0) {
-      ctx.lineTo(cx + rx + 1, innerY);
-      ctx.lineTo(cx - rx - 1, outerY);
-    } else {
-      ctx.lineTo(cx + rx + 1, outerY);
-      ctx.lineTo(cx - rx - 1, innerY);
-    }
+    ctx.lineTo(cx + rx + 1, rightY + sag);
+    ctx.quadraticCurveTo(cx, midY, cx - rx - 1, leftY + sag);
     ctx.closePath();
     ctx.fill();
     if (squint > 0.02) {
@@ -890,8 +890,8 @@ function drawEye(ctx: Ctx2D, cx: number, cy: number, rx: number, ry: number, p: 
   ctx.save();
   if (lidded || squint > 0.02) {
     ctx.beginPath();
-    ctx.moveTo(cx - rx - 2, side < 0 ? outerY : innerY);
-    ctx.lineTo(cx + rx + 2, side < 0 ? innerY : outerY);
+    ctx.moveTo(cx - rx - 2, leftY + sag);
+    ctx.quadraticCurveTo(cx, midY, cx + rx + 2, rightY + sag);
     ctx.lineTo(cx + rx + 2, bottom);
     ctx.lineTo(cx - rx - 2, bottom);
     ctx.closePath();
@@ -910,8 +910,8 @@ function drawEye(ctx: Ctx2D, cx: number, cy: number, rx: number, ry: number, p: 
     ctx.ellipse(cx, cy, rx + lw, ry + lw, 0, 0, TAU);
     ctx.clip();
     ctx.beginPath();
-    ctx.moveTo(outerX, outerY);
-    ctx.lineTo(innerX, innerY);
+    ctx.moveTo(outerX, outerY + sag);
+    ctx.quadraticCurveTo(cx, midY, innerX, innerY + sag);
     ctx.stroke();
     ctx.restore();
   } else {

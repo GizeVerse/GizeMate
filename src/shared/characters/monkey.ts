@@ -1,6 +1,8 @@
 // Monkey: a curious, restless, slightly mischievous climber. Long arms, a hunched knuckle-walk,
 // a prehensile tail and a face that says everything. Lively between the occasional signature
-// bits: it explores more, rests less, gets bored quickly and always watches the cursor.
+// bits: it explores more, rests less, gets bored quickly and always watches the cursor. It climbs
+// window sides faster than the cat, climbs the sides of the screen and goes hand over hand along
+// the top edge, and leaps up to grip the underside of windows (movement.hang).
 import type { AnimClip } from '../cat';
 import type { CharacterModule, ReactionSpec, SignatureAction } from './types';
 
@@ -42,6 +44,13 @@ export const MONKEY_MODULE: CharacterModule = Object.freeze({
     means: Object.freeze({ curiosity: 0.88, energy: 0.86, playfulness: 0.88, sociability: 0.7, mischief: 0.72, affection: 0.55, independence: 0.32 }),
     spread: 0.14,
   }),
+  // Springy and strong in the arms: higher leaps, quicker starts and climbing, grips from below.
+  movement: Object.freeze({
+    jump: Object.freeze({ upScale: 1.15, clearance: Object.freeze([0.9, 1.35] as const) }),
+    agility: 1.3,
+    climbScale: 1.3,
+    hang: Object.freeze({ screenTop: true, undersides: true, reachDip: 520, climbDip: 140, traverseDip: 110, cornerClearDip: 220 }),
+  }),
   behavior: Object.freeze({
     speedScale: 1.1,
     restBias: 0.55,
@@ -50,27 +59,6 @@ export const MONKEY_MODULE: CharacterModule = Object.freeze({
     cursorInterest: 1.7,
     jumpiness: 1.5,
     shyness: 0.55,
-    eventAffinity: Object.freeze({
-      butterflyEncounter: 2.2,
-      fallingLeaf: 1.4,
-      yarnTrouble: 1.7,
-      boxAppears: 1.6,
-      mysteriousBall: 1.5,
-      toySpring: 1.8,
-      bubbleParty: 1.5,
-      curiousBird: 1.5,
-      tinyTreasure: 1.7,
-      magicSparkles: 1.2,
-      paperPlane: 1.4,
-      flyingFish: 1.2,
-      fallingStar: 1.2,
-      mouseEncounter: 0.9,
-      windGust: 0.8,
-      littleGhost: 0.55,
-      shadowVisitor: 0.5,
-      thunderstorm: 0.45,
-      miniTsunami: 0.5,
-    }),
     signatures: Object.freeze([
       // Hangs from the ledge by its hands and swings, legs dangling, tail curled up.
       sig({ id: 'ledgeSwing', clip: 'swing', weight: 1.1, cooldownMs: 90_000, durationMs: [4500, 8000], requires: { needsLedge: true, minEnergy: 0.3 }, traitBias: { energy: 0.5, playfulness: 0.4 }, emote: 'note', sound: 'chatter' }),
@@ -88,6 +76,10 @@ export const MONKEY_MODULE: CharacterModule = Object.freeze({
       sig({ id: 'chestBeat', clip: 'meow', weight: 0.7, cooldownMs: 110_000, durationMs: [900, 1600], requires: { minEnergy: 0.4 }, traitBias: { mischief: 0.4 }, emote: 'exclaim', sound: 'chatter' }),
       // Hand over the brow, surveying the territory.
       sig({ id: 'surveyHorizon', clip: 'scan', weight: 0.9, cooldownMs: 70_000, durationMs: [4000, 7000], traitBias: { curiosity: 0.5 }, emote: 'question' }),
+      // Up a side of the screen and along the top edge, hand over hand, with a pose or two up there.
+      sig({ id: 'topTraverse', clip: 'scratch', weight: 2.6, cooldownMs: 120_000, durationMs: [1500, 2600], movement: 'hang-top', requires: { minEnergy: 0.3, notWhileSleepy: true }, traitBias: { curiosity: 0.4, energy: 0.4 }, sound: 'chatter' }),
+      // A leap up to grip the underside of a window, along it, and off again.
+      sig({ id: 'underHang', clip: 'scan', weight: 2, cooldownMs: 100_000, durationMs: [1200, 2200], movement: 'hang-under', requires: { minEnergy: 0.25, notWhileSleepy: true }, traitBias: { playfulness: 0.4, energy: 0.3 }, emote: 'note', sound: 'chirp' }),
       // Primate grooming: picks over its own fur.
       sig({ id: 'pickFleas', clip: 'groom', weight: 0.7, cooldownMs: 120_000, durationMs: [5000, 9000], requires: { maxEnergy: 0.75 }, traitBias: { independence: 0.3 } }),
     ]),
@@ -98,24 +90,6 @@ export const MONKEY_MODULE: CharacterModule = Object.freeze({
     startled: react({ clip: 'startle', emote: 'exclaim', sound: 'squeak', durationMs: 2600, mood: 'startled' }),
     cursorNear: react({ clip: 'pawAt', emote: 'sparkle', durationMs: 3500, mood: 'curious' }),
     laser: react({ clip: 'crouch', emote: 'exclaim', sound: 'chatter', durationMs: 3500, mood: 'excited' }),
-    yarn: react({ clip: 'pawAt', emote: 'sparkle', sound: 'chirp', durationMs: 4000, mood: 'excited' }),
-    box: react({ clip: 'peek', emote: 'question', sound: 'chatter', durationMs: 4000, mood: 'curious' }),
-    butterfly: react({ clip: 'hop', emote: 'sparkle', sound: 'chirp', durationMs: 4000, mood: 'excited' }),
-    goldenButterfly: react({ clip: 'hop', emote: 'sparkle', sound: 'chirp', durationMs: 4500, mood: 'excited' }),
-    leaf: react({ clip: 'scan', emote: 'question', durationMs: 3500, mood: 'curious' }),
-    ball: react({ clip: 'pawAt', emote: 'exclaim', sound: 'boing', durationMs: 3500, mood: 'excited' }),
-    mouse: react({ clip: 'startle', emote: 'exclaim', sound: 'squeak', durationMs: 2500, mood: 'scared' }),
-    ghost: react({ clip: 'hide', emote: 'exclaim', sound: 'squeak', durationMs: 3500, mood: 'scared' }),
-    raindrop: react({ clip: 'annoyed', emote: 'anger', durationMs: 3500, mood: 'confused' }),
-    bolt: react({ clip: 'startle', emote: 'exclaim', sound: 'squeak', durationMs: 2600, mood: 'scared' }),
-    bird: react({ clip: 'scan', emote: 'question', sound: 'chatter', durationMs: 4000, mood: 'curious' }),
-    bubble: react({ clip: 'pawAt', emote: 'sparkle', durationMs: 3500, mood: 'happy' }),
-    star: react({ clip: 'scan', emote: 'sparkle', durationMs: 3500, mood: 'curious' }),
-    meteor: react({ clip: 'scan', emote: 'sparkle', durationMs: 3500, mood: 'excited' }),
-    treasure: react({ clip: 'dance', emote: 'sparkle', sound: 'chatter', durationMs: 4500, mood: 'excited' }),
-    sparkle: react({ clip: 'dance', emote: 'note', durationMs: 3500, mood: 'happy' }),
-    dragon: react({ clip: 'hide', emote: 'exclaim', sound: 'squeak', durationMs: 4000, mood: 'scared' }),
-    spring: react({ clip: 'hop', emote: 'note', sound: 'boing', durationMs: 4000, mood: 'excited' }),
   }),
   sound: Object.freeze({
     pitch: 1.25,

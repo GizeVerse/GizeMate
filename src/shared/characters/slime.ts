@@ -1,6 +1,8 @@
 // Slime: a glossy jelly blob with no limbs. It moves by bouncing, squashes and stretches with every
 // step, wobbles after every landing and treats everything as a game. The renderer
 // (src/renderer/overlay/characters/slime/) draws every clip below natively; the rest are aliases of those.
+// It creeps flat, springs high, leaves a short-lived trail, sticks to a side of the screen when it is
+// thrown or set down against it, and wobbles back into shape afterwards (movement).
 import type { CharacterModule, ReactionSpec, SignatureAction, StimulusKey } from './types';
 
 export const SLIME_MODULE: CharacterModule = Object.freeze({
@@ -42,6 +44,12 @@ export const SLIME_MODULE: CharacterModule = Object.freeze({
     means: Object.freeze({ curiosity: 0.55, energy: 0.72, playfulness: 0.95, sociability: 0.7, mischief: 0.45, affection: 0.8, independence: 0.25 }),
     spread: 0.15,
   }),
+  movement: Object.freeze({
+    jump: Object.freeze({ upScale: 0.9, clearance: Object.freeze([0.8, 1.9] as const) }),
+    agility: 0.7,
+    trail: Object.freeze({ spacingDip: 22, lifeMs: 7000, max: 14, sizeDip: 15 }),
+    stick: Object.freeze({ holdMs: 1600, slideDip: 45 }),
+  }),
   behavior: Object.freeze({
     speedScale: 0.95,
     restBias: 0.8,
@@ -50,21 +58,6 @@ export const SLIME_MODULE: CharacterModule = Object.freeze({
     cursorInterest: 1.4,
     jumpiness: 1.5,
     shyness: 0.7,
-    eventAffinity: Object.freeze({
-      bubbleParty: 2.2,
-      butterflyEncounter: 1.6,
-      toySpring: 1.8,
-      yarnTrouble: 1.4,
-      boxAppears: 1.3,
-      fallingLeaf: 1.3,
-      miniTsunami: 1.5,
-      magicSparkles: 1.5,
-      tinyTreasure: 1.2,
-      thunderstorm: 0.6,
-      shadowVisitor: 0.6,
-      mouseEncounter: 0.8,
-      windGust: 0.8,
-    }),
     signatures: Object.freeze([
       // Reaches tall toward the cursor, as if it wanted a closer look.
       { id: 'stretchToCursor', clip: 'stretch', weight: 1.3, cooldownMs: 45_000, durationMs: [1600, 2200], traitBias: { curiosity: 0.6, sociability: 0.5 }, movement: 'toward-cursor', emote: 'sparkle', sound: 'boing' },
@@ -82,6 +75,10 @@ export const SLIME_MODULE: CharacterModule = Object.freeze({
       { id: 'peekaboo', clip: 'peek', leadIn: ['hide'], weight: 0.7, cooldownMs: 100_000, durationMs: [3200, 5200], traitBias: { mischief: 0.5, independence: -0.3 }, emote: 'question' },
       // Shakes itself like jelly on a plate.
       { id: 'jellyShake', clip: 'shake', weight: 0.8, cooldownMs: 50_000, durationMs: [1100, 1400], requires: { minEnergy: 0.4 }, traitBias: { energy: 0.4 }, sound: 'squelch' },
+      // Flattens out and creeps along, leaving a wet trail.
+      { id: 'crawlAbout', clip: 'squish', weight: 1.6, cooldownMs: 40_000, durationMs: [700, 1100], movement: 'crawl', requires: { notWhileSleepy: true }, traitBias: { curiosity: 0.4 }, sound: 'squelch' },
+      // Springs high, once or a few times.
+      { id: 'springJumps', clip: 'bounce', weight: 1, cooldownMs: 60_000, durationMs: [900, 1300], movement: 'big-jump', requires: { minEnergy: 0.3, notWhileSleepy: true }, traitBias: { energy: 0.6 }, emote: 'sparkle', sound: 'boing' },
     ] satisfies SignatureAction[]),
   }),
   reactions: Object.freeze({
@@ -90,20 +87,6 @@ export const SLIME_MODULE: CharacterModule = Object.freeze({
     startled: { clip: 'startle', emote: 'exclaim', sound: 'squeak', mood: 'startled' },
     cursorNear: { clip: 'stretch', emote: 'sparkle', mood: 'curious' },
     laser: { clip: 'bounce', emote: 'exclaim', sound: 'boing', durationMs: 3200, mood: 'excited' },
-    yarn: { clip: 'squish', emote: 'sparkle', sound: 'squelch', durationMs: 2200, mood: 'happy' },
-    box: { clip: 'hide', emote: 'question', sound: 'squelch', durationMs: 2800, mood: 'curious' },
-    butterfly: { clip: 'bounce', emote: 'heart', sound: 'boing', durationMs: 3000, mood: 'excited' },
-    goldenButterfly: { clip: 'stretch', emote: 'sparkle', sound: 'boing', durationMs: 2400, mood: 'excited' },
-    leaf: { clip: 'dance', emote: 'note', durationMs: 2600, mood: 'happy' },
-    mouse: { clip: 'peek', emote: 'question', sound: 'squeak', durationMs: 2600, mood: 'curious' },
-    ball: { clip: 'bounce', emote: 'note', sound: 'boing', durationMs: 2800, mood: 'excited' },
-    ghost: { clip: 'peek', emote: 'question', durationMs: 2600, mood: 'curious' },
-    bolt: { clip: 'startle', emote: 'exclaim', sound: 'squeak', mood: 'startled' },
-    bubble: { clip: 'beam', emote: 'sparkle', sound: 'squelch', mood: 'happy' },
-    wave: { clip: 'squish', emote: 'sparkle', sound: 'splash', durationMs: 2400, mood: 'happy' },
-    splash: { clip: 'bounce', emote: 'note', sound: 'splash', durationMs: 2400, mood: 'excited' },
-    spring: { clip: 'bounce', emote: 'note', sound: 'boing', durationMs: 3000, mood: 'excited' },
-    sparkle: { clip: 'dance', emote: 'sparkle', durationMs: 2600, mood: 'happy' },
   } satisfies Partial<Record<StimulusKey, ReactionSpec>>),
   sound: Object.freeze({
     pitch: 1,

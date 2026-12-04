@@ -4,7 +4,8 @@
 // the rects above it and the display layout; nothing here touches the OS.
 import { displayForRect } from '../../core/display/displayMath';
 import type { Rect } from '../../shared/geometry';
-import type { LedgeSurface, SurfacePhase, WallSurface } from '../../shared/surfaces';
+import type { LedgeSurface, SurfacePhase, Underside, WallSurface } from '../../shared/surfaces';
+import { undersideId } from '../../shared/surfaces';
 import type { DisplayGeometry, WindowInfo } from '../../shared/world';
 import { openColumnSpans, openRowSpans, type Span } from '../win32/platforms';
 
@@ -214,6 +215,20 @@ export function computeOpenSpans(rect: Rect, above: readonly Rect[], displays: r
     left: wall(rect.x - clearance, rect.x + 1, rect.x - clearance, rect.x),
     right: wall(right - 1, right + clearance, right, right + clearance),
   };
+}
+
+/**
+ * The open part of a window's bottom edge (for a character that grips from below): the frame's
+ * bottom row minus the rounded corners, cut by the windows above it, kept to the work areas with
+ * room under it for a hanging body; the longest part, or null. `above` as in computeOpenSpans.
+ */
+export function openUnderside(hwnd: string, rect: Rect, above: readonly Rect[], displays: readonly DisplayGeometry[], opts: Pick<WindowSurfaceOptions, 'cornerRadiusDip' | 'minLedgeWidthPx'>, meta: Pick<SurfaceMeta, 'confidence' | 'excluded'>): Underside | null {
+  const inset = cornerInsetPx(opts, scaleForRect(displays, rect));
+  const y = rect.y + rect.height;
+  // The row just inside the edge is what must be visible: it is the window's own last row.
+  const spans = clipToWorkAreasOnRow(openRowSpans(y - 1, rect.x + inset, rect.x + rect.width - inset, above), y, displays).filter((s) => spanLength(s) >= opts.minLedgeWidthPx);
+  const span = pickSpan(spans, null, 0);
+  return span ? { id: undersideId(hwnd), ownerId: hwnd, y, x0: span[0], x1: span[1], confidence: meta.confidence, excluded: meta.excluded } : null;
 }
 
 /** Where a tab-strip ledge sits on its window right now (already shifted to the current frame). */

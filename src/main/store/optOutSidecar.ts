@@ -1,4 +1,4 @@
-// v1.2 opt-out sidecar (ADR 0003 §9.3). Desktop Cat 1.1.1 reads a v3 settings file fine, but its
+// v1.2 opt-out sidecar (ADR 0003 §9.3). Version 1.1.1 reads a v3 settings file fine, but its
 // first save drops behavior.disabledExtras, so a later re-upgrade would switch the v1.2 opt-outs
 // back on. The list is therefore mirrored into behavior-opt-outs.json next to settings.json, a file
 // 1.1.1 never touches. On load the effective list is the union of both (the same tolerant, bounded

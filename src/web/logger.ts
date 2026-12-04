@@ -10,7 +10,7 @@ export interface ConsoleLike {
   debug(...args: unknown[]): void;
 }
 
-export function createWebLogger(sink: ConsoleLike, verbose: boolean, scope = 'gizecat'): Logger {
+export function createWebLogger(sink: ConsoleLike, verbose: boolean, scope = 'gizemate'): Logger {
   const out = (level: 'error' | 'warn' | 'info' | 'debug', s: string, msg: string, data?: Record<string, unknown>): void => {
     if (!verbose && (level === 'info' || level === 'debug')) return;
     try {

@@ -140,6 +140,8 @@ export function isUsableDisplay(d: DisplayGeometry): boolean {
 export interface WorldOptions {
   /** Accept window tops down to MOVEMENT.narrowLedgeMinBodyLengths wide (narrow ledges). */
   narrowLedges?: boolean;
+  /** The character's own nominal body (DIP at size 1): head room, ledge widths and walk ranges follow it. Absent: the cat's. */
+  body?: { widthDip: number; heightDip: number };
   /**
    * Every display of the full geometry, for the screen-edge neighbour test: a world restricted to
    * one display (multi-monitor roaming off) still never puts a wall between two monitors.
@@ -189,11 +191,11 @@ export class WorldModel {
   }
 
   bodyWidth(scale: number): number {
-    return CAT_BASE_WIDTH_DIP * this.size * scale;
+    return (this.options.body?.widthDip ?? CAT_BASE_WIDTH_DIP) * this.size * scale;
   }
 
   bodyHeight(scale: number): number {
-    return CAT_BASE_HEIGHT_DIP * this.size * scale;
+    return (this.options.body?.heightDip ?? CAT_BASE_HEIGHT_DIP) * this.size * scale;
   }
 
   /** Display whose work area contains p (bottom edge inclusive), or null. */

@@ -35,7 +35,7 @@ describe('service worker routing', () => {
   });
 
   it('passes every other page load in the scope to the network: other sites, nested copies, missing pages', () => {
-    // GizeCat at the root of a shared origin (scope '/'): another project site and the host's 404 page stay theirs.
+    // GizeMate at the root of a shared origin (scope '/'): another project site and the host's 404 page stay theirs.
     const root = 'https://owner.example.test/';
     expect(routeRequest(get(`${root}other-project/`, 'navigate'), root, FILES)).toEqual(pass);
     expect(routeRequest(get(`${root}other-project/index.html`, 'navigate'), root, FILES)).toEqual(pass);
@@ -112,7 +112,7 @@ describe('service worker caches', () => {
 
 describe('redirected responses', () => {
   it('rebuilds a redirected response with the same body, status and headers, and no redirect', async () => {
-    const original = new Response('<!doctype html><title>GizeCat</title>', {
+    const original = new Response('<!doctype html><title>GizeMate</title>', {
       status: 200,
       statusText: 'OK',
       headers: { 'content-type': 'text/html; charset=utf-8', 'x-host': 'pages' },
@@ -127,7 +127,7 @@ describe('redirected responses', () => {
     expect(clean.statusText).toBe('OK');
     expect(clean.headers.get('content-type')).toBe('text/html; charset=utf-8');
     expect(clean.headers.get('x-host')).toBe('pages');
-    expect(await clean.text()).toBe('<!doctype html><title>GizeCat</title>');
+    expect(await clean.text()).toBe('<!doctype html><title>GizeMate</title>');
   });
 
   it('returns any other response as it is', () => {

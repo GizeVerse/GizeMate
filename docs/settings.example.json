@@ -124,21 +124,11 @@
   "sound": {
     "enabled": false,
     "volume": 0.4,
-    "cat": true,
-    "world": true
+    "cat": true
   },
   "companion": {
     "personality": "auto",
-    "events": {
-      "enabled": true,
-      "rare": true,
-      "pace": 1,
-      "disabled": []
-    },
-    "reducedMotion": false,
-    "journal": {
-      "enabled": true
-    }
+    "reducedMotion": false
   },
   "diagnostics": {
     "logLevel": "info",

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// GizeCat 1.4.0: ad-hoc macOS test builds (x64 and arm64 zips) from a Linux container, on a host
+// GizeMate 1.4.0: ad-hoc macOS test builds (x64 and arm64 zips) from a Linux container, on a host
 // that has Docker but no Mac (ADR 0004 §11, decision D11). Run it under the machine lock:
 //   npm run package:mac:adhoc-docker
 //   (= node scripts/with-lock.mjs mac-docker -- node scripts/package-mac-docker.mjs)
@@ -64,7 +64,7 @@ if (typeof version !== 'string' || !/^\d+\.\d+\.\d+/.test(version)) fail(`unexpe
 
 const docker = run('docker', ['version', '--format', '{{.Server.Version}}']);
 if (!docker.ok) fail(`Docker is not available (is Docker Desktop running?): ${docker.stderr.trim()}`);
-console.log(`package-mac-docker: GizeCat ${version} at ${commit.slice(0, 12)}, Docker ${docker.stdout.trim()}`);
+console.log(`package-mac-docker: GizeMate ${version} at ${commit.slice(0, 12)}, Docker ${docker.stdout.trim()}`);
 
 // 2. The stage, outside the repo.
 const stage = fs.mkdtempSync(path.join(os.tmpdir(), 'gizecat-mac-'));

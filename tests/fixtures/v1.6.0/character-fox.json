@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "character": "fox",
+  "savedAt": 1788000400000,
+  "companion": {
+    "schemaVersion": 1,
+    "catId": "fox-fedcba9876543210",
+    "bornAt": 1770000000000,
+    "traits": {
+      "curiosity": 0.78,
+      "playfulness": 0.53,
+      "affection": 0.39,
+      "confidence": 0.62,
+      "energyLevel": 0.66,
+      "laziness": 0.27,
+      "startleSensitivity": 0.36
+    },
+    "stats": {
+      "energy": 0.73,
+      "boredom": 0.18,
+      "bond": 0.37,
+      "annoyance": 0.02,
+      "fear": 0.01
+    },
+    "memory": {
+      "favoriteSpots": [{ "displayKey": "display-2", "xFrac": 0.8, "kind": "window", "score": 2, "lastUsedAt": 1787000000000 }],
+      "counters": {
+        "pets": 14,
+        "clicks": 5,
+        "doubleClicks": 1,
+        "drags": 2,
+        "throws": 0,
+        "chasesStarted": 3,
+        "chasesEngaged": 2,
+        "chasesIgnored": 1,
+        "attentionRequests": 4,
+        "attentionAnswered": 2,
+        "windowsInspected": 6,
+        "naps": 7,
+        "sessions": 8,
+        "hunts": 2,
+        "pounces": 1,
+        "excursions": 3,
+        "surfaceHops": 1,
+        "edgeClimbs": 0,
+        "slips": 0,
+        "hardLandings": 0
+      },
+      "preferences": {
+        "petRatePerHour": 1.25,
+        "cursorPlayAcceptance": 0.6,
+        "attentionAcceptance": 0.3,
+        "roughRatePerHour": 0
+      },
+      "recent": [{ "at": 1787000000000, "kind": "hunt", "detail": "caught" }],
+      "lastSeenAt": 1787000100000,
+      "totalAwakeMs": 360000
+    },
+    "drives": {
+      "socialNeed": 0.12,
+      "playNeed": 0.22,
+      "exploreNeed": 0.32,
+      "sleepiness": 0.42,
+      "mischief": 0.68,
+      "huntDrive": 0.52,
+      "irritability": 0,
+      "frustration": 0.01,
+      "wariness": 0
+    },
+    "world": {
+      "events": [{ "id": "boxAppears", "at": 1787000000000, "outcome": "inspected" }],
+      "counts": { "boxAppears": 2 },
+      "lastEndedAt": 1787000000000,
+      "journal": [{ "id": "boxAppears", "at": 1787000000000, "outcome": "inspected" }]
+    },
+    "lastPosition": { "displayKey": "display-2", "xFrac": 0.77, "support": "floor" },
+    "savedAt": 1788000400000
+  }
+}

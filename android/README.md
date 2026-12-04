@@ -1,4 +1,4 @@
-# GizeCat for Android (tablet-first)
+# GizeMate for Android (tablet-first)
 
 A native Kotlin app with one Activity and one WebView. The WebView serves the **same production web
 bundle as the browser/PWA version** (`out/web`, built by `node scripts/build.mjs --web-only`) from
@@ -85,7 +85,7 @@ listener for the exact app origin, main frame only, with strict JSON shapes.
    shape, as a JSON string:
 
    ```js
-   gizecatNative.postMessage(JSON.stringify({ type: 'saveFile', name: 'gizecat-profile.json', mime: 'application/json', text }));
+   gizecatNative.postMessage(JSON.stringify({ type: 'saveFile', name: 'gizemate-profile.json', mime: 'application/json', text }));
    gizecatNative.onmessage = (event) => {
      const result = JSON.parse(event.data); // { type: 'saveResult', ok: true } or { type: 'saveResult', ok: false, reason }
    };
@@ -117,9 +117,9 @@ the environment's values when they are valid; otherwise Android Studio's JBR and
 folder. It runs `scripts/build-web-app.mjs` first, which rebuilds `out/web` and copies it into
 `app/src/main/assets/` (generated and gitignored). After the build it copies the outputs to
 `release/<version>/android/` and writes `SHA256SUMS-android.txt`. Each file's name reports what it
-is: `GizeCat-<version>-android.apk/.aab` is signed with the release key,
-`GizeCat-<version>-android-unsigned.apk/.aab` is unsigned, and
-`GizeCat-<version>-android-trial-debugsigned.apk` is the trial.
+is: `GizeMate-<version>-android.apk/.aab` is signed with the release key,
+`GizeMate-<version>-android-unsigned.apk/.aab` is unsigned, and
+`GizeMate-<version>-android-trial-debugsigned.apk` is the trial.
 
 What is copied follows the tasks you asked for (`assembleRelease`, `bundleRelease`, `assembleTrial`),
 so a run Gradle found up to date still copies its outputs, and a requested output that is missing
@@ -170,7 +170,7 @@ that build only). The outputs carry no version control information (`vcsInfo { i
   installed and an unsigned AAB cannot be uploaded.
 - `trial`: the release code signed with the Android SDK **debug** keystore (`~/.android/debug.keystore`,
   which Gradle creates if it is missing). It has applicationId `io.github.gizeverse.gizecat.trial`,
-  versionName `1.4.0-trial` and the label "GizeCat (trial)". It is not debuggable, and it installs
+  versionName `1.4.0-trial` and the label "GizeMate (trial)". It is not debuggable, and it installs
   next to the release app with its own, separate cat. Use it for sideload trials only and never
   distribute it: anyone with a debug keystore can sign an "update" for it.
 - `debug`: developers only (WebView DevTools on).
@@ -192,14 +192,14 @@ The release build takes its key from, in this order:
 3. Nothing: the outputs are unsigned.
 
 You can also build unsigned and sign afterwards:
-`apksigner sign --ks <keystore> --out GizeCat.apk app-release-unsigned.apk` (build-tools) for the
+`apksigner sign --ks <keystore> --out GizeMate.apk app-release-unsigned.apk` (build-tools) for the
 APK, and `jarsigner -keystore <keystore> app-release.aab <alias>` (JDK) for the AAB.
 
 ## Install (trial APK, sideloading)
 
 On the tablet, allow installing from the source you use (Files app or browser), open
-`GizeCat-<version>-android-trial-debugsigned.apk`, and confirm. With a computer:
-`adb install GizeCat-<version>-android-trial-debugsigned.apk`. Android developer verification rules
+`GizeMate-<version>-android-trial-debugsigned.apk`, and confirm. With a computer:
+`adb install GizeMate-<version>-android-trial-debugsigned.apk`. Android developer verification rules
 for sideloaded apps apply on certified devices; ADB installs are exempt.
 
 ## Status

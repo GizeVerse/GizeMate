@@ -33,11 +33,8 @@ export const CUE_DURATION_S: Readonly<Record<SoundCue, number>> = {
   hiss: 0.9,
   growl: 0.95,
   thud: 0.2,
-  // Living Companion: the world's cues (a mouse, a rumble of thunder, a sparkle, a splash).
   squeak: 0.2,
-  rumble: 0.85,
   chime: 1,
-  splash: 0.6,
   // GizeMate: the other characters' voices (synthesized by the sound layer; lengths here).
   chatter: 0.5,
   yip: 0.28,
@@ -45,6 +42,7 @@ export const CUE_DURATION_S: Readonly<Record<SoundCue, number>> = {
   whoo: 0.9,
   bleep: 0.35,
   squelch: 0.5,
+  servo: 0.42,
 };
 
 // The slice of Web Audio this player uses (the real AudioContext satisfies it; tests use a fake).
@@ -601,10 +599,10 @@ function synth(a: AudioContextLike, kind: SoundCue, out: GainNodeLike, t0: numbe
       env.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
       break;
     }
-    // The world's cues. All are quieter than the cat's own loudest (peak envelope <= 0.55, against 1),
-    // with a soft attack, so none of them can startle.
+    // The squeak and the chime (character voices) are quieter than the cat's own loudest (peak envelope
+    // <= 0.45, against 1), with a soft attack.
     case 'squeak': {
-      // A tiny mouse squeak: two quick rising peeps.
+      // A tiny squeak: two quick rising peeps.
       const o = pv(a, sh, 'sine', 1900, t0, dur);
       o.to('exp', 2700, t0 + 0.07);
       o.to('set', 2100, t0 + 0.11);
@@ -615,22 +613,6 @@ function synth(a: AudioContextLike, kind: SoundCue, out: GainNodeLike, t0: numbe
       env.gain.linearRampToValueAtTime(0, t0 + 0.08);
       env.gain.linearRampToValueAtTime(0.35, t0 + 0.125);
       env.gain.linearRampToValueAtTime(0, t0 + dur);
-      break;
-    }
-    case 'rumble': {
-      // Distant thunder: low-passed noise under a deep sine, swelling and fading slowly.
-      const n = noiseSource(a, noise(), t0, dur);
-      const lp = filter(a, 'lowpass', 140, 0.8, t0);
-      lp.frequency.linearRampToValueAtTime(80, t0 + dur);
-      n.connect(lp);
-      lp.connect(env);
-      const o = pv(a, sh, 'sine', 62, t0, dur);
-      o.to('lin', 48, t0 + dur);
-      const tone = a.createGain();
-      tone.gain.value = 0.5;
-      o.o.connect(tone);
-      tone.connect(env);
-      envelope(env, t0, 0.25, dur - 0.65, 0.4, 0.55);
       break;
     }
     case 'chime': {
@@ -647,33 +629,6 @@ function synth(a: AudioContextLike, kind: SoundCue, out: GainNodeLike, t0: numbe
         g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
         o.o.connect(g);
         g.connect(env);
-      }
-      break;
-    }
-    case 'splash': {
-      // A small splash: a burst of band-passed noise sweeping down, then two bubbles blooping up.
-      const n = noiseSource(a, noise(), t0, dur);
-      const bp = filter(a, 'bandpass', 1800, 0.9, t0);
-      bp.frequency.exponentialRampToValueAtTime(600, t0 + dur);
-      n.connect(bp);
-      bp.connect(env);
-      env.gain.setValueAtTime(0, t0);
-      env.gain.linearRampToValueAtTime(0.5, t0 + 0.02);
-      env.gain.exponentialRampToValueAtTime(0.001, t0 + 0.4);
-      env.gain.linearRampToValueAtTime(0, t0 + dur);
-      const bubbles: ReadonlyArray<readonly [number, number]> = [
-        [320, 0.18],
-        [420, 0.3],
-      ];
-      for (const [freq, at] of bubbles) {
-        const o = pv(a, sh, 'sine', freq, t0 + at, 0.14);
-        o.to('exp', freq * 2, t0 + at + 0.12);
-        const g = a.createGain();
-        g.gain.setValueAtTime(0, t0 + at);
-        g.gain.linearRampToValueAtTime(0.3, t0 + at + 0.02);
-        g.gain.linearRampToValueAtTime(0, t0 + at + 0.14);
-        o.o.connect(g);
-        g.connect(out);
       }
       break;
     }
@@ -754,6 +709,28 @@ function synth(a: AudioContextLike, kind: SoundCue, out: GainNodeLike, t0: numbe
         env.gain.linearRampToValueAtTime(0.25, s0 + 0.06);
         env.gain.linearRampToValueAtTime(0, s0 + (i === notes.length - 1 ? 0.12 : 0.072));
       }
+      break;
+    }
+    case 'servo': {
+      // A small robot's voice: a motor whirr stepping up through two gears, then a confirming double tick.
+      const o = pv(a, sh, 'square', 240, t0, dur);
+      o.to('exp', 330, t0 + 0.1);
+      o.to('set', 392, t0 + 0.13);
+      o.to('exp', 494, t0 + 0.23);
+      o.to('set', 740, t0 + 0.28);
+      o.to('set', 988, t0 + 0.35);
+      const lp = filter(a, 'lowpass', 1700, 1.2, t0);
+      o.o.connect(lp);
+      lp.connect(env);
+      lfoInto(a, 31, 9 * sh.p, o.o.frequency, t0, 0.26);
+      env.gain.setValueAtTime(0, t0);
+      env.gain.linearRampToValueAtTime(0.4, t0 + 0.02);
+      env.gain.linearRampToValueAtTime(0.32, t0 + 0.22);
+      env.gain.linearRampToValueAtTime(0, t0 + 0.26);
+      env.gain.linearRampToValueAtTime(0.45, t0 + 0.292);
+      env.gain.linearRampToValueAtTime(0, t0 + 0.335);
+      env.gain.linearRampToValueAtTime(0.4, t0 + 0.362);
+      env.gain.linearRampToValueAtTime(0, t0 + dur);
       break;
     }
     case 'squelch': {

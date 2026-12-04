@@ -2,11 +2,10 @@
 // character is silent or borrows another's signature voice as its own, and a long seeded run of each
 // character stays calm (events per sim-hour bounded, no same cue twice in a row inside the repeat window).
 import { describe, expect, it } from 'vitest';
-import { SOUND_CUES, WORLD_SOUND_CUES, type SoundCue } from '../../../src/shared/cat';
+import { SOUND_CUES, type SoundCue } from '../../../src/shared/cat';
 import { CHARACTERS } from '../../../src/shared/characters/registry';
 import { defaultSettings, SettingsSchema } from '../../../src/shared/settings';
 import { CUE_DURATION_S } from '../../../src/renderer/overlay/sound';
-import { EVENT_CATALOG } from '../../../src/core/events';
 import { Harness, settingsWith } from '../core/behavior/fixtures';
 
 const CUES = new Set<string>(SOUND_CUES);
@@ -36,19 +35,7 @@ describe('audio defaults and mappings', () => {
     }
   });
 
-  it('every sim cue site of the event catalogue and the cat activities is a known cue', () => {
-    const seen = new Set<string>();
-    const walk = (v: unknown): void => {
-      if (Array.isArray(v)) v.forEach(walk);
-      else if (v && typeof v === 'object') {
-        const o = v as Record<string, unknown>;
-        if (typeof o.sound === 'string') seen.add(o.sound);
-        Object.values(o).forEach(walk);
-      }
-    };
-    walk(EVENT_CATALOG);
-    expect(seen.size).toBeGreaterThan(0);
-    for (const cue of seen) expect(CUES.has(cue), `event catalogue emits unknown cue ${cue}`).toBe(true);
+  it('every cat activity cue is a known cue', () => {
     // The activity sites (simActivities / simReactions) emit these cat cues by literal name.
     for (const cue of ['chirp', 'purr', 'hiss', 'growl', 'trill', 'meow', 'thud']) expect(CUES.has(cue)).toBe(true);
   });
@@ -65,10 +52,13 @@ describe('audio defaults and mappings', () => {
     }
   });
 
-  it('the six new voices are each used by some character\'s sound profile (voice, happy, startled or move cue); world cues are only the world\'s four', () => {
+  it('the character voices are each used by some character\'s sound profile (voice, happy, startled or move cue)', () => {
     const own = new Set<string>(CHARACTERS.flatMap((c) => [c.sound.cues.voice, c.sound.cues.happy, c.sound.cues.startled, c.sound.cues.move ?? c.sound.cues.voice]));
-    for (const cue of ['chatter', 'yip', 'boing', 'whoo', 'bleep', 'squelch']) expect(own.has(cue), cue).toBe(true);
-    expect([...WORLD_SOUND_CUES].sort()).toEqual(['chime', 'rumble', 'splash', 'squeak']);
+    for (const cue of ['chatter', 'yip', 'boing', 'whoo', 'bleep', 'squelch', 'servo']) expect(own.has(cue), cue).toBe(true);
+  });
+
+  it('the servo voice belongs to the robot alone: no other character emits it', () => {
+    for (const c of CHARACTERS) expect(emittedBy(c).has('servo'), c.id).toBe(c.id === 'robot');
   });
 
   it('per-character cooldowns are at least the shared sim gap and not absurd', () => {
@@ -82,7 +72,7 @@ describe('audio defaults and mappings', () => {
 describe('a long seeded run of each character (sound on)', () => {
   for (const c of CHARACTERS) {
     it(`${c.id}: calm and varied over one sim hour`, () => {
-      const settings = settingsWith({ sound: { enabled: true, cat: true, world: true, volume: 0.5 } });
+      const settings = settingsWith({ sound: { enabled: true, cat: true, volume: 0.5 } });
       const h = new Harness({ seed: 11, character: c.id, settings });
       const cues: Array<{ kind: string; at: number }> = [];
       const step = 50;
@@ -99,8 +89,8 @@ describe('a long seeded run of each character (sound on)', () => {
       let same = 0;
       for (let i = 1; i < cues.length; i++) if (cues[i]!.kind === cues[i - 1]!.kind) same++;
       if (cues.length >= 8) expect(same / (cues.length - 1)).toBeLessThan(0.8);
-      // The cat's own cues stay inside its voice set; others only emit cues of their module or the world.
-      const allowed = new Set<string>([...emittedBy(c), ...WORLD_SOUND_CUES, 'meow', 'purr', 'hiss', 'growl', 'chirp', 'trill', 'thud']);
+      // The cat's own cues stay inside its voice set; others only emit cues of their module or the shared activities.
+      const allowed = new Set<string>([...emittedBy(c), 'meow', 'purr', 'hiss', 'growl', 'chirp', 'trill', 'thud']);
       for (const q of cues) expect(allowed.has(q.kind), `${c.id} emitted ${q.kind}`).toBe(true);
     });
   }

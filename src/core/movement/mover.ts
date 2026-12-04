@@ -11,17 +11,20 @@ import type { BailOutKind, LeaveKind } from '../../shared/behaviorProfile';
 import type { SimSupport } from '../../shared/sim';
 import type { DebugLineRole, NavDiagnostics, NavRejectReason, SurfaceCounts, SurfaceDebugLine } from '../../shared/surfaceDiagnostics';
 import { emptySurfaceCounts, MAX_DEBUG_LINES } from '../../shared/surfaceDiagnostics';
-import type { LedgeSurface, Surface as EnvSurface, SupportSurfaceKind, SurfaceKind, WallSurface } from '../../shared/surfaces';
+import type { LedgeSurface, Surface as EnvSurface, SupportSurfaceKind, SurfaceKind, Underside, WallSurface } from '../../shared/surfaces';
 import { SCREEN_EDGE_KIND, SURFACE_KINDS } from '../../shared/surfaces';
-import type { WorldGeometry } from '../../shared/world';
+import type { DisplayGeometry, WorldGeometry } from '../../shared/world';
 import { ARRIVE_RADIUS_DIP, MOVEMENT, ROUTE_EFFORT } from './constants';
 import type { JumpPlan } from './jump';
 import { ballistic, clearanceFor, descendingCrossing, jumpAt, sampleArc, solveJump } from './jump';
 import { impactClass } from './landing';
+import type { HangRelease, HangRun, HangTarget, PortalPose, PortalRun, PortalTimes, RocketRun, StickRun } from './modes';
+import { CALM_FLIGHT_FACTOR, HANG_LEAP_CATCH, HANG_LEAP_MS, HOVER_PACE, HOVER_SETTLE_MS, HOVER_STILL_SPEED_DIP, planRocket, portalAt, rocketAt, stepHang, stepHover, stickSlide, varyDraw } from './modes';
 import { clampedClimbDip, clampedPaceDip, classifyJump, descentClearancePx, dropImpact, dropRisk, HARD_DROP_DIP, jumpDownLimits, leaveLimits, takeoffRisk } from './limits';
 import type { GraphNode, Route, RouteParams } from './surfaceGraph';
 import { edgeId, isWindowHop, SurfaceGraph } from './surfaceGraph';
 import type { FloorPiece, Surface, SurfacePoint, WallTrack } from './world';
+import type { WorldOptions } from './world';
 import { sameSurface, setDownX, WorldModel } from './world';
 
 /** v1.2 adds 'stalk' (hunting creep) and 'sprint' (dash); see MOVEMENT.stalkDip / sprintDip. */
@@ -95,6 +98,25 @@ export interface MoverConfig {
    * in the routes as in the leave options. Floors, taskbars and the bail-out are not hops. Default on.
    */
   surfaceHops?: boolean;
+  // ---- per-character movement (all optional; absent = the cat's physics, unchanged) ---------------
+  /** The character's own nominal body (DIP at size 1). */
+  body?: { widthDip: number; heightDip: number };
+  /** How high it jumps, as a factor of MOVEMENT.maxJumpUpDip (below 1 it cannot reach most tops). */
+  jumpUpScale?: number;
+  /** [min, max] factor on the arc height of each planned jump and hop, drawn per jump from `seed`. */
+  jumpClearance?: readonly [number, number];
+  /** Seed of the body's own draws (jump heights). */
+  seed?: number;
+  /** Multiplier on ground acceleration and braking. */
+  agility?: number;
+  /** Multiplier on climbing speed (still within the climb clip's clean-gait limit). */
+  climbScale?: number;
+  /** Hover flight: the body is always airborne under its own power; goals are flown to in 2D. */
+  hover?: { speedDip: number; accelDip: number };
+  /** Sticks to an outer screen side or the top when thrown against it. */
+  stick?: { holdMs: number; slideDip: number };
+  /** Calmer manoeuvres (reduced motion): slower flight, no fling, fade-only portals. */
+  calm?: boolean;
 }
 
 export interface MoverInput {
@@ -105,6 +127,8 @@ export interface MoverInput {
   getSurface?: (id: string) => EnvSurface | null;
   /** Windows the user is currently moving (the surface list may lag for these). */
   movingWindowIds?: ReadonlySet<string>;
+  /** Live geometry of one window underside by id (the one gripped), or null when gone. */
+  getUnderside?: (id: string) => Underside | null;
   /** @deprecated v1 window-rect lookup. Ignored: riding uses `getSurface`. Accepted so older callers compile. */
   getWindowRect?: (id: string) => Rect | null;
 }
@@ -194,6 +218,8 @@ export interface MoverStep {
   bailedOut: boolean;
   /** v1.2: a planned take-off was cancelled during the crouch: its target vanished, moved or was covered (stale plan). */
   planCancelled: boolean;
+  /** A special manoeuvre (rocket, grip, portal, stick) ended this step: as meant, or given up (absent otherwise). */
+  moveEnded?: 'done' | 'failed';
 }
 
 /**
@@ -249,7 +275,26 @@ export interface PounceOptions {
   maxDistPx: number;
 }
 
-export type MoverMode = 'ground' | 'crouch' | 'air' | 'held' | 'climb';
+/** 'fly', 'hang', 'portal' and 'stick' are the other characters' modes (movement/modes.ts); the cat never enters them. */
+export type MoverMode = 'ground' | 'crouch' | 'air' | 'held' | 'climb' | 'fly' | 'hang' | 'portal' | 'stick';
+
+/** What a grip run looks like from outside (pose and support). */
+export interface HangView {
+  on: 'screenTop' | 'underside';
+  phase: HangRun['phase'];
+  /** The body hangs below the anchor (holding the line); else it is above it (climbing, leaping). */
+  below: boolean;
+  /** Moving along the line. */
+  traversing: boolean;
+  /** Where it rests along the line, px. */
+  x0: number;
+  x1: number;
+}
+
+/** How fast a throw must strike a screen side or the top for a sticky body to cling there, DIP/s. */
+export const STICK_MIN_IMPACT_DIP = 260;
+/** A sticky body released this close (body widths) to an outer screen side clings to it. */
+export const STICK_RELEASE_BW = 0.75;
 
 /** A climb the behaviour may start from where the cat stands. */
 export interface ClimbOption {
@@ -515,12 +560,28 @@ export class Mover {
   private steppedOffKey: string | null = null;
   /** Plans of the options the last leaveOptions() returned. */
   private leavePlans = new WeakMap<LeaveOption, LeavePlan>();
+  // ---- per-character modes
+  private rocket: RocketRun | null = null;
+  private grip: HangRun | null = null;
+  private passage: PortalRun | null = null;
+  private passagePose: PortalPose | null = null;
+  private clinging: StickRun | null = null;
+  /** The altitude a flyer takes for goals that only name a spot on the floor. */
+  private cruiseY: number | null = null;
+  /** Since when a hover flyer has rested in one place (null: it is moving, or not hovering). */
+  private restingSince: number | null = null;
+  /** Speeds of the running grip (DIP/s at size 1). */
+  private gripDip = { climbDip: 0, traverseDip: 0 };
+  /** The body's own draws so far (jump heights). */
+  private draws = 0;
+  /** The body's drawn size factor (a ghost grown or shrunk): flight keeps all of it on screen. */
+  private sizeFactor = 1;
 
   constructor(geometry: WorldGeometry, cfg: MoverConfig, start: { displayId: string | null; xFrac: number }) {
     this.cfg = { ...cfg };
     this.geometry = geometry;
-    this.graph.setOptions({ wallJumps: cfg.wallJumps === true, surfaceHops: cfg.surfaceHops !== false });
-    this.fullWorld = new WorldModel(geometry, cfg.size, cfg.allowMultiMonitor, { narrowLedges: cfg.narrowLedges === true });
+    this.graph.setOptions({ wallJumps: cfg.wallJumps === true, surfaceHops: cfg.surfaceHops !== false, ...(cfg.jumpUpScale !== undefined ? { jumpUpScale: cfg.jumpUpScale } : {}) });
+    this.fullWorld = new WorldModel(geometry, cfg.size, cfg.allowMultiMonitor, this.worldOptions());
     const d = (start.displayId !== null ? this.fullWorld.display(start.displayId) : undefined) ?? this.fullWorld.primary;
     this.homeDisplayId = d.id;
     this.navWorld = this.buildNav();
@@ -531,6 +592,7 @@ export class Mover {
     this.x = p.x;
     this.y = p.y;
     this.graph.update(this.navWorld, [], []);
+    if (cfg.hover) this.modeValue = 'fly';
   }
 
   // ---- queries ---------------------------------------------------------------
@@ -555,8 +617,47 @@ export class Mover {
   get currentSurface(): Surface | null {
     return this.modeValue === 'ground' || this.modeValue === 'crouch' ? this.surface : null;
   }
+  /** Settled on its support: standing on a surface, or (a flyer) hovering under its own power. */
   get grounded(): boolean {
-    return this.modeValue === 'ground';
+    return this.modeValue === 'ground' || this.hovering;
+  }
+  /** A hover flyer in free flight. */
+  get hovering(): boolean {
+    return this.modeValue === 'fly' && this.rocket === null;
+  }
+  /** A hover flyer that has rested in one place for HOVER_SETTLE_MS (with nowhere left to go). */
+  get hoverStill(): boolean {
+    return this.hovering && this.restingSince !== null && this.clock - this.restingSince >= HOVER_SETTLE_MS;
+  }
+  /** In the middle of a manoeuvre the behaviour waits out: a rocket burst, a grip, a portal, a stick. */
+  get busy(): boolean {
+    return this.modeValue === 'hang' || this.modeValue === 'portal' || this.modeValue === 'stick' || (this.modeValue === 'fly' && this.rocket !== null);
+  }
+  get rocketPhase(): 'ignite' | 'burst' | 'descend' | null {
+    return this.modeValue === 'fly' && this.rocket ? rocketAt(this.rocket, this.clock).phase : null;
+  }
+  get hangView(): HangView | null {
+    const h = this.modeValue === 'hang' ? this.grip : null;
+    if (!h) return null;
+    const t = h.target;
+    return { on: t.on, phase: h.phase, below: this.hangsBelow(h), traversing: h.phase === 'grip' && (h.goalX !== null || h.leaving === 'climbDown') && Math.abs(this.vx) > 0.5, x0: t.x0, x1: t.x1 };
+  }
+  /** The passage in progress: both portals and how the body shows, or null. */
+  get portalView(): (PortalPose & { entry: Point; exit: Point }) | null {
+    const r = this.modeValue === 'portal' ? this.passage : null;
+    return r && this.passagePose ? { ...this.passagePose, entry: r.entry, exit: r.exit } : null;
+  }
+  /** Stuck flat against a screen side or the top. */
+  get stuckOn(): StickRun['on'] | null {
+    return this.modeValue === 'stick' ? (this.clinging?.on ?? null) : null;
+  }
+  /** The wall line the body is pressed against and climbing (a window side, a screen side), or null. */
+  get clingWall(): WallTrack | null {
+    if (this.modeValue === 'climb') return this.climbing && this.climbing.phase !== 'leap' ? this.climbing.wall : null;
+    const h = this.modeValue === 'hang' ? this.grip : null;
+    if (!h || h.target.on !== 'screenTop' || (h.phase !== 'climbUp' && h.phase !== 'climbDown')) return null;
+    const t = h.target;
+    return this.navWorld.screenEdgeWalls(this.taskbarSides).find((w) => w.displayId === t.displayId && w.screenSide === t.side) ?? null;
   }
   get airborne(): boolean {
     return this.modeValue === 'air';
@@ -615,6 +716,19 @@ export class Mover {
   }
   get support(): SimSupport {
     switch (this.modeValue) {
+      case 'fly':
+        if (this.rocket) return { kind: 'flight', mode: 'rocket' };
+        return this.hoverStill ? { kind: 'flight', mode: 'hover', still: true } : { kind: 'flight', mode: 'hover' };
+      case 'hang': {
+        const h = this.grip;
+        if (!h) return { kind: 'air' };
+        if (h.phase === 'climbUp' || h.phase === 'climbDown' || h.phase === 'swingIn' || h.phase === 'swingOut') return { kind: 'hang', on: 'screenSide' };
+        return { kind: 'hang', on: h.target.on };
+      }
+      case 'portal':
+        return { kind: 'portal' };
+      case 'stick':
+        return { kind: 'stuck' };
       case 'air':
         return { kind: 'air' };
       case 'held':
@@ -629,8 +743,9 @@ export class Mover {
         return { kind: 'floor', displayId: this.navWorld.displayIdOn(this.surface, this.x) };
     }
   }
-  /** Horizontal ground speed in px/s (0 while airborne, held or climbing). */
+  /** Horizontal ground speed in px/s (0 while airborne, held or climbing); a flyer's speed through the air. */
   get groundSpeed(): number {
+    if (this.hovering) return Math.hypot(this.vx, this.vy);
     return this.modeValue === 'ground' ? Math.abs(this.vx) : 0;
   }
   /** Still easing toward its support's height (lifted by a rising ledge, or set down by a vanished one). */
@@ -651,7 +766,7 @@ export class Mover {
 
   /** Climbing speed in px/s (clamped to 1.1 x the climb clip's clean-gait limit). */
   private climbSpeedPx(up: boolean): number {
-    return clampedClimbDip(up, this.cfg.movementSpeed, this.cfg.gaitScale) * this.scale;
+    return clampedClimbDip(up, this.cfg.movementSpeed * (this.cfg.climbScale ?? 1), this.cfg.gaitScale) * this.scale;
   }
 
   // ---- v1.2 (ADR 0003 §6) ------------------------------------------------------------------
@@ -1223,6 +1338,11 @@ export class Mover {
   }
   /** Where the cat may walk on its current surface (null while airborne, held or climbing). */
   get walkRange(): { x0: number; x1: number } | null {
+    if (this.hovering) {
+      const d = this.flightDisplay({ x: this.x, y: this.y });
+      const half = this.bodyWidth / 2;
+      return { x0: d.workAreaPx.x + half, x1: Math.max(d.workAreaPx.x + half, rectRight(d.workAreaPx) - half) };
+    }
     const s = this.currentSurface;
     return s ? this.rangeOn(s, this.x) : null;
   }
@@ -1399,9 +1519,14 @@ export class Mover {
   }
 
   setConfig(cfg: MoverConfig): boolean {
-    const rebuild = cfg.size !== this.cfg.size || cfg.allowMultiMonitor !== this.cfg.allowMultiMonitor || (cfg.narrowLedges === true) !== (this.cfg.narrowLedges === true);
+    const rebuild =
+      cfg.size !== this.cfg.size ||
+      cfg.allowMultiMonitor !== this.cfg.allowMultiMonitor ||
+      (cfg.narrowLedges === true) !== (this.cfg.narrowLedges === true) ||
+      cfg.body?.widthDip !== this.cfg.body?.widthDip ||
+      cfg.body?.heightDip !== this.cfg.body?.heightDip;
     this.cfg = { ...cfg };
-    this.graph.setOptions({ wallJumps: cfg.wallJumps === true, surfaceHops: cfg.surfaceHops !== false });
+    this.graph.setOptions({ wallJumps: cfg.wallJumps === true, surfaceHops: cfg.surfaceHops !== false, ...(cfg.jumpUpScale !== undefined ? { jumpUpScale: cfg.jumpUpScale } : {}) });
     this.ledges = this.ledges.filter((l) => l.surfaceKind !== null && this.kindEnabled(l.surfaceKind));
     this.walls = this.walls.filter((w) => (w.kind === 'screenEdge' ? this.edgesEnabled() : this.wallsEnabled()));
     this.graph.update(this.navWorld, this.ledges, this.walls);
@@ -1412,8 +1537,8 @@ export class Mover {
     return this.revalidate();
   }
 
-  private worldOptions(): { narrowLedges: boolean } {
-    return { narrowLedges: this.cfg.narrowLedges === true };
+  private worldOptions(): WorldOptions {
+    return { narrowLedges: this.cfg.narrowLedges === true, ...(this.cfg.body ? { body: this.cfg.body } : {}) };
   }
 
   /**
@@ -1581,6 +1706,7 @@ export class Mover {
 
   /** Whether a destination can be reached (walking, jumping, dropping or climbing). */
   canReach(p: Point, route: RoutePreference = 'any'): boolean {
+    if (this.hovering) return this.navWorld.contains(p, 2);
     if (this.modeValue !== 'ground' && this.modeValue !== 'crouch') return false;
     const dest = this.surfacePointFor(p);
     if (sameSurface(this.surface, dest.surface)) {
@@ -1602,7 +1728,7 @@ export class Mover {
 
   faceToward(x: number, now: number): void {
     const minDist = this.bodyWidth * 0.6;
-    if (Math.abs(x - this.x) < minDist || this.modeValue !== 'ground' || Math.abs(this.vx) > 1) return;
+    if (Math.abs(x - this.x) < minDist || !this.grounded || Math.abs(this.vx) > (this.hovering ? 20 * this.scale : 1)) return;
     const want: Facing = x > this.x ? 1 : -1;
     if (want !== this.facing && now - this.facingChangedAt >= MOVEMENT.turnToLookMs) {
       this.facing = want;
@@ -1660,6 +1786,7 @@ export class Mover {
   // ---- drag ------------------------------------------------------------------
 
   startDrag(at: Point): void {
+    this.feetFromGrip();
     const bw = this.bodyWidth;
     const bh = this.bodyHeight;
     const offX = Number.isFinite(at.x) ? clamp(this.x - at.x, -bw, bw) : 0;
@@ -1671,6 +1798,7 @@ export class Mover {
     this.attach = null;
     this.climbing = null;
     this.bailing = null;
+    this.endModes();
     this.scrambleUntil = -Infinity;
     this.easeRate = 0;
     this.walkIn = false;
@@ -1713,6 +1841,7 @@ export class Mover {
     }
     this.drag = null;
     const thrown = speed > MOVEMENT.hardThrowDip * scale;
+    if (this.cfg.stick && !thrown && this.stickBesideEdge(now)) return { speedDip: speed / scale, thrown };
     this.startFlight(vx, vy, now, { thrown, intentional: false, ignoreKey: null });
     return { speedDip: speed / scale, thrown };
   }
@@ -1722,6 +1851,17 @@ export class Mover {
   /** Lands immediately on the floor below (quit, hide). Returns true if the cat moved. */
   settleNow(): boolean {
     if (this.modeValue === 'ground') return false;
+    if (this.cfg.hover) {
+      // A flyer needs no floor: it comes to rest in the air where it is.
+      this.drag = null;
+      this.goal = null;
+      this.hoverFrom(0, 0);
+      const c = this.flightClamp({ x: this.x, y: this.y });
+      const moved = Math.hypot(c.x - this.x, c.y - this.y) > 0.5;
+      this.x = c.x;
+      this.y = c.y;
+      return moved;
+    }
     // A bail-out or an emergency hang stands on nothing: those go to the floor below like a flight.
     if (this.modeValue === 'crouch' && this.crouch?.kind !== 'bail' && this.crouch?.kind !== 'hang') {
       this.crouch = null;
@@ -1743,6 +1883,16 @@ export class Mover {
    */
   relocate(p: Point): boolean {
     if (this.modeValue === 'held' || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return false;
+    if (this.cfg.hover) {
+      const c = this.flightClamp(p);
+      if (this.offLimits.has(this.flightDisplay(c).id)) return false;
+      this.goal = null;
+      this.x = c.x;
+      this.y = c.y;
+      this.cruiseY = null;
+      this.hoverFrom(0, 0);
+      return true;
+    }
     const fp = this.navWorld.nearestFloorPoint(this.navWorld.clampInside(p));
     if (this.offLimits.has(this.navWorld.displayIdOn(fp.surface, fp.x))) return false;
     const r = this.openRunAt(fp.surface, fp.x, null);
@@ -1812,6 +1962,19 @@ export class Mover {
       case 'ground':
         this.stepGround(input, out);
         break;
+      case 'fly':
+        if (this.rocket) this.stepRocket(this.rocket, input, out);
+        else this.stepFly(input, out);
+        break;
+      case 'hang':
+        this.stepGrip(input, out);
+        break;
+      case 'portal':
+        this.stepPassage(input, out);
+        break;
+      case 'stick':
+        this.stepStick(input, out);
+        break;
     }
     if (this.modeValue === 'air') this.updateFacing(this.vx, input.now);
     if (this.goal && out.goal === 'none' && this.modeValue !== 'ground') out.goal = 'moving';
@@ -1826,7 +1989,7 @@ export class Mover {
     if (d.t0 === null) d.t0 = input.now;
     const k = clamp((input.now - d.t0) / HELD_SETTLE_MS, 0, 1);
     const e = k * k * (3 - 2 * k);
-    const scruff = heldScruffOffset(this.facing, this.bodyWidth / CAT_BASE_WIDTH_DIP);
+    const scruff = heldScruffOffset(this.facing, this.bodyWidth / (this.cfg.body?.widthDip ?? CAT_BASE_WIDTH_DIP));
     d.offX = d.grabX + (scruff.x - d.grabX) * e;
     d.offY = d.grabY + (scruff.y - d.grabY) * e;
     const p = this.fullWorld.clampInside({ x: input.dragCursor.x + d.offX, y: input.dragCursor.y + d.offY });
@@ -1923,7 +2086,7 @@ export class Mover {
     const dx = targetX - this.x;
     const desired = Math.abs(dx) > 0.25 ? Math.sign(dx) * Math.min(vmax, Math.sqrt(2 * MOVEMENT.brakeDip * scale * Math.abs(dx))) : 0;
     const speedingUp = Math.sign(desired) === Math.sign(this.vx) && Math.abs(desired) > Math.abs(this.vx);
-    const accel = (speedingUp ? MOVEMENT.accelDip : MOVEMENT.brakeDip) * scale * this.cfg.movementSpeed;
+    const accel = (speedingUp ? MOVEMENT.accelDip : MOVEMENT.brakeDip) * scale * this.cfg.movementSpeed * (this.cfg.agility ?? 1);
     this.vx = approach(this.vx, desired, accel * dt);
     let nx = this.x + this.vx * dt;
     if ((dx > 0 && nx > targetX) || (dx < 0 && nx < targetX) || Math.abs(dx) <= 0.25) {
@@ -2073,10 +2236,11 @@ export class Mover {
       landX = near + (from.x < near ? 1 : -1) * this.bodyWidth * 0.15;
     }
     const to = { x: landX, y: this.navWorld.yAt(target, clamp(landX, target.landX0, target.landX1)) };
-    const maxUp = MOVEMENT.maxJumpUpDip * scale;
+    const maxUp = this.maxJumpUpDip * scale;
+    const asked = c.clearanceDip !== null ? c.clearanceDip * scale : null;
     const plan =
       from.y - to.y <= maxUp && Math.abs(to.x - from.x) <= MOVEMENT.maxJumpAcrossDip * scale + 1
-        ? this.solveChecked(from, to, c.clearanceDip !== null ? c.clearanceDip * scale : null)
+        ? this.solveChecked(from, to, this.cfg.jumpClearance ? this.variedClearance(asked ?? clearanceFor(to.x - from.x, MOVEMENT.jumpClearanceDip * scale, MOVEMENT.jumpClearancePerDx)) : asked)
         : null;
     if (!plan) {
       this.modeValue = 'ground';
@@ -2280,6 +2444,16 @@ export class Mover {
         this.land(fp.surface, fp.x, input, out, Math.abs(p1.vy), true);
         out.snapped = true;
         return;
+      }
+      // A sticky body thrown against a screen side or the top clings there instead of bouncing off.
+      if (this.cfg.stick && f.thrown) {
+        const side = Math.abs(c.x - p1.x) > 0.01 ? (p1.x < c.x ? 'left' : 'right') : null;
+        const top = side === null && c.y > p1.y + 0.01;
+        const impact = (side !== null ? Math.abs(p1.vx) : Math.abs(p1.vy)) / f.scale;
+        if ((side !== null || top) && impact >= STICK_MIN_IMPACT_DIP) {
+          this.startStick(side ?? 'top', c, now);
+          return;
+        }
       }
       let vx = p1.vx;
       let vy = p1.vy;
@@ -2589,7 +2763,7 @@ export class Mover {
     const from = this.navWorld.clampInside({ x: this.x, y: this.y });
     const scale = this.navWorld.scaleAt(from);
     const maxAcross = MOVEMENT.maxJumpAcrossDip * scale;
-    const maxUp = MOVEMENT.maxJumpUpDip * scale;
+    const maxUp = this.maxJumpUpDip * scale;
     const limits = leaveLimits(this.cfg);
     if (b.reason === 'occluded') {
       const live = this.liveLedge(input, b.surfaceId);
@@ -3439,6 +3613,7 @@ export class Mover {
 
   /** Stands the cat on `surface` at x (a ledge needs its live geometry, else it goes to the floor below). */
   private setGrounded(surface: Surface, x: number, live: LedgeSurface | null, keepY = false): void {
+    this.endModes();
     this.modeValue = 'ground';
     this.flight = null;
     this.crouch = null;
@@ -3463,6 +3638,17 @@ export class Mover {
   }
 
   private startFlight(vx: number, vy: number, now: number, o: { thrown: boolean; intentional: boolean; ignoreKey: string | null }): void {
+    this.endModes();
+    // A flyer never falls: a throw or a lost support leaves it coasting in the air, and it settles itself.
+    if (this.cfg.hover) {
+      this.attach = null;
+      this.climbing = null;
+      this.crouch = null;
+      this.flight = null;
+      this.leg = null;
+      this.hoverFrom(vx, vy);
+      return;
+    }
     const scale = this.scale;
     this.modeValue = 'air';
     this.attach = null;
@@ -3700,7 +3886,7 @@ export class Mover {
   private planJumpLeg(cur: Surface, fromX: number, dest: SurfacePoint): Leg | null {
     const scale = this.navWorld.scaleAt({ x: fromX, y: this.navWorld.yAt(cur, fromX) });
     const maxAcross = MOVEMENT.maxJumpAcrossDip * scale;
-    const maxUp = MOVEMENT.maxJumpUpDip * scale;
+    const maxUp = this.maxJumpUpDip * scale;
     const bw = this.navWorld.bodyWidth(scale);
     const t = dest.surface;
     const range = this.rangeOn(cur, fromX);
@@ -3829,7 +4015,30 @@ export class Mover {
     this.graph.update(this.navWorld, [], []);
     this.blockedEdges.clear();
     this.leg = null;
+    if (this.cfg.hover && this.modeValue !== 'held') {
+      this.flight = null;
+      this.crouch = null;
+      this.attach = null;
+      this.climbing = null;
+      this.cruiseY = null;
+      this.hoverFrom(this.vx, this.vy);
+      const p = this.flightClamp(pos);
+      this.x = p.x;
+      this.y = p.y;
+      return Math.hypot(p.x - pos.x, p.y - pos.y) > 0.5;
+    }
     switch (this.modeValue) {
+      case 'hang':
+      case 'portal':
+      case 'stick':
+      case 'fly': {
+        // The world changed under a manoeuvre: it is given up and the body falls from inside the new world.
+        const p = this.navWorld.clampInside(pos);
+        this.x = p.x;
+        this.y = p.y;
+        this.startFlight(0, 0, this.clock, { thrown: false, intentional: false, ignoreKey: null });
+        return Math.hypot(p.x - pos.x, p.y - pos.y) > 0.5;
+      }
       case 'held': {
         const p = this.fullWorld.clampInside(pos);
         this.x = p.x;
@@ -3905,6 +4114,567 @@ export class Mover {
     }
     if (this.cfg.bailOut === true && this.navWorld.contains(pos, 1)) return false;
     return null;
+  }
+
+  // ---- per-character modes (movement/modes.ts) --------------------------------------------------------
+
+  private get maxJumpUpDip(): number {
+    return MOVEMENT.maxJumpUpDip * (this.cfg.jumpUpScale ?? 1);
+  }
+
+  /** The arc height of this jump: `base` times a factor drawn from the configured range. */
+  private variedClearance(base: number): number {
+    const r = this.cfg.jumpClearance;
+    if (!r) return base;
+    const u = varyDraw(this.cfg.seed ?? 0, this.draws++);
+    return base * (r[0] + (r[1] - r[0]) * u);
+  }
+
+  private endModes(): void {
+    this.rocket = null;
+    this.grip = null;
+    this.passage = null;
+    this.passagePose = null;
+    this.clinging = null;
+  }
+
+  // -- hover flight
+
+  private hoverFrom(vx: number, vy: number): void {
+    this.endModes();
+    this.restingSince = null;
+    this.modeValue = 'fly';
+    this.vx = Number.isFinite(vx) ? vx : 0;
+    this.vy = Number.isFinite(vy) ? vy : 0;
+  }
+
+  /** The display a flying body belongs to at p: the one under it, else the nearest one it may use. */
+  private flightDisplay(p: Point): DisplayGeometry {
+    const at = this.navWorld.displayAt(p);
+    if (at && !this.offLimits.has(at.id)) return at;
+    let best: DisplayGeometry | null = null;
+    let bestD = Infinity;
+    for (const d of this.navWorld.displays) {
+      if (this.offLimits.has(d.id)) continue;
+      const wa = d.workAreaPx;
+      const dist = Math.hypot(clamp(p.x, wa.x, rectRight(wa)) - p.x, clamp(p.y, wa.y, rectBottom(wa)) - p.y);
+      if (dist < bestD) {
+        bestD = dist;
+        best = d;
+      }
+    }
+    return best ?? at ?? this.navWorld.nearestDisplay(p);
+  }
+
+  /**
+   * Where a flying body's anchor may be: its whole (drawn) body inside the work area, open toward
+   * a neighbouring display it may fly into, and never below the floor.
+   */
+  flightClamp(p: Point): Point {
+    const q = { x: Number.isFinite(p.x) ? p.x : this.x, y: Number.isFinite(p.y) ? p.y : this.y };
+    const d = this.flightDisplay(q);
+    const wa = d.workAreaPx;
+    const half = (this.navWorld.bodyWidth(d.scaleFactor) * this.sizeFactor) / 2;
+    const tall = this.navWorld.bodyHeight(d.scaleFactor) * this.sizeFactor;
+    const open = (x: number, y: number): boolean => {
+      const n = this.navWorld.displayAt({ x, y });
+      return n !== null && n.id !== d.id && !this.offLimits.has(n.id);
+    };
+    const midY = clamp(q.y, wa.y, rectBottom(wa));
+    const midX = clamp(q.x, wa.x, rectRight(wa) - 1);
+    let x0 = wa.x + half;
+    let x1 = rectRight(wa) - half;
+    if (open(wa.x - 2, midY)) x0 = wa.x - half;
+    if (open(rectRight(wa) + 2, midY)) x1 = rectRight(wa) + half;
+    let y0 = wa.y + tall;
+    let y1 = rectBottom(wa);
+    if (open(midX, wa.y - 2)) y0 = wa.y;
+    if (open(midX, rectBottom(wa) + 2)) y1 = rectBottom(wa) + tall;
+    const c = { x: x1 >= x0 ? clamp(q.x, x0, x1) : wa.x + wa.width / 2, y: y1 >= y0 ? clamp(q.y, y0, y1) : y1 };
+    return this.navWorld.contains(c, 0.5) ? c : this.navWorld.clampInside(c);
+  }
+
+  /** The altitude flown to for goals that only name a spot on the floor (the behaviour varies it), or null. */
+  setCruise(y: number | null): void {
+    this.cruiseY = y !== null && Number.isFinite(y) ? y : null;
+  }
+
+  /** The drawn size factor of the body (grown or shrunk). */
+  setSizeFactor(f: number): void {
+    this.sizeFactor = Number.isFinite(f) && f > 0 ? clamp(f, 0.3, 2) : 1;
+  }
+
+  private flightTarget(g: MoveGoal): Point {
+    const floorY = this.navWorld.floorYAt(g.x);
+    const onFloor = floorY !== null && g.y >= floorY - 3 * this.scale;
+    return this.flightClamp({ x: g.x, y: onFloor && this.cruiseY !== null && g.literal !== true ? this.cruiseY : g.y });
+  }
+
+  private stepFly(input: MoverInput, out: MoverStep): void {
+    const h = this.cfg.hover;
+    if (!h) {
+      // Not a flyer: it drops.
+      this.startFlight(this.vx, this.vy, input.now, { thrown: false, intentional: false, ignoreKey: null });
+      return;
+    }
+    const scale = this.scale;
+    const calm = this.cfg.calm === true ? CALM_FLIGHT_FACTOR : 1;
+    const pace = this.goal?.pace ?? 'walk';
+    const speed = h.speedDip * HOVER_PACE[pace] * this.cfg.movementSpeed * calm * scale;
+    const target = this.goal ? this.flightTarget(this.goal) : null;
+    const r = stepHover({
+      x: this.x,
+      y: this.y,
+      vx: this.vx,
+      vy: this.vy,
+      target,
+      maxSpeed: speed,
+      accel: h.accelDip * (this.cfg.agility ?? 1) * calm * scale,
+      arrive: Math.max(this.arriveRadius(), 3 * scale),
+      dt: Math.max(0, input.dtMs) / 1000,
+      clampPoint: (p) => this.flightClamp(p),
+    });
+    // At rest: slow, not displaced (a bump off the screen edge counts as moving) and nowhere left to go.
+    const rest = HOVER_STILL_SPEED_DIP * scale;
+    const drift = rest * Math.max(0.001, input.dtMs / 1000) + 0.01;
+    const resting = (target === null || r.arrived) && Math.hypot(r.vx, r.vy) <= rest && Math.hypot(r.x - this.x, r.y - this.y) <= drift;
+    this.restingSince = resting ? (this.restingSince ?? input.now) : null;
+    this.x = r.x;
+    this.y = r.y;
+    this.vx = r.vx;
+    this.vy = r.vy;
+    this.updateFacing(this.vx, input.now);
+    if (this.goal) out.goal = r.arrived ? 'arrived' : 'moving';
+  }
+
+  // -- rocket flight
+
+  /** Bursts from where it stands to a landing on `dest` (a ledge or a floor). False when it cannot start. */
+  startRocket(dest: SurfacePoint, o: { speedDip: number }, now: number): boolean {
+    if (this.modeValue !== 'ground' || !dest || !Number.isFinite(dest.x) || !Number.isFinite(dest.y) || this.offLimitsAt(dest.surface, dest.x)) return false;
+    const scale = this.scale;
+    const from = { x: this.x, y: this.y };
+    const x = clamp(dest.x, dest.surface.x0, dest.surface.x1);
+    const to = { x, y: this.navWorld.yAt(dest.surface, x) };
+    if (!this.navWorld.contains(to, 1)) return false;
+    const ceiling = this.navWorld.displayAt(to)?.workAreaPx.y ?? to.y;
+    const calm = this.cfg.calm === true;
+    const speed = o.speedDip * this.cfg.movementSpeed * (calm ? CALM_FLIGHT_FACTOR : 1) * scale;
+    this.attach = null;
+    this.easeRate = 0;
+    this.walkIn = false;
+    this.goal = null;
+    this.leg = null;
+    this.vx = 0;
+    this.vy = 0;
+    this.modeValue = 'fly';
+    this.rocket = planRocket(now, from, to, dest.surface.key, speed, (calm ? 0.6 : 1.6) * this.bodyHeight, ceiling + this.bodyHeight);
+    if (Math.abs(to.x - from.x) > 2) this.setFacing(to.x > from.x ? 1 : -1, now);
+    return true;
+  }
+
+  /** Is `surface` still where a landing at `to` was planned? Returns its live geometry, or 'lost'. */
+  private landingSpot(input: MoverInput, surface: Surface | null | undefined, to: Point): LedgeSurface | null | 'lost' {
+    if (!surface) return 'lost';
+    if (surface.kind !== 'ledge') return null;
+    const live = this.liveLedge(input, surface.key);
+    if (!live || Math.abs(live.y - to.y) > 0.25 * this.bodyHeight || to.x < live.x0 - this.bodyWidth * 0.5 || to.x > live.x1 + this.bodyWidth * 0.5) return 'lost';
+    return live;
+  }
+
+  private stepRocket(run: RocketRun, input: MoverInput, out: MoverStep): void {
+    const surface = this.navWorld.floors.find((f) => f.key === run.targetKey) ?? this.ledgeById(run.targetKey);
+    const live = this.landingSpot(input, surface, run.to);
+    if (live === 'lost') {
+      // The landing spot is gone: the boost cuts out and it falls from where it is.
+      this.startFlight(this.vx * 0.5, Math.max(0, this.vy * 0.3), input.now, { thrown: false, intentional: false, ignoreKey: null });
+      out.steppedOff = true;
+      out.moveEnded = 'failed';
+      return;
+    }
+    const pose = rocketAt(run, input.now);
+    const p = this.navWorld.clampInside({ x: pose.x, y: pose.y });
+    this.x = p.x;
+    this.y = p.y;
+    this.vx = pose.vx;
+    this.vy = pose.vy;
+    if (pose.done && surface) {
+      this.setGrounded(surface, run.to.x, live);
+      out.moveEnded = 'done';
+    }
+  }
+
+  /** Cuts a rocket burst short (a pet in mid-air): it drops from where it is. */
+  abortRocket(now: number): void {
+    if (this.modeValue !== 'fly' || !this.rocket) return;
+    this.startFlight(this.vx * 0.3, 0, now, { thrown: false, intentional: true, ignoreKey: null });
+    if (this.flight) this.flight.kind = 'down';
+  }
+
+  /**
+   * A big jump in place (or a little to the side): `heightDip` above the surface it stands on.
+   * False when it cannot jump right now.
+   */
+  leap(now: number, heightDip: number, dx = 0): boolean {
+    if (this.onNarrowLedge || !Number.isFinite(heightDip) || !Number.isFinite(dx)) return false;
+    if (!this.hopTo(now, this.x + dx, 'hop')) return false;
+    if (this.crouch) this.crouch.clearanceDip = clamp(heightDip, MOVEMENT.hopClearanceDip, MOVEMENT.maxJumpUpDip);
+    return true;
+  }
+
+  // -- gripping
+
+  /** The screen-top grips it could start from the floor it stands on (one per outer screen side). */
+  screenTopTargets(cornerClearDip: number): Array<{ target: Extract<HangTarget, { on: 'screenTop' }>; standX: number }> {
+    if (this.modeValue !== 'ground' || this.surface.kind !== 'floor') return [];
+    const out: Array<{ target: Extract<HangTarget, { on: 'screenTop' }>; standX: number }> = [];
+    const range = this.rangeOn(this.surface, this.x);
+    for (const w of this.navWorld.screenEdgeWalls(this.taskbarSides)) {
+      if (w.screenSide === undefined || this.isOffLimits(w.displayId) || !this.surface.displayIds.includes(w.displayId)) continue;
+      const d = this.navWorld.display(w.displayId);
+      if (!d) continue;
+      const wa = d.workAreaPx;
+      const clear = cornerClearDip * d.scaleFactor;
+      const x0 = wa.x + clear;
+      const x1 = rectRight(wa) - clear;
+      const standX = clamp(w.standX, range.x0, range.x1);
+      if (x1 - x0 < this.navWorld.bodyWidth(d.scaleFactor) || Math.abs(standX - w.standX) > this.navWorld.bodyWidth(d.scaleFactor)) continue;
+      out.push({ target: { on: 'screenTop', displayId: d.id, side: w.screenSide, sideX: w.x, lineY: wa.y, x0, x1 }, standX });
+    }
+    return out;
+  }
+
+  /**
+   * The grip on a window underside it could leap to from the surface it stands on: the edge above
+   * its head within `reachDip`, with room for the hanging body under it. `standX` is where to leap from.
+   */
+  undersideTarget(u: Underside, reachDip: number): { target: Extract<HangTarget, { on: 'underside' }>; standX: number } | null {
+    if (this.modeValue !== 'ground' || !u || !Number.isFinite(u.y) || !Number.isFinite(u.x0) || !Number.isFinite(u.x1)) return null;
+    const d = this.navWorld.displayAt({ x: (u.x0 + u.x1) / 2, y: u.y });
+    if (!d || this.isOffLimits(d.id)) return null;
+    const bw = this.navWorld.bodyWidth(d.scaleFactor);
+    const bh = this.navWorld.bodyHeight(d.scaleFactor);
+    const wa = d.workAreaPx;
+    const x0 = Math.max(u.x0, wa.x) + bw * 0.4;
+    const x1 = Math.min(u.x1, rectRight(wa)) - bw * 0.4;
+    if (x1 - x0 < bw * 0.6 || u.y < wa.y) return null;
+    const range = this.rangeOn(this.surface, this.x);
+    const standX = clamp(clamp(this.x, x0, x1), range.x0, range.x1);
+    if (standX < x0 - bw * 0.5 || standX > x1 + bw * 0.5) return null;
+    const feet = this.navWorld.yAt(this.surface, standX);
+    const rise = feet - (u.y + bh);
+    if (rise < 0 || rise > reachDip * d.scaleFactor) return null;
+    const floorY = this.navWorld.floorYAt(standX);
+    if (floorY === null || u.y + bh > floorY) return null;
+    return { target: { on: 'underside', id: u.id, ownerId: u.ownerId, lineY: u.y, x0, x1, gripX: clamp(standX, x0, x1) }, standX };
+  }
+
+  /** Starts a grip run from the stand point of a target (screenTopTargets, undersideTarget). */
+  startGrip(target: HangTarget, o: { climbDip: number; traverseDip: number }, now: number): boolean {
+    if (this.modeValue !== 'ground') return false;
+    this.attach = null;
+    this.easeRate = 0;
+    this.walkIn = false;
+    this.goal = null;
+    this.leg = null;
+    this.vx = 0;
+    this.vy = 0;
+    this.modeValue = 'hang';
+    this.gripDip = { climbDip: o.climbDip, traverseDip: o.traverseDip };
+    this.grip = { target: { ...target }, phase: target.on === 'screenTop' ? 'climbUp' : 'leap', t0: now, from: { x: this.x, y: this.y }, goalX: null, swing: 0, leaving: null };
+    if (target.on === 'screenTop') {
+      this.x = target.sideX;
+      this.setFacing(target.side === 'left' ? -1 : 1, now);
+    }
+    return true;
+  }
+
+  private hangsBelow(h: HangRun): boolean {
+    return h.phase === 'grip' || h.phase === 'swingIn' || h.phase === 'swingOut' || (h.phase === 'leap' && this.clock - h.t0 >= HANG_LEAP_MS * HANG_LEAP_CATCH);
+  }
+
+  /** Letting go (or being grabbed) of a line it hangs under: the anchor goes back to its feet. */
+  private feetFromGrip(): void {
+    const h = this.modeValue === 'hang' ? this.grip : null;
+    if (!h || !this.hangsBelow(h)) return;
+    const p = this.navWorld.clampInside({ x: this.x, y: this.y + this.bodyHeight });
+    this.x = p.x;
+    this.y = p.y;
+  }
+
+  /** Moves hand over hand to x (clamped to the stretch it rests along); null holds still. */
+  hangTo(x: number | null): void {
+    const h = this.modeValue === 'hang' ? this.grip : null;
+    if (!h || h.leaving !== null) return;
+    h.goalX = x !== null && Number.isFinite(x) ? clamp(x, h.target.x0, h.target.x1) : null;
+  }
+
+  /** Is it holding the line (not on the way up, down or across)? */
+  get hangResting(): boolean {
+    const h = this.modeValue === 'hang' ? this.grip : null;
+    return h !== null && h.phase === 'grip' && h.goalX === null && h.leaving === null;
+  }
+
+  /**
+   * Lets go: 'drop' falls straight down, 'fling' swings off (calm mode drops instead), 'climbDown'
+   * goes back to its screen side and climbs to the floor (an underside drops).
+   */
+  hangRelease(how: HangRelease, now: number): void {
+    const h = this.modeValue === 'hang' ? this.grip : null;
+    if (!h) return;
+    if (how === 'climbDown' && h.target.on === 'screenTop') {
+      if (h.phase === 'climbUp') {
+        h.phase = 'climbDown';
+        h.t0 = now;
+      } else h.leaving = 'climbDown';
+      return;
+    }
+    const fling = how === 'fling' && this.cfg.calm !== true && h.phase === 'grip';
+    const scale = this.scale;
+    const away = h.target.on === 'screenTop' && h.phase !== 'grip' ? (h.target.side === 'left' ? 1 : -1) : this.facing;
+    this.feetFromGrip();
+    this.startFlight(fling ? this.facing * this.paceSpeedPx('run') * 0.9 : away * this.paceSpeedPx('slow') * 0.3, fling ? -260 * scale : 0, now, { thrown: false, intentional: true, ignoreKey: null });
+    // A deliberate let-go is a planned jump down (or across), never an accidental fall.
+    if (this.flight) this.flight.kind = fling ? 'across' : 'down';
+  }
+
+  private stepGrip(input: MoverInput, out: MoverStep): void {
+    const h = this.grip;
+    if (!h) {
+      this.startFlight(0, 0, input.now, { thrown: false, intentional: false, ignoreKey: null });
+      return;
+    }
+    const scale = this.scale;
+    if (h.target.on === 'underside' && !this.rideUnderside(h, input)) {
+      this.dropFromGrip(input, out);
+      return;
+    }
+    const inward = h.target.on === 'screenTop' && h.target.side === 'right' ? -1 : 1;
+    const floorY = (h.target.on === 'screenTop' ? this.navWorld.floorYAt(h.target.sideX + inward) : null) ?? this.navWorld.nearestFloorPoint({ x: this.x, y: this.y }).y;
+    const calm = this.cfg.calm === true ? CALM_FLIGHT_FACTOR : 1;
+    const step = stepHang(
+      h,
+      input.now,
+      Math.max(0, input.dtMs) / 1000,
+      this.x,
+      this.y,
+      {
+        length: this.bodyHeight,
+        climbSpeed: this.gripDip.climbDip * this.cfg.movementSpeed * calm * scale,
+        traverseSpeed: this.gripDip.traverseDip * this.cfg.movementSpeed * calm * scale,
+        width: this.bodyWidth,
+      },
+      floorY,
+    );
+    const p = this.navWorld.clampInside({ x: step.x, y: step.y });
+    this.x = p.x;
+    this.y = p.y;
+    this.vx = step.vx;
+    this.vy = step.vy;
+    if (step.facing !== null) this.setFacing(step.facing, input.now);
+    if (step.landed && h.target.on === 'screenTop') {
+      const fp = this.navWorld.nearestFloorPoint({ x: this.x + inward * this.bodyWidth * 0.55, y: floorY - 1 });
+      this.setGrounded(fp.surface, fp.x, null);
+      out.snapped = true;
+      out.moveEnded = 'done';
+    }
+  }
+
+  /** Keeps hold of a moving window's bottom edge; false when the grip is lost (closed, jerked away, covered, no room). */
+  private rideUnderside(h: HangRun, input: MoverInput): boolean {
+    const t = h.target as Extract<HangTarget, { on: 'underside' }>;
+    let live: Underside | null;
+    try {
+      live = input.getUnderside?.(t.id) ?? null;
+    } catch {
+      live = null;
+    }
+    if (!live || !Number.isFinite(live.y) || !Number.isFinite(live.x0) || !Number.isFinite(live.x1)) return false;
+    const bw = this.bodyWidth;
+    const bh = this.bodyHeight;
+    const x0 = live.x0 + bw * 0.4;
+    const x1 = live.x1 - bw * 0.4;
+    if (x1 < x0) return false;
+    const dy = live.y - t.lineY;
+    const dx = (x0 + x1) / 2 - (t.x0 + t.x1) / 2;
+    const sameWidth = Math.abs(x1 - x0 - (t.x1 - t.x0)) <= 1.5;
+    // A window jerked far in one step shakes it off; one dragged gently carries it along.
+    if (Math.abs(dy) > bh || (sameWidth && Math.abs(dx) > bw * 2)) return false;
+    const shift = sameWidth ? dx : 0;
+    const nx = this.x + shift;
+    if (h.phase !== 'leap' && (nx < x0 - bw * 0.5 || nx > x1 + bw * 0.5)) return false;
+    t.lineY = live.y;
+    t.x0 = x0;
+    t.x1 = x1;
+    t.gripX = clamp(t.gripX + shift, x0, x1);
+    if (h.goalX !== null) h.goalX = clamp(h.goalX + shift, x0, x1);
+    if (h.phase !== 'leap') {
+      this.x = clamp(nx, x0, x1);
+      this.y = live.y;
+    }
+    const d = this.navWorld.displayAt({ x: t.gripX, y: live.y });
+    const floorY = this.navWorld.floorYAt(t.gripX);
+    return d !== null && !this.isOffLimits(d.id) && floorY !== null && live.y + bh <= floorY + 1;
+  }
+
+  private dropFromGrip(input: MoverInput, out: MoverStep): void {
+    this.feetFromGrip();
+    this.startFlight(0, 0, input.now, { thrown: false, intentional: false, ignoreKey: null });
+    out.steppedOff = true;
+    out.moveEnded = 'failed';
+  }
+
+  // -- portals
+
+  /** Opens a portal beside it and another at `dest` (a ledge or a floor), then steps through. */
+  startPortal(dest: SurfacePoint, times: PortalTimes, now: number): boolean {
+    if (this.modeValue !== 'ground' || !dest || !Number.isFinite(dest.x) || !Number.isFinite(dest.y) || this.offLimitsAt(dest.surface, dest.x)) return false;
+    const x = clamp(dest.x, dest.surface.x0, dest.surface.x1);
+    const to = { x, y: this.navWorld.yAt(dest.surface, x) };
+    if (!this.navWorld.contains(to, 1)) return false;
+    const bw = this.bodyWidth;
+    const bh = this.bodyHeight;
+    // The portal opens on the side it faces, or the other one at a screen edge.
+    let dir: 1 | -1 = this.facing;
+    if (!this.navWorld.contains({ x: this.x + dir * bw, y: this.y }, 0.5)) dir = dir === 1 ? -1 : 1;
+    this.setFacing(dir, now);
+    this.goal = null;
+    this.leg = null;
+    this.vx = 0;
+    this.vy = 0;
+    this.modeValue = 'portal';
+    this.passage = {
+      t0: now,
+      times,
+      from: { x: this.x, y: this.y },
+      to,
+      entry: this.navWorld.clampInside({ x: this.x + dir * bw * 0.75, y: this.y - bh * 0.5 }),
+      exit: this.navWorld.clampInside({ x: to.x, y: to.y - bh * 0.5 }),
+      calm: this.cfg.calm === true,
+      fromKey: this.surface.key,
+      toKey: dest.surface.key,
+    };
+    this.passagePose = portalAt(this.passage, now);
+    return true;
+  }
+
+  private stepPassage(input: MoverInput, out: MoverStep): void {
+    const r = this.passage;
+    if (!r) {
+      this.startFlight(0, 0, input.now, { thrown: false, intentional: false, ignoreKey: null });
+      return;
+    }
+    const pose = portalAt(r, input.now);
+    const before = pose.phase === 'open' || pose.phase === 'enter';
+    const surface = this.navWorld.floors.find((f) => f.key === r.toKey) ?? this.ledgeById(r.toKey);
+    const live = this.landingSpot(input, surface, r.to);
+    // The ledge it still stands on vanished or moved: it falls, portals and all.
+    if (before && this.attach) {
+      const here = this.liveLedge(input, this.attach.surfaceId);
+      if (!here || Math.abs(here.y - r.from.y) > 2) {
+        this.startFlight(0, 0, input.now, { thrown: false, intentional: false, ignoreKey: null });
+        out.steppedOff = true;
+        out.moveEnded = 'failed';
+        return;
+      }
+    }
+    if (live === 'lost' || !surface) {
+      if (before) {
+        // The way through closes: it stays where it was.
+        const stay = this.attach ? this.liveLedge(input, this.attach.surfaceId) : null;
+        this.setGrounded(this.surface, r.from.x, stay);
+      } else {
+        this.startFlight(0, 0, input.now, { thrown: false, intentional: false, ignoreKey: null });
+        out.steppedOff = true;
+      }
+      out.snapped = true;
+      out.moveEnded = 'failed';
+      return;
+    }
+    const jumped = !before && this.passagePose !== null && (this.passagePose.phase === 'open' || this.passagePose.phase === 'enter');
+    this.passagePose = pose;
+    if (!before) {
+      this.attach = live ? this.attachmentFrom(live) : null;
+      this.surface = surface;
+    }
+    this.x = pose.x;
+    this.y = !before && live ? live.y : pose.y;
+    if (jumped) out.snapped = true;
+    if (pose.done) {
+      this.setGrounded(surface, r.to.x, live);
+      out.moveEnded = 'done';
+    }
+  }
+
+  /** Closes the way before it has stepped through (a pet, a command): it stays where it stands. */
+  abortPortal(): void {
+    const r = this.modeValue === 'portal' ? this.passage : null;
+    const p = this.passagePose;
+    if (!r || !p || (p.phase !== 'open' && p.phase !== 'enter')) return;
+    // Its support has not changed yet (the transit is what moves it): it simply stands there again.
+    this.endModes();
+    this.modeValue = 'ground';
+    this.x = r.from.x;
+    this.y = this.attach ? this.attach.y : r.from.y;
+    this.vx = 0;
+    this.vy = 0;
+  }
+
+  // -- sticking
+
+  private startStick(on: StickRun['on'], at: Point, now: number): void {
+    const s = this.cfg.stick;
+    if (!s) return;
+    this.flight = null;
+    this.leg = null;
+    this.goal = null;
+    this.endModes();
+    this.modeValue = 'stick';
+    this.clinging = { t0: now, holdMs: s.holdMs, slide: on === 'top' ? 0 : s.slideDip * this.scale, on };
+    const half = this.bodyWidth / 2;
+    const wa = (this.navWorld.displayAt(at) ?? this.navWorld.nearestDisplay(at)).workAreaPx;
+    this.x = on === 'left' ? wa.x + half : on === 'right' ? rectRight(wa) - half : clamp(at.x, wa.x + half, rectRight(wa) - half);
+    this.y = on === 'top' ? wa.y + this.bodyHeight : clamp(at.y, wa.y + this.bodyHeight, rectBottom(wa));
+    this.vx = 0;
+    this.vy = 0;
+    if (on !== 'top') this.setFacing(on === 'left' ? 1 : -1, now);
+  }
+
+  /** Released gently right beside an outer screen side, above the floor: it clings there. */
+  private stickBesideEdge(now: number): boolean {
+    const d = this.navWorld.displayAt({ x: this.x, y: this.y });
+    if (!d) return false;
+    const wa = d.workAreaPx;
+    const reach = this.bodyWidth * STICK_RELEASE_BW;
+    const floorY = this.navWorld.floorYAt(this.x);
+    if (floorY === null || floorY - this.y < this.bodyHeight) return false;
+    for (const w of this.navWorld.screenEdgeWalls(this.taskbarSides)) {
+      if (w.displayId !== d.id || w.screenSide === undefined) continue;
+      const near = w.screenSide === 'left' ? this.x - wa.x <= reach : rectRight(wa) - this.x <= reach;
+      if (near) {
+        this.startStick(w.screenSide, { x: this.x, y: this.y }, now);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private stepStick(input: MoverInput, out: MoverStep): void {
+    const s = this.clinging;
+    if (!s) {
+      this.startFlight(0, 0, input.now, { thrown: false, intentional: false, ignoreKey: null });
+      return;
+    }
+    const r = stickSlide(s, input.now, Math.max(0, input.dtMs) / 1000);
+    const floorY = this.navWorld.floorYAt(this.x) ?? this.y;
+    this.y = Math.min(floorY, this.y + r.dy);
+    this.vy = 0;
+    if (!r.done && this.y < floorY - 0.5) return;
+    // It peels off and drops.
+    const away = s.on === 'left' ? 1 : s.on === 'right' ? -1 : 0;
+    this.startFlight(away * this.paceSpeedPx('slow') * 0.5, 0, input.now, { thrown: false, intentional: true, ignoreKey: null });
+    out.steppedOff = true;
+    out.moveEnded = 'done';
   }
 
   private updateFacing(vx: number, now: number): void {

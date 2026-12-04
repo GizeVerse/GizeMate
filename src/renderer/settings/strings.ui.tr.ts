@@ -50,6 +50,7 @@ export const UI_TR: Mirror<typeof UI_EN> = {
       abilities: {
         climbsEdges: 'Kenarlara tırmanır',
         flies: 'Havada süzülür',
+        rocketFlight: 'Roket iticileriyle uçar',
         passesThrough: 'Şeylerin içinden geçer',
         squashes: 'Ezilir ve uzar',
       },
@@ -103,6 +104,9 @@ export const UI_TR: Mirror<typeof UI_EN> = {
         green: 'Yeşil',
         blue: 'Mavi',
         violet: 'Mor',
+        steel: 'Çelik mavisi',
+        sunny: 'Güneş sarısı',
+        coral: 'Mercan',
       },
     },
     settings: {

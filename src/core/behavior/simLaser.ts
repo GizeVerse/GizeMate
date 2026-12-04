@@ -1,5 +1,5 @@
 // The cat simulation, layer 10: Laser Mode, reduced motion and the body-care variety of the Living
-// Companion (the world-event layer is simCompanion.ts; the pure rules are laser.ts and reducedMotion.ts).
+// Companion (mood and personality are simCompanion.ts; the pure rules are laser.ts and reducedMotion.ts).
 //
 // LASER MODE. While env.laserMode is on and the cursor is on the cat's display, the cat treats the cursor
 // as a light: one 'walking' activity with the variant 'laser' follows it, sits and watches it, reaches
@@ -167,7 +167,7 @@ export abstract class SimLaser extends SimCompanion {
 
   // ---- the per-tick step ---------------------------------------------------------------------------------
 
-  /** Once per tick, after the world-event layer and before the activity is updated. */
+  /** Once per tick, after the companion step and before the activity is updated. */
   protected stepLaser(): void {
     const env = this.env;
     if (!env) return;
@@ -200,8 +200,6 @@ export abstract class SimLaser extends SimCompanion {
     this.laserBreakUntil = -Infinity;
     this.laserNoGoUntil = -Infinity;
     this.laserWakeSince = null;
-    // The user's game with the cat starts: a running world event ends at once, none starts beside it.
-    if (on) this.events.interrupt('user');
   }
 
   /** The dot: the cursor, when it is on the display the cat is on (the cat never follows it across a gap or onto a fullscreen display). */
@@ -478,7 +476,7 @@ export abstract class SimLaser extends SimCompanion {
 
   protected override enterActivity(a: Activity): void {
     super.enterActivity(a);
-    if (a.state === 'grooming' && a.variant !== 'event') this.beginCare(a);
+    if (a.state === 'grooming') this.beginCare(a);
     else if (a.state === 'fallingAsleep' && !a.quick) this.beginSettle(a);
   }
 
@@ -497,7 +495,7 @@ export abstract class SimLaser extends SimCompanion {
         const rest = a.counter > 0 ? a.counter : 750;
         a.counter = 0;
         this.phase(a, 'yawn', rest);
-      } else if (a.state === 'grooming' && a.variant !== 'event') this.updCare(a);
+      } else if (a.state === 'grooming') this.updCare(a);
     }
     super.updateActivity();
   }

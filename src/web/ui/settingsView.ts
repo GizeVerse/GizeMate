@@ -1,5 +1,5 @@
 // The parts of the SETTINGS area both web panels share: language, sound, accessibility and the
-// performance note. Each panel adds its own host-specific cards (permissions and journal on Android;
+// performance note. Each panel adds its own host-specific cards (permissions on Android;
 // install, storage, file transfer, reset and About in the browser sheet). Every control goes through
 // deps.apply (the web allow-list, settingsModel.ts patchFor).
 import type { LanguagePreference } from '../../shared/i18n/locale';
@@ -50,10 +50,9 @@ export function createCoreSettings(deps: CoreSettingsDeps): CoreSettings {
     change({ field: 'soundEnabled', value: on });
   });
   const soundCat = switchRow(WS.panel.audio.cat, null, (on) => change({ field: 'soundCat', value: on }));
-  const soundWorld = switchRow(WS.panel.audio.world, null, (on) => change({ field: 'soundWorld', value: on }));
   const volume = slider(WS.panel.audio.volume, VOLUME_RANGE, (v) => `${Math.round(v * 100)}%`, (v, save) => change({ field: 'volume', value: v }, save));
   const soundNote = note(WS.panel.audio.needsSound);
-  const soundCard = fold(WS.panel.audio.title, [soundMaster.root, soundCat.root, soundWorld.root, volume.root, soundNote]);
+  const soundCard = fold(WS.panel.audio.title, [soundMaster.root, soundCat.root, volume.root, soundNote]);
 
   const reduced = switchRow(WS.panel.accessibility.reducedMotion, WS.panel.accessibility.reducedMotionDesc, (on) => change({ field: 'reducedMotion', value: on }));
   const accessibilityCard = fold(WS.panel.accessibility.title, [reduced.root, note(WS.panel.accessibility.systemNote)]);
@@ -65,9 +64,7 @@ export function createCoreSettings(deps: CoreSettingsDeps): CoreSettings {
     language.set(s.general.language);
     soundMaster.input.checked = s.sound.enabled;
     soundCat.input.checked = s.sound.cat;
-    soundWorld.input.checked = s.sound.world;
     soundCat.input.disabled = !s.sound.enabled;
-    soundWorld.input.disabled = !s.sound.enabled;
     volume.set(s.sound.volume);
     volume.input.disabled = !s.sound.enabled;
     soundNote.hidden = s.sound.enabled;

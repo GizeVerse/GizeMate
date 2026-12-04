@@ -25,6 +25,8 @@ export interface DrawState {
   calm: number;
   glowL: number;
   glowR: number;
+  gazeX: number;
+  gazeY: number;
 }
 
 export interface DrawOpts {
@@ -85,13 +87,13 @@ function arcAt(ctx: Ctx2D, x: number, y: number, r: number): void {
 const hx = (rig: AlienRig, u: number, v: number): number => rig.hcx + rig.exx * u + rig.eyx * v;
 const hy = (rig: AlienRig, u: number, v: number): number => rig.hcy + rig.exy * u + rig.eyy * v;
 
-function drawEye(ctx: Ctx2D, rig: AlienRig, pal: AlienPalette, pose: Pose, side: number, pixel: boolean, fine: boolean, ppu: number): void {
+function drawEye(ctx: Ctx2D, rig: AlienRig, pal: AlienPalette, pose: Pose, side: number, pixel: boolean, fine: boolean, ppu: number, gx: number, gy: number): void {
   const turn = Math.max(-1, Math.min(1, pose.turn));
   const sh = turn * 4;
   const wf = 1 - 0.22 * Math.max(0, -side * turn) + 0.08 * Math.max(0, side * turn);
   const size = pose.eyeSize;
-  const u = side * 7.2 + sh;
-  const v = 3.2;
+  const u = side * 7.2 + sh + gx * 1.1;
+  const v = 3.2 + gy * 0.9;
   const ew = 5.4 * size * wf;
   const open = Math.max(0, pose.eye);
   const eh = 3.9 * size * open;
@@ -125,7 +127,10 @@ function drawEye(ctx: Ctx2D, rig: AlienRig, pal: AlienPalette, pose: Pose, side:
   if (open > 0.35 && (fine || ppu >= 0.45)) {
     ctx.fillStyle = pal.glint;
     ctx.beginPath();
-    arcAt(ctx, hx(rig, mu - side * 1.2, mv - eh * 0.45), hy(rig, mu - side * 1.2, mv - eh * 0.45), 1.3 * sc * Math.min(1.2, size));
+    // The big glint sits toward whatever is being watched.
+    const gu = mu - side * 1.2 + gx * 1.7;
+    const gv = mv - eh * 0.4 + gy * 1.1;
+    arcAt(ctx, hx(rig, gu, gv), hy(rig, gu, gv), 1.45 * sc * Math.min(1.2, size));
     ctx.fill();
     if (fine) {
       ctx.save();
@@ -138,9 +143,10 @@ function drawEye(ctx: Ctx2D, rig: AlienRig, pal: AlienPalette, pose: Pose, side:
   }
 }
 
-function drawFace(ctx: Ctx2D, rig: AlienRig, pal: AlienPalette, pose: Pose, pixel: boolean, fine: boolean, ppu: number): void {
-  drawEye(ctx, rig, pal, pose, -1, pixel, fine, ppu);
-  drawEye(ctx, rig, pal, pose, 1, pixel, fine, ppu);
+function drawFace(ctx: Ctx2D, rig: AlienRig, pal: AlienPalette, st: DrawState, pixel: boolean, fine: boolean, ppu: number): void {
+  const pose = st.pose;
+  drawEye(ctx, rig, pal, pose, -1, pixel, fine, ppu, st.gazeX, st.gazeY);
+  drawEye(ctx, rig, pal, pose, 1, pixel, fine, ppu, st.gazeX, st.gazeY);
   const mxu = Math.max(-1, Math.min(1, pose.turn)) * 3;
   const mv = 10.6;
   if (pose.mouth > 0.08) {
@@ -391,7 +397,7 @@ export function drawAlien(ctx: Ctx2D, rig: AlienRig, st: DrawState, pal: AlienPa
     ctx.restore();
   }
 
-  drawFace(ctx, rig, pal, pose, pixel, fine, ppu);
+  drawFace(ctx, rig, pal, st, pixel, fine, ppu);
 
   if (!armsBehind) drawArms(ctx, rig, pal, ol, armW);
 

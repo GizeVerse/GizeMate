@@ -1,16 +1,16 @@
 // Contract between the main-process host and the pure cat simulation (src/core).
 // All coordinates here are PHYSICAL virtual-screen pixels ("px").
 import type { BehaviorProfileSnapshot } from './behaviorProfile';
-import type { AnimClip, BehaviorState, CatReaction, CatSoundCue, Emote, Facing, JumpKind } from './cat';
+import type { AnimClip, BehaviorState, BodyEffectMark, BodyHop, BodyStance, CatReaction, CatSoundCue, Emote, Facing, JumpKind } from './cat';
 import type { PersistedCat } from './catState';
 import type { CharacterId } from './characters/types';
 import type { Point, Rect } from './geometry';
 import type { SceneReport, VisualSummary } from './perception';
 import type { Settings } from './settings';
 import type { DecisionDiagnostics, NavDiagnostics, SurfaceDebugLine } from './surfaceDiagnostics';
-import type { ScreenEdgeBand, Surface, SupportSurfaceKind, TaskbarEdge } from './surfaces';
+import type { ScreenEdgeBand, Surface, SupportSurfaceKind, TaskbarEdge, Underside } from './surfaces';
 import type { AppCategory, WindowInfo, WorldGeometry } from './world';
-import type { AnyEventId, JournalEntry, Mood, PersonalityId, RenderProp, WorldEventSnapshot } from './companion';
+import type { Mood, PersonalityId } from './companion';
 
 /** Discrete stimuli delivered to the simulation since the previous tick. */
 export type SimEvent =
@@ -50,13 +50,6 @@ export type SimEvent =
   | { type: 'command.sleep' }
   | { type: 'command.wake' }
   | { type: 'command.play' }
-  /**
-   * Living Companion, session-only: hold the world-event schedule (the user paused events from the menu or
-   * panel) / let it run again. A running event winds down gracefully. Never persisted; a new session
-   * starts with events running (settings.companion.events.enabled still governs).
-   */
-  | { type: 'command.eventsPause' }
-  | { type: 'command.eventsResume' }
   | { type: 'lifecycle.quitRequested' }
   // Environment surfaces (v1.1)
   /** An auto-hide (or newly discovered) taskbar slid into view; `surfaceId` names its ledge in env.surfaces. */
@@ -143,15 +136,16 @@ export interface SimEnv {
    */
   laserMode?: boolean;
   /**
-   * The user asked for reduced motion: calmer clips (no long sprints or big jumps by choice), slower
-   * and fewer event props, no flashes. Default false.
+   * The user asked for reduced motion: calmer clips (no long sprints or big jumps by choice), no
+   * flashes. Default false.
    */
   reducedMotion?: boolean;
   /**
-   * Work area of the display the cat is on that a world event may use as its stage, in the same
-   * px as the cat (floor y is its bottom). Absent: the sim derives it from the world geometry.
+   * Open window bottom edges, supplied only while the active character can grip them (absent =
+   * none: the host does not offer undersides), and a live lookup for the one it holds on to.
    */
-  eventStage?: Rect;
+  undersides?: readonly Underside[];
+  getUnderside?: (id: string) => Underside | null;
 }
 
 export type SimSupport =
@@ -160,7 +154,20 @@ export type SimSupport =
   /** Attached to an environmental surface (v1.1): standing on a ledge or clinging to a wall. */
   | { kind: 'surface'; surfaceId: string; surfaceKind: SupportSurfaceKind; orientation: Surface['orientation'] }
   | { kind: 'air' }
-  | { kind: 'held' };
+  | { kind: 'held' }
+  // ---- per-character movement. The host gives these the screen-edge hover dwell (never a click in passing).
+  /**
+   * Flying: hovering anywhere, or a rocket burst. `still` is set only for a hover flyer that has been
+   * resting in one place for a while: the host then treats it like a sitting cat (no hover dwell).
+   * Absent means moving, or only just arrived.
+   */
+  | { kind: 'flight'; mode: 'hover' | 'rocket'; still?: boolean }
+  /** Gripping: a screen side on the way up or down, the top of the screen, or a window's underside. */
+  | { kind: 'hang'; on: 'screenSide' | 'screenTop' | 'underside' }
+  /** Passing through a portal pair. */
+  | { kind: 'portal' }
+  /** Stuck flat against a screen side or the top after a throw. */
+  | { kind: 'stuck' };
 
 export type SimRequest =
   | { type: 'perception'; reason: 'curious' | 'watching' | 'periodic'; focus: Point }
@@ -209,16 +216,17 @@ export interface SimOutput {
   /** One-off procedural sound (only while settings.sound.enabled); the host routes it to one overlay. */
   sound?: CatSoundCue | null;
   // ---- Living Companion render hints, optional ----------------------------------------------
-  /** World-event props to draw (world px; at most MAX_PROPS). Absent or empty: none. */
-  props?: readonly RenderProp[];
   /** The cat's current temporary mood (derived, never persisted). */
   mood?: Mood;
   /** 0..1 how deeply it sleeps (0 just dozing, 1 deep sleep); only meaningful while asleep. */
   sleepDepth?: number;
-  /** The world event that is running, for status displays and the journal; null/absent: none. */
-  worldEvent?: WorldEventSnapshot | null;
-  /** A short event line to write in the journal this tick (the host appends it to the persisted journal; the sim also keeps it). */
-  journalEntry?: JournalEntry | null;
+  // ---- per-character movement (absent for the cat; see CatRenderState) ----------------------------
+  bodyScale?: number;
+  bodyAlpha?: number;
+  stance?: BodyStance;
+  hop?: BodyHop;
+  /** World-space marks, physical px. */
+  effects?: BodyEffectMark[];
 }
 
 export interface CatSimOptions {
@@ -254,15 +262,8 @@ export interface CatSim {
   surfaceDebugLines(): SurfaceDebugLine[];
   /** v1.2: session behaviour profile (kinds, counts, durations; ADR 0003 §11). */
   behaviorProfile(): BehaviorProfileSnapshot;
-  /**
-   * Living Companion: the live status for the Companion page and status displays (ids and numbers
-   * only). nextEventInMs is null while an event runs, events are off or paused, or the schedule is frozen.
-   */
-  companionStatus(): { mood: Mood; event: AnyEventId | null; nextEventInMs: number | null; nearestPersonality: PersonalityId; personalityIsAuto: boolean };
-  /** Living Companion: the persisted journal, oldest first (bounded; a copy). */
-  journal(): readonly JournalEntry[];
-  /** Living Companion: clears the journal and the event history behind it (nothing else); marks the cat dirty. */
-  clearJournal(): void;
+  /** Living Companion: the live status for the Companion page and status displays (ids only). */
+  companionStatus(): { mood: Mood; nearestPersonality: PersonalityId; personalityIsAuto: boolean };
 }
 
 export type CreateCatSim = (opts: CatSimOptions) => CatSim;

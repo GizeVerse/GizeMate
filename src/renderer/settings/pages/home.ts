@@ -1,5 +1,5 @@
 // Home: the active character (live preview, name, what it is), its live status and the everyday
-// controls. The status, call, show/hide, pause, laser and world-event controls are the former
+// controls. The status, call, show/hide, pause and laser controls are the former
 // Companion page, embedded below; quick toggles for touch, sound and calmer motion sit between.
 import { activeCharacterOf, characterCard, displayName, paletteOf } from '../charactersView';
 import type { PageContext, PageView } from '../context';

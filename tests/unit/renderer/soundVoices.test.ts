@@ -149,15 +149,13 @@ const CAT_GOLDEN: Record<string, string> = {
   growl: '5c841425',
   thud: '6dbd0e78',
   squeak: 'a4a131cb',
-  rumble: '09396dec',
   chime: 'd3275f49',
-  splash: 'e7d45981',
 };
 
 describe('the cat voice is unchanged', () => {
   it('matches the golden fingerprints of the original recipes (absent character and "cat" alike)', () => {
     const got: Record<string, string> = {};
-    for (const kind of ['meow', 'chirp', 'trill', 'purr', 'hiss', 'growl', 'thud', 'squeak', 'rumble', 'chime', 'splash'] as const) {
+    for (const kind of ['meow', 'chirp', 'trill', 'purr', 'hiss', 'growl', 'thud', 'squeak', 'chime'] as const) {
       const a = fingerprint(render(kind));
       expect(fingerprint(render(kind, 'cat')), kind).toBe(a);
       got[kind] = a;
@@ -169,7 +167,7 @@ describe('the cat voice is unchanged', () => {
 
 const OTHERS = CHARACTERS.map((c) => c.id).filter((id) => id !== 'cat');
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
-const NEW_CUES = ['chatter', 'yip', 'boing', 'whoo', 'bleep', 'squelch'] as const;
+const NEW_CUES = ['chatter', 'yip', 'boing', 'whoo', 'bleep', 'squelch', 'servo'] as const;
 
 describe('every cue under every character voice', () => {
   it('schedules sources that start at once and stop by the end of the cue', () => {
@@ -187,7 +185,7 @@ describe('every cue under every character voice', () => {
     }
   });
 
-  it('the six new voice cues have six distinct recipes and a gentle envelope (peak <= 0.6)', () => {
+  it('the character voice cues have distinct recipes and a gentle envelope (peak <= 0.6)', () => {
     const fingerprints = new Set<string>();
     for (const kind of NEW_CUES) {
       const a = render(kind);
@@ -199,7 +197,7 @@ describe('every cue under every character voice', () => {
       expect(env.length, kind).toBeGreaterThanOrEqual(1);
       for (const e of env) for (const [, v] of e.params.gain!.events) expect(v, kind).toBeLessThanOrEqual(0.6);
     }
-    expect(fingerprints.size).toBe(6);
+    expect(fingerprints.size).toBe(NEW_CUES.length);
   });
 });
 

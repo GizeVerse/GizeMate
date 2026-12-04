@@ -213,7 +213,7 @@ describe('sound player', () => {
     }
   });
 
-  it("the world's cues (squeak, rumble, chime, splash) are short, soft and never louder than the cat's own loudest", () => {
+  it("the squeak and chime voices are short, soft and never louder than the cat's own loudest", () => {
     /** Highest level any gain stage of the cue reaches, apart from the final output gain (which carries the user's volume). */
     const peak = (kind: SoundCue): number => {
       const r = rig();
@@ -221,22 +221,19 @@ describe('sound player', () => {
       const a = r.fake();
       return Math.max(...a.gains.filter((g) => !g.outs.includes(a.destination)).map((g) => g.gain.peak()));
     };
-    const world: SoundCue[] = ['squeak', 'rumble', 'chime', 'splash'];
-    const own = SOUND_CUES.filter((k) => !world.includes(k));
+    const gentle: SoundCue[] = ['squeak', 'chime'];
+    const own = SOUND_CUES.filter((k) => !gentle.includes(k));
     const loudestOwn = Math.max(...own.map(peak));
-    for (const kind of world) {
+    for (const kind of gentle) {
       expect(peak(kind), kind).toBeLessThanOrEqual(0.6);
       expect(peak(kind), kind).toBeLessThanOrEqual(loudestOwn);
       expect(CUE_DURATION_S[kind], kind).toBeLessThanOrEqual(1);
       expect(CUE_DURATION_S[kind], kind).toBeGreaterThan(0.1);
     }
-    // The rumble is the one to be careful with: low and gentle, never a sudden jolt.
-    expect(CUE_DURATION_S.rumble).toBeLessThanOrEqual(0.9);
-    expect(peak('rumble')).toBeLessThanOrEqual(0.55);
   });
 
-  it('every cue of the world set has a synthesized voice that sounds when played (the context gets sources)', () => {
-    for (const kind of ['squeak', 'rumble', 'chime', 'splash'] as const) {
+  it('the squeak and the chime have a synthesized voice that sounds when played (the context gets sources)', () => {
+    for (const kind of ['squeak', 'chime'] as const) {
       const r = rig();
       r.player.play(cue(kind, 1000, 1), 1000);
       expect(r.fake().sources.length, kind).toBeGreaterThanOrEqual(1);

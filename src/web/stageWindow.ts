@@ -1,18 +1,17 @@
-// The floating cat's "stage" (Living Companion): world events put small props on the floor away from
-// the cat, and the laser dot can sit anywhere the cat's touch window or the app's own window reported
-// a pointer. The visual window is normally only the cat and its margins (overlaySurface.ts), so for
-// as long as props or the dot exist it widens into one wide, short strip that holds the cat, the
-// props and the dot, and shrinks back once they are gone.
+// The floating cat's "stage" (Living Companion): the laser dot can sit anywhere the cat's touch window
+// or the app's own window reported a pointer. The visual window is normally only the cat and its
+// margins (overlaySurface.ts), so for as long as the dot exists it widens into one wide, short strip
+// that holds the cat and the dot, and shrinks back once the dot is gone.
 //
 // Rules, all in screen dp (the world's own unit on this host):
-// - the stage is the union of the cat's normal window, the padded props and dot bounds and some slack,
-//   with everything but the cat's own window clipped to the physical screen (the normal window may
-//   hang over an edge, so it is never cut);
-// - it is STICKY: while props exist it only grows, and a frame whose needs already fit changes
-//   nothing, so the window is not re-placed (and the origin does not move) while the cat and the props
+// - the stage is the union of the cat's normal window, the padded dot bounds and some slack, with
+//   everything but the cat's own window clipped to the physical screen (the normal window may hang
+//   over an edge, so it is never cut);
+// - it is STICKY: while the dot exists it only grows, and a frame whose needs already fit changes
+//   nothing, so the window is not re-placed (and the origin does not move) while the cat and the dot
 //   wander inside it. Slack makes the few growth steps rare;
-// - it shrinks back only after the props and the dot have been gone for STAGE_HOLD_MS (so a quick
-//   succession of events does not thrash the WindowManager), or at once when the cat has left it;
+// - it shrinks back only after the dot has been gone for STAGE_HOLD_MS (so a quick on and off does
+//   not thrash the WindowManager), or at once when the cat has left it;
 // - the window's origin moves only when the stage appears, grows to the left or top, or disappears:
 //   `reorigin` says so, and the host forces a snap on that frame because every overlay-local
 //   coordinate shifts with the origin (overlayDisplay.ts);
@@ -23,11 +22,11 @@
 import type { Rect } from '../shared/geometry';
 import { STAGE_MAX_H_DP, STAGE_MAX_W_DP } from './floatingProtocol';
 
-/** Room around the props' and the dot's own bounds, dp. */
+/** Room around the dot's own bounds, dp. */
 export const STAGE_PAD_DP = 12;
-/** Extra room added in every direction when the stage has to grow, dp: so the next few steps of the cat or a prop fit already. */
+/** Extra room added in every direction when the stage has to grow, dp: so the next few steps of the cat or the dot fit already. */
 export const STAGE_SLACK_DP = 96;
-/** The stage lingers this long after the last prop and the dot are gone, ms. */
+/** The stage lingers this long after the dot is gone, ms. */
 export const STAGE_HOLD_MS = 1500;
 
 const EPS = 1e-6;
@@ -113,7 +112,7 @@ export interface StageInput {
   now: number;
   /** The cat's normal window (windowRectFor), whole device pixels. */
   catWin: Rect;
-  /** Props bounds and the laser dot's bounds, world dp; null or invalid entries are ignored. */
+  /** The laser dot's bounds (anything else to hold), world dp; null or invalid entries are ignored. */
   extras: readonly (Rect | null | undefined)[];
   /** The physical screen, dp: {0, 0, width, height}. */
   screen: Rect;
@@ -152,7 +151,7 @@ export function createStageTracker(holdMs: number = STAGE_HOLD_MS): StageTracker
         if (stage && containsRect(stage, need)) {
           rect = stage;
         } else {
-          // Grow with slack, never shrink while props exist.
+          // Grow with slack, never shrink while there is something to hold.
           const roomy = stageNeed(catWin, input.extras, screen, STAGE_PAD_DP + STAGE_SLACK_DP);
           const catRoom = intersectRects(growRect(catWin, STAGE_SLACK_DP), screen);
           const target = unionRects([stage, roomy, catRoom, catWin]) ?? catWin;

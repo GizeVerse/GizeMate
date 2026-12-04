@@ -22,6 +22,7 @@ const OVERLAY_STATS: OverlayInteractionStats = {
   ignoreToggles: 250,
   recreates: 0,
   staleRegionDenials: 5,
+  routingRepairs: 1,
 };
 
 const GUARD_STATS: ClickGuardStats = {
@@ -135,9 +136,7 @@ describe('host debug state: guard stats, lifecycle and the overlay counters (F8)
       },
       surfaceDebugLines: () => [],
       behaviorProfile: () => emptyBehaviorProfile(0),
-      companionStatus: () => ({ mood: 'happy', event: null, nextEventInMs: null, nearestPersonality: 'calm', personalityIsAuto: true }),
-      journal: () => [],
-      clearJournal: () => undefined,
+      companionStatus: () => ({ mood: 'happy', nearestPersonality: 'calm', personalityIsAuto: true }),
     } as unknown as CatSim;
     const overlays: HostOverlays = {
       render: () => undefined,

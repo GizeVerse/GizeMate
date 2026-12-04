@@ -1,4 +1,4 @@
-// The GizeCat web host's shared facts, in one place (1.4.0):
+// The GizeMate web host's shared facts, in one place (1.4.0):
 // - WEB_CSP: the page's Content-Security-Policy. src/web/index.html carries it as a meta tag
 //   (scripts/build.mjs fails a production build whose meta differs), scripts/serve-web.mjs sends it
 //   as a header, and tests/web/web.spec.ts checks both.

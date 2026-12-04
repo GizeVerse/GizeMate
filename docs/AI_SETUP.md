@@ -1,6 +1,6 @@
 # Optional AI vision — setup
 
-Desktop Cat is complete without AI. The optional AI mode lets the cat react to a *coarse description* of part of your screen (scene type, energy, interest, and one of eight allowed reactions). It never controls your PC: the model's answer is validated against a strict schema and can only pick among `ignore, watch, approach, play, startle, sit_nearby, sleep, groom`.
+GizeMate is complete without AI. The optional AI mode lets the cat react to a *coarse description* of part of your screen (scene type, energy, interest, and one of eight allowed reactions). It never controls your PC: the model's answer is validated against a strict schema and can only pick among `ignore, watch, approach, play, startle, sit_nearby, sleep, groom`.
 
 ## 1. Opt in
 
@@ -16,10 +16,10 @@ Defaults once enabled: at most one AI request every 2 minutes and 12 per hour, o
    ```
    ollama pull qwen3-vl:4b-instruct
    ```
-   (Other vision models such as `gemma3:4b`, `qwen2.5vl:3b` or `granite3.2-vision` also work. Desktop Cat never downloads models itself.)
+   (Other vision models such as `gemma3:4b`, `qwen2.5vl:3b` or `granite3.2-vision` also work. GizeMate never downloads models itself.)
 2. Provider **Ollama**, base URL `http://127.0.0.1:11434`, click **List models**, pick the model, **Test connection** (the test sends a synthetic picture, never your screen).
 
-Ollama also offers *cloud* models (names ending in `-cloud`, or aliases of them). Those forward the image to ollama.com: Desktop Cat treats any model it cannot confirm as local as **cloud** and refuses to use it unless you enable **Allow cloud processing**.
+Ollama also offers *cloud* models (names ending in `-cloud`, or aliases of them). Those forward the image to ollama.com: GizeMate treats any model it cannot confirm as local as **cloud** and refuses to use it unless you enable **Allow cloud processing**.
 
 ### OpenAI-compatible local server (LM Studio, llama.cpp `llama-server`, vLLM)
 

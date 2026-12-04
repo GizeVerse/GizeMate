@@ -1,4 +1,4 @@
-; Desktop Cat — NSIS customisations (included by electron-builder).
+; GizeMate — NSIS customisations (included by electron-builder).
 ; 1.4.0: the ARM64 installer also stops on PCs that are not Windows on Arm (customInit, at the end).
 ;
 ; On a real uninstall (not an upgrade: electron-builder runs the old uninstaller with

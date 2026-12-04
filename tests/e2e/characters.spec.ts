@@ -1,5 +1,5 @@
 // GizeMate 1.6.0 live validation: the real Electron app (own temp userData, test hooks, no installer, no
-// installed app, no owner data) runs each of the seven characters in the real transparent overlay. Default-on.
+// installed app, no owner data) runs each of the eight characters in the real transparent overlay. Default-on.
 //   node scripts/with-lock.mjs gm-chars -- npx playwright test tests/e2e/characters.spec.ts
 // Every test seeds its own settings.json in a fresh temp userData (the fixture), so the single-instance lock
 // and the owner's data are never involved. Surfaces are restricted to the app's own pid, so no window of the
@@ -164,7 +164,9 @@ async function drawnBounds(page: Page): Promise<Drawn | null> {
 
 /**
  * Up to 6x5 points on the visible body: in each cell of a grid over the drawn bounding box, the opaque pixel nearest the
- * cell centre (alpha over 200, so soft shadow and outline fringe are left out). Overlay DIP.
+ * cell centre (alpha over 200 of an opaque body, so soft shadow and outline fringe are left out). A body drawn
+ * translucent (the ghost fades down to a third, and its drawing fades further in places) is held to the same share of
+ * its own opacity, read off the canvas: the alpha nine painted pixels in ten stay under. Overlay DIP.
  */
 async function bodySamples(page: Page, d: Drawn): Promise<Point[]> {
   const script = `((b) => {
@@ -174,6 +176,11 @@ async function bodySamples(page: Page, d: Drawn): Promise<Point[]> {
     const x0 = Math.floor(b.x0 * k), y0 = Math.floor(b.y0 * k);
     const w = Math.ceil((b.x1 - b.x0) * k), h = Math.ceil((b.y1 - b.y0) * k);
     const data = ctx.getImageData(x0, y0, w, h).data;
+    const painted = [];
+    for (let i = 3; i < data.length; i += 4) if (data[i] > 8) painted.push(data[i]);
+    painted.sort((a, z) => a - z);
+    const own = painted.length ? painted[Math.floor(painted.length * 0.9)] : 255;
+    const min = Math.min(200, Math.floor((own * 200) / 255));
     const out = [];
     const nx = 6, ny = 5;
     for (let j = 0; j < ny; j++) {
@@ -182,7 +189,7 @@ async function bodySamples(page: Page, d: Drawn): Promise<Point[]> {
         let best = null, bestD = Infinity;
         for (let y = Math.floor((j * h) / ny); y < Math.floor(((j + 1) * h) / ny); y++) {
           for (let x = Math.floor((i * w) / nx); x < Math.floor(((i + 1) * w) / nx); x++) {
-            if (data[(y * w + x) * 4 + 3] > 200) {
+            if (data[(y * w + x) * 4 + 3] > min) {
               const dd = (x - cx) * (x - cx) + (y - cy) * (y - cy);
               if (dd < bestD) { bestD = dd; best = { x, y }; }
             }
@@ -333,11 +340,26 @@ async function mapHitRegion(app: ElectronApplication, g: Geom, d: Drawn, light =
 }
 
 /**
+ * At rest where it can be measured: a resting pose on the floor with no ground speed (a crawling slime shows its resting
+ * clip while it creeps), or a hover flyer the product itself reports as resting in the air (support.still: it then takes
+ * the mouse at once, like a sitting cat), and none of the marks it leaves behind still on the canvas (a slime's trail is
+ * drawn on the same canvas but is by design not part of the body, so not part of the clickable region either). A
+ * character on its way somewhere is not at rest, even in the pause between two hops.
+ */
+function atRest(o: SimOutput): boolean {
+  const standing = o.support.kind === 'floor' && o.speed < 0.05;
+  const hovering = o.support.kind === 'flight' && o.support.mode === 'hover' && o.support.still === true;
+  return RESTING.has(o.clip) && !PHYSICAL.has(o.state) && !UNDER_WAY.has(o.state) && (standing || hovering) && o.stance !== 'crawl' && !o.effects?.length;
+}
+const RESTING = new Set(['sit', 'loaf', 'stand', 'sleep', 'groom']);
+const UNDER_WAY = new Set(['walking', 'running', 'chasingCursor', 'playing']);
+
+/**
  * Brings the character to rest and slows the sim to x0.1 so it stays where it is while the hit region is probed.
  * (A paused host is deliberately never interactive: catHost 'blocked' while paused, so pause cannot be used here.)
  */
 async function holdStill(app: ElectronApplication, awayFromX?: number): Promise<SimOutput> {
-  const resting = new Set(['sit', 'loaf', 'stand', 'sleep', 'groom']);
+  let last: SimOutput | null = null;
   for (let attempt = 0; attempt < 6; attempt++) {
     await hook(app, 'setTimeScale', 8);
     const t0 = Date.now();
@@ -345,7 +367,7 @@ async function holdStill(app: ElectronApplication, awayFromX?: number): Promise<
       const o = await hook(app, 'getSimOutput');
       // With awayFromX the character must rest at another place (>160 px from it; >60 px after 60 s of waiting).
       const far = awayFromX === undefined || Math.abs((o?.x ?? awayFromX) - awayFromX) > (Date.now() - t0 < 60_000 ? 160 : 60);
-      if (o && far && resting.has(o.clip) && !PHYSICAL.has(o.state) && o.support.kind === 'floor') break;
+      if (o && far && atRest(o)) break;
       await sleep(100);
     }
     await hook(app, 'setTimeScale', 0.1);
@@ -353,11 +375,59 @@ async function holdStill(app: ElectronApplication, awayFromX?: number): Promise<
     for (let i = 0; i < 6; i++) {
       await sleep(300);
       const out = await hook(app, 'getSimOutput');
-      if (out && prev && Math.abs(out.x - prev.x) < 1 && Math.abs(out.y - prev.y) < 1 && out.clip === prev.clip) return out;
+      last = out;
+      if (out && prev && atRest(out) && Math.abs(out.x - prev.x) < 1 && Math.abs(out.y - prev.y) < 1 && out.clip === prev.clip) return out;
       prev = out;
     }
   }
-  throw new Error('the character kept moving');
+  throw new Error(`the character kept moving: ${JSON.stringify(last && { state: last.state, clip: last.clip, speed: last.speed, support: last.support, stance: last.stance, marks: last.effects?.length ?? 0 })}`);
+}
+
+interface Measured {
+  still: SimOutput;
+  g: Geom;
+  body: Drawn;
+  hit: HitMap;
+  share: Awaited<ReturnType<typeof clickableShare>>;
+}
+
+/** An edge of the drawn box moved further than breathing or a tail flick moves it: the body took another shape. */
+function reshaped(before: Drawn, after: Drawn): boolean {
+  const slackX = Math.max(8, 0.12 * (before.x1 - before.x0));
+  const slackY = Math.max(8, 0.12 * (before.y1 - before.y0));
+  return Math.abs(after.x0 - before.x0) > slackX || Math.abs(after.x1 - before.x1) > slackX || Math.abs(after.y0 - before.y0) > slackY || Math.abs(after.y1 - before.y1) > slackY;
+}
+
+/**
+ * Hit region and clickable share of the body at rest. A measurement means something only while the body stays where and
+ * as it was drawn, and probing takes tens of seconds: when the character set off during it (more than 2 DIP, off its rest
+ * support, or leaving marks again) or took another shape (the slime flattening or rising) the measurement is reported as
+ * discarded and taken again. The overlay must never take the mouse far from the body, in discarded measurements too.
+ */
+async function measureAtRest(app: ElectronApplication, info: TestInfo, id: string, label: string, light: boolean, awayFromX?: number): Promise<Measured> {
+  const discarded: unknown[] = [];
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const still = await holdStill(app, awayFromX);
+    const g = await geom(app);
+    const d = await drawnBounds(g.page);
+    expect(d, 'the overlay renderer painted something (the render snapshot reached it)').not.toBeNull();
+    const body = d as Drawn;
+    await shoot(app, id, label);
+    const hit = await mapHitRegion(app, g, body, light);
+    const share = await clickableShare(app, g, await bodySamples(g.page, body), hit.latencyMs);
+    const after = await hook(app, 'getSimOutput');
+    const drawnAfter = await drawnBounds(g.page);
+    expect(hit.farHits, 'the overlay never takes the mouse far from the body').toBe(0);
+    const movedDip = after ? Math.hypot(after.x - still.x, after.y - still.y) / g.scale : Infinity;
+    const resting = after !== null && !after.effects?.length && after.stance !== 'crawl' && (after.support.kind === 'floor' || (after.support.kind === 'flight' && after.support.still === true));
+    const sameShape = drawnAfter !== null && !reshaped(body, drawnAfter);
+    if (movedDip <= 2 && resting && sameShape) {
+      if (discarded.length > 0) record(info, `${id} ${label}: measurements discarded because the body set off or changed shape`, discarded);
+      return { still, g, body, hit, share };
+    }
+    discarded.push({ movedDip: Math.round(movedDip), sameShape, state: after?.state, clip: after?.clip, support: after?.support, marks: after?.effects?.length ?? 0, share: share.share });
+  }
+  throw new Error(`${id} ${label}: the character never stayed still for a whole measurement: ${JSON.stringify(discarded)}`);
 }
 
 /** The share of the given body points (overlay DIP) at which the overlay takes the mouse, and which ones do not. */
@@ -420,8 +490,8 @@ test.describe('GizeMate characters in the real overlay (app REAL, pointer input 
     // ---- render, geometry, hit region, persistence ---------------------------------------------------------
     test(`${id}: runs as the active character, the overlay draws it, the hit region follows the body`, async ({ userData }, info) => {
       test.setTimeout(480_000);
-      // No world events and no emote bubbles: props and bubbles are drawn on the same canvas but are (by design) not part of the hit region.
-      const { app } = await boot(userData, id, {}, { companion: { events: { enabled: false } }, appearance: { emotes: false } });
+      // No emote bubbles: they are drawn on the same canvas but are (by design) not part of the hit region.
+      const { app } = await boot(userData, id, {}, { appearance: { emotes: false } });
       try {
         expect((await hook(app, 'getSettings')).general.activeCharacter).toBe(id);
         await hook(app, 'saveNow');
@@ -445,12 +515,8 @@ test.describe('GizeMate characters in the real overlay (app REAL, pointer input 
         expect((await hook(app, 'interactionStats')).interactive).toBe(false);
 
         // Stand still, draw, measure.
-        const still = await holdStill(app);
-        const g = await geom(app);
-        const d = await drawnBounds(g.page);
-        expect(d, 'the overlay renderer painted something (the render snapshot reached it)').not.toBeNull();
-        const body = d as Drawn;
-        const shot = await shoot(app, id, 'idle');
+        const { still, g, body, hit, share } = await measureAtRest(app, info, id, 'idle', false);
+        const shot = path.join(SHOTS, `${id}-idle.png`);
         const module = getCharacter(id);
         const sizeDip = { w: Math.round(body.x1 - body.x0), h: Math.round(body.y1 - body.y0) };
         // Size: the drawn body is within a sane factor of the module's nominal footprint (settings size 1.0 default).
@@ -470,9 +536,6 @@ test.describe('GizeMate characters in the real overlay (app REAL, pointer input 
         expect(cpx.y).toBeGreaterThan(sb.y - 40);
         expect(cpx.y).toBeLessThan(sb.y + sb.height + 40);
 
-        const hit = await mapHitRegion(app, g, body);
-        const samples = await bodySamples(g.page, body);
-        const share = await clickableShare(app, g, samples, hit.latencyMs);
         await shootHitMap(app, id, 'idle-hitmap', [...hit.hits.map((q) => toLocal(g, q)), ...share.hitPts], [...hit.grid.filter((q) => !hit.hits.includes(q)).map((q) => toLocal(g, q)), ...share.misses], body);
         const drawnPx: Rect = { x: toPx(g, body.x0, body.y0).x, y: toPx(g, body.x0, body.y0).y, width: Math.round((body.x1 - body.x0) * g.scale), height: Math.round((body.y1 - body.y0) * g.scale) };
         record(info, `${id} geometry`, { shot, drawnDip: sizeDip, drawnPx, simBoundsPx: sb, hitBboxPx: hit.bbox, hitPoints: hit.hits.length, misses: hit.misses, latencyMs: hit.latencyMs, farHits: `${hit.farHits}/${hit.farProbed}`, nominal: module.body });
@@ -497,18 +560,12 @@ test.describe('GizeMate characters in the real overlay (app REAL, pointer input 
 
         // The hit region moves with the character: let it walk somewhere else, rest there, and measure again.
         await hook(app, 'setTimeScale', 10);
-        await holdStill(app, still.x);
-        const g2 = await geom(app);
-        const d2 = await drawnBounds(g2.page);
-        expect(d2).not.toBeNull();
-        const body2 = d2 as Drawn;
+        const { g: g2, body: body2, hit: hit2, share: share2 } = await measureAtRest(app, info, id, 'moved', true, still.x);
         expect(Math.abs(body2.cx - body.cx), 'the drawn body moved (DIP)').toBeGreaterThan(40);
         edgeCheck(info, id, 'after moving', body2, g2.ov.bounds.width);
-        const hit2 = await mapHitRegion(app, g2, body2, true);
-        const share2 = await clickableShare(app, g2, await bodySamples(g2.page, body2), hit2.latencyMs);
         await shootHitMap(app, id, 'moved-hitmap', [...hit2.hits.map((q) => toLocal(g2, q)), ...share2.hitPts], [...hit2.grid.filter((q) => !hit2.hits.includes(q)).map((q) => toLocal(g2, q)), ...share2.misses], body2);
+        expect(share2.probed, 'body sample points found after moving').toBeGreaterThanOrEqual(8);
         expect(share2.share, `share of the visible body that is clickable after moving: ${JSON.stringify(share2.misses)}`).toBeGreaterThan(0.55);
-        await shoot(app, id, 'moved');
         record(info, `${id} geometry after moving`, { drawnCx: [Math.round(body.cx), Math.round(body2.cx)], hitBbox: hit2.bbox, farHits: hit2.farHits });
         expect(hit2.centroidHit).toBe(true);
         expect(hit2.farHits).toBe(0);
@@ -611,16 +668,16 @@ test.describe('GizeMate characters in the real overlay (app REAL, pointer input 
         const stable = async (): Promise<SimOutput> => {
           for (let i = 0; i < 100; i++) {
             const o = await hook(app, 'getSimOutput');
-            if (o && o.visible && o.state !== 'sleeping' && o.state !== 'wakingUp' && !PHYSICAL.has(o.state) && (o.support.kind === 'floor' || (o.support.kind === 'surface' && o.support.orientation !== 'wall'))) return o;
+            if (o && o.visible && o.state !== 'sleeping' && o.state !== 'wakingUp' && !PHYSICAL.has(o.state) && (o.support.kind === 'floor' || o.support.kind === 'flight' || (o.support.kind === 'surface' && o.support.orientation !== 'wall'))) return o;
             await sleep(200);
           }
           const o = await hook(app, 'getSimOutput');
           throw new Error(`the character did not settle on the floor or a ledge: ${JSON.stringify({ state: o?.state, clip: o?.clip, support: o?.support })}`);
         };
         await stable();
-        const counters = async (): Promise<{ pets: number; clicks: number }> => {
+        const counters = async (): Promise<{ pets: number; clicks: number; throws: number }> => {
           await hook(app, 'saveNow');
-          const raw = readEnvelope(characterStateFile(userData, id)) as { companion?: { memory: { counters: { pets: number; clicks: number } } }; memory?: { counters: { pets: number; clicks: number } } };
+          const raw = readEnvelope(characterStateFile(userData, id)) as { companion?: { memory: { counters: { pets: number; clicks: number; throws: number } } }; memory?: { counters: { pets: number; clicks: number; throws: number } } };
           return (raw.companion?.memory ?? raw.memory!).counters;
         };
         const press0 = (await hook(app, 'interactionStats')).overlay?.presses ?? 0;
@@ -682,6 +739,7 @@ test.describe('GizeMate characters in the real overlay (app REAL, pointer input 
               if (gap > 0) await sleep(gap);
             }
           };
+          const throwsBefore = (await counters()).throws;
           await step({ x: c.x, y: c.y - 30 * g.scale }, 3, 20);
           // held within 1.5 s
           let held: SimOutput | null = null;
@@ -709,10 +767,13 @@ test.describe('GizeMate characters in the real overlay (app REAL, pointer input 
           }
           expect(Math.abs(mid.x - c.x), 'the character followed the drag').toBeGreaterThan(60);
           if (kind === 'drag') await shoot(app, id, 'held');
+          // Where the sim holds it just before the release (the flick below sends no cursor to the host).
+          const heldAt = (await hook(app, 'getSimOutput')) as SimOutput;
+          let side = 0;
           let released = false;
           if (kind === 'throw') {
             // flick: fast moves (>> 1100 DIP/s), no hook call in between
-            const side = p.x < g.ov.boundsPx.x + g.ov.boundsPx.width / 2 ? 1 : -1;
+            side = p.x < g.ov.boundsPx.x + g.ov.boundsPx.width / 2 ? 1 : -1;
             const end = { x: Math.min(g.ov.boundsPx.x + g.ov.boundsPx.width - 12, Math.max(g.ov.boundsPx.x + 12, p.x + side * 450 * g.scale)), y: Math.max(g.ov.boundsPx.y + 12, p.y - 300 * g.scale) };
             const from = p;
             // Eight moves scheduled one frame (16 ms) apart by timers, then the release at the end of the same schedule. They are
@@ -732,21 +793,32 @@ test.describe('GizeMate characters in the real overlay (app REAL, pointer input 
           await hook(app, 'injectCursor', p);
           const delivered = deliveredReleaseSpeed(await g.page.evaluate<Array<{ k: string; t: number; x: number; y: number }>>(DELIVERED_TAKE));
           if (kind === 'throw') record(info, `${id} flick as delivered`, delivered);
-          let fell = 0;
-          const t0 = Date.now();
-          while (Date.now() - t0 < 9000 && fell === 0) {
+          const fallsSince = async (): Promise<{ thrown: number; dropped: number }> => {
             const prof = await hook(app, 'getBehaviorProfile');
             const by = prof.falls.byCause as Record<string, number>;
             const b0 = before.falls.byCause as Record<string, number>;
-            fell = (by['thrown'] ?? 0) - (b0['thrown'] ?? 0) + ((by['dropped'] ?? 0) - (b0['dropped'] ?? 0));
-            if (fell === 0) await sleep(100);
-          }
-          expect(fell, `${kind}: the release became a fall (thrown or dropped)`).toBeGreaterThanOrEqual(1);
+            return { thrown: (by['thrown'] ?? 0) - (b0['thrown'] ?? 0), dropped: (by['dropped'] ?? 0) - (b0['dropped'] ?? 0) };
+          };
+          const throwsCounted = async (): Promise<number> => (await counters()).throws - throwsBefore;
           let thrown = 0;
-          if (kind === 'throw') {
-            const prof = await hook(app, 'getBehaviorProfile');
-            thrown = ((prof.falls.byCause as Record<string, number>)['thrown'] ?? 0) - ((before.falls.byCause as Record<string, number>)['thrown'] ?? 0);
+          if (module.movement?.flight?.kind === 'hover') {
+            thrown = await releasedFlyer(app, info, id, kind, heldAt, side, g.scale, throwsCounted);
+            expect(await fallsSince(), `${kind}: a flyer never falls`).toEqual({ thrown: 0, dropped: 0 });
+          } else {
+            // A sticky body may cling to a screen side or the top instead of falling (thrown against it, or set down beside it).
+            const clung = module.movement?.stick !== undefined && (await releasedSticky(app, info, id, kind, g, fallsSince));
+            if (!clung) {
+              const t0 = Date.now();
+              let f = await fallsSince();
+              while (Date.now() - t0 < 9000 && f.thrown + f.dropped === 0) {
+                await sleep(100);
+                f = await fallsSince();
+              }
+              expect(f.thrown + f.dropped, `${kind}: the release became a fall (thrown or dropped)`).toBeGreaterThanOrEqual(1);
+            }
+            if (kind === 'throw') thrown = clung ? await throwsCounted() : (await fallsSince()).thrown;
           }
+          if (kind === 'drag') expect(await throwsCounted(), 'a slow drag released is a drop, not a throw').toBe(0);
           await hook(app, 'injectCursor', null);
           await recovered(app, `after ${kind}`);
           const s = await hook(app, 'interactionStats');
@@ -787,10 +859,10 @@ test.describe('GizeMate characters in the real overlay (app REAL, pointer input 
       }
     });
 
-    // ---- laser mode and world events ------------------------------------------------------------------------
-    test(`${id}: laser mode chases but never hunts or catches, and a world event makes it react`, async ({ userData }, info) => {
+    // ---- laser mode -----------------------------------------------------------------------------------------
+    test(`${id}: laser mode chases but never hunts or catches`, async ({ userData }, info) => {
       test.setTimeout(240_000);
-      const { app } = await boot(userData, id, {}, { companion: { events: { enabled: true, rare: false, pace: 2 } } });
+      const { app } = await boot(userData, id);
       try {
         const module = getCharacter(id);
         // --- laser ---
@@ -841,41 +913,6 @@ test.describe('GizeMate characters in the real overlay (app REAL, pointer input 
         await hook(app, 'injectCursor', null);
         expect((await hook(app, 'runAction', 'stopLaserMode')) as { ok: boolean }).toMatchObject({ ok: true });
 
-        // --- world event through the real event engine (the schedule runs at x20 until one starts) ---
-        await hook(app, 'setTimeScale', 20);
-        let started: SimOutput | null = null;
-        const tEv = Date.now() + 100_000;
-        while (Date.now() < tEv && !started) {
-          const o = await hook(app, 'getSimOutput');
-          if (o?.worldEvent) started = o;
-          else await sleep(60);
-        }
-        expect(started, 'a world event started within 100 s of wall time').not.toBeNull();
-        await hook(app, 'setTimeScale', 3);
-        const evId = (started as SimOutput).worldEvent!.id;
-        const evClips = new Set<string>();
-        const evStates = new Set<string>();
-        let props = 0;
-        let shot = false;
-        const tObs = Date.now() + 30_000;
-        while (Date.now() < tObs) {
-          const o = await hook(app, 'getSimOutput');
-          if (!o) break;
-          if (o.worldEvent) {
-            evClips.add(o.clip);
-            evStates.add(o.state);
-            props = Math.max(props, o.props?.length ?? 0);
-            if (!shot && (o.props?.length ?? 0) > 0) {
-              shot = true;
-              await shoot(app, id, `event-${evId}`);
-            }
-          } else if (evClips.size > 0) break;
-          await sleep(120);
-        }
-        record(info, `${id} world event`, { event: evId, clips: [...evClips], states: [...evStates], maxProps: props });
-        expect(evClips.size, `the character was observed during the event ${evId}`).toBeGreaterThan(0);
-        expect(props, 'the event drew props (they reach the overlay renderer through the snapshot)').toBeGreaterThan(0);
-        expect(evClips.size + evStates.size, 'clips or states changed during the event').toBeGreaterThanOrEqual(2);
         expect(await logProblems(app)).toEqual({ warn: 0, error: 0 });
       } finally {
         await hook(app, 'injectCursor', null).catch(() => undefined);
@@ -925,8 +962,8 @@ test.describe('GizeMate characters in the real overlay (app REAL, pointer input 
     });
   }
 
-  // ---- switching through all seven characters, three times ----------------------------------------------------
-  test('switching A->B->...->cat through all seven characters three times: saved, uncorrupted, one overlay, no leaks', async ({ userData }, info) => {
+  // ---- switching through all the characters, three times ----------------------------------------------------
+  test('switching A->B->...->cat through all the characters three times: saved, uncorrupted, one overlay, no leaks', async ({ userData }, info) => {
     test.setTimeout(420_000);
     const { app } = await boot(userData, 'cat');
     try {
@@ -1029,15 +1066,16 @@ test.describe('GizeMate characters in the real overlay (app REAL, pointer input 
       expect(s3.ipcMain).toEqual(s1.ipcMain);
       expect(s3.windows).toBe(s1.windows);
       expect(s3.windowListeners).toEqual(s1.windowListeners);
-      // Active timers do not accumulate (a leaked tick or poll timer per swap would add 14 by cycle 3).
+      // Active timers do not accumulate (a leaked tick or poll timer per swap would add two per character by cycle 3).
       expect(s3.timeouts as number, 'active timeouts after 3 cycles vs after 1').toBeLessThanOrEqual((s1.timeouts as number) + 3);
       // Only one host ticks: ticks of the live host (it restarted at each swap) are plausible for its age, not doubled.
       const problems = await logProblems(app);
       expect(problems, (await problemLines(app)).join('\n')).toEqual({ warn: 0, error: 0 });
-      expect(swaps).toBe(21);
+      expect(new Set(order), 'every character is switched to').toEqual(new Set(CHARACTER_IDS));
+      expect(swaps, 'every character, three times').toBe(3 * CHARACTER_IDS.length);
       expect((await hook(app, 'getHostDebug')).tickErrors).toBe(0);
       const delay = await hook(app, 'eventLoopDelay');
-      record(info, 'event loop after 21 swaps', delay);
+      record(info, `event loop after ${swaps} swaps`, delay);
     } finally {
       await quitApp(app).catch(() => undefined);
     }
@@ -1152,6 +1190,77 @@ function overlayCount(app: ElectronApplication): number {
 function readSettingsActive(userData: string): string | null {
   const s = JSON.parse(fs.readFileSync(path.join(userData, 'settings.json'), 'utf8')) as { general?: { activeCharacter?: string } };
   return s.general?.activeCharacter ?? null;
+}
+
+/**
+ * A hover flyer let go of (the ghost): it never falls. Thrown, it coasts along the throw; set down, it stays about where
+ * it was let go. Either way it is flying under its own power at once and comes to rest in the air again (support.still).
+ * Returns 1 when the sim counted a throw, else 0.
+ */
+async function releasedFlyer(app: ElectronApplication, info: TestInfo, id: string, kind: 'drag' | 'throw', heldAt: SimOutput, side: number, scale: number, throwsCounted: () => Promise<number>): Promise<number> {
+  const track: Array<{ t: number; x: number; y: number; support: string; clip: string }> = [];
+  const t0 = Date.now();
+  while (Date.now() - t0 < 1500) {
+    const o = await hook(app, 'getSimOutput');
+    if (o && o.state !== 'held') track.push({ t: Date.now() - t0, x: Math.round((o.x - heldAt.x) / scale), y: Math.round((o.y - heldAt.y) / scale), support: o.support.kind === 'flight' ? `flight:${o.support.mode}` : o.support.kind, clip: o.clip });
+    await sleep(50);
+  }
+  const thrown = (await throwsCounted()) > 0 ? 1 : 0;
+  record(info, `${id} ${kind} release (flyer), offset from where it was held (DIP)`, { thrown, side, track: track.filter((_, i) => i % 3 === 0) });
+  expect(track.length, `${kind}: the sim let go of it`).toBeGreaterThan(5);
+  expect([...new Set(track.map((s) => s.support))], `${kind}: from the release on it hovers (never airborne, never on the floor)`).toEqual(['flight:hover']);
+  if (kind === 'drag') {
+    const first = track[0] as { x: number; y: number };
+    expect(Math.hypot(first.x, first.y), 'set down, it stays about where it was let go').toBeLessThan(100);
+  } else if (thrown > 0) {
+    expect(Math.max(...track.map((s) => s.x * side)), 'thrown, it coasts along the throw').toBeGreaterThan(100);
+    expect(Math.min(...track.map((s) => s.y)), 'and upwards, as thrown').toBeLessThan(-40);
+  }
+  let still = false;
+  const t1 = Date.now();
+  while (!still && Date.now() - t1 < 45_000) {
+    const o = await hook(app, 'getSimOutput');
+    still = o?.support.kind === 'flight' && o.support.mode === 'hover' && o.support.still === true;
+    if (!still) await sleep(100);
+  }
+  expect(still, `${kind}: it comes to rest in the air again`).toBe(true);
+  return thrown;
+}
+
+/**
+ * A sticky body let go of (the slime): either it falls like the others (false, judged by the caller), or it clings to a
+ * screen side or the top, creeps, peels off and is back on the floor (true).
+ */
+async function releasedSticky(app: ElectronApplication, info: TestInfo, id: string, kind: 'drag' | 'throw', g: Geom, fallsSince: () => Promise<{ thrown: number; dropped: number }>): Promise<boolean> {
+  let stuck: SimOutput | null = null;
+  const t0 = Date.now();
+  while (!stuck && Date.now() - t0 < 9000) {
+    const o = await hook(app, 'getSimOutput');
+    if (o?.support.kind === 'stuck') stuck = o;
+    else {
+      const f = await fallsSince();
+      if (f.thrown + f.dropped > 0) return false;
+      await sleep(40);
+    }
+  }
+  if (!stuck) return false;
+  // Where it clings: against a side of the screen, or right under its top.
+  const screen = g.ov.boundsPx;
+  const body = stuck.boundsPx;
+  const atSide = body.x - screen.x < 0.5 * body.width || screen.x + screen.width - (body.x + body.width) < 0.5 * body.width;
+  const atTop = body.y - screen.y < 0.5 * body.height;
+  expect(atSide || atTop, `${kind}: it clings to the screen's edge (${JSON.stringify(body)} in ${JSON.stringify(screen)})`).toBe(true);
+  await shoot(app, id, `${kind}-stuck`);
+  let down: SimOutput | null = null;
+  const t1 = Date.now();
+  while (!down && Date.now() - t1 < 12_000) {
+    const o = await hook(app, 'getSimOutput');
+    if (o && o.support.kind === 'floor' && !PHYSICAL.has(o.state)) down = o;
+    else await sleep(100);
+  }
+  record(info, `${id} ${kind} release (sticky)`, { stuckAt: { x: Math.round(stuck.x), y: Math.round(stuck.y) }, atSide, atTop, downAfterMs: down ? Date.now() - t1 : null });
+  expect(down, `${kind}: it peels off and is back on the floor`).not.toBeNull();
+  return true;
 }
 
 /** After a physical or reaction state, the character is back to normal behaviour (not held, flying or reacting) within 20 s of wall time. */

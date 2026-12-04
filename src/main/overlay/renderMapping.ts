@@ -1,9 +1,8 @@
 // Pure mapping from the simulation's world-space output (physical px) to the
 // per-overlay render snapshot (overlay-local DIP), and the presence test that
 // decides which overlays draw the cat.
-import { CAT_BASE_HEIGHT_DIP, CAT_BASE_WIDTH_DIP, type CatRenderState } from '../../shared/cat';
+import { CAT_BASE_HEIGHT_DIP, CAT_BASE_WIDTH_DIP, MAX_BODY_EFFECTS, type BodyEffectMark, type CatRenderState } from '../../shared/cat';
 import type { CharacterId, CharacterModule } from '../../shared/characters/types';
-import { MAX_PROPS, type RenderProp } from '../../shared/companion';
 import { rectIntersection, type Point, type Rect } from '../../shared/geometry';
 import type { Settings } from '../../shared/settings';
 import type { SimOutput } from '../../shared/sim';
@@ -52,8 +51,8 @@ export interface RenderMapContext {
   soundVolume?: number;
   /**
    * Living Companion: the target overlay's display bounds (physical px, the same space as SimOutput).
-   * With it, only the props that reach this display are sent and the laser dot goes only to the
-   * display that holds it; without it every prop is sent and the laser is passed through as given.
+   * With it the laser dot goes only to the display that holds it; without it the laser is passed
+   * through as given.
    */
   displayBoundsPx?: Rect;
   /** Living Companion: the cursor position in world px while Laser Mode is on; null/absent = no dot. */
@@ -66,48 +65,6 @@ export interface RenderMapContext {
   character?: CharacterId;
   /** GizeMate: palette id of the active character (free string for non-cat characters); absent = appearance.skin. */
   skin?: string;
-}
-
-/**
- * How far past a prop's anchor (in px, from its nominal width) its drawing can reach: just over one
- * size in any direction plus slack for the outline. The renderer's propsBounds pads the same.
- */
-const propReachPx = (size: number): number => (Number.isFinite(size) ? Math.max(0, size) * 1.1 + 16 : 16);
-
-/** True when the prop's drawn extent (world px) touches `bounds`. Non-finite positions never do. */
-export function propTouchesBounds(p: RenderProp, bounds: Rect): boolean {
-  if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) return false;
-  const r = propReachPx(p.size);
-  return p.x + r >= bounds.x && p.x - r <= bounds.x + bounds.width && p.y + r >= bounds.y && p.y - r <= bounds.y + bounds.height;
-}
-
-/** Ids of displays that show at least one of the sim's props, whether or not the cat is there. */
-export function displaysShowingProps(out: SimOutput, displays: readonly DisplayGeometry[], hidden: boolean): Set<string> {
-  const ids = new Set<string>();
-  if (hidden || !out.props || out.props.length === 0) return ids;
-  for (const d of displays) {
-    for (let i = 0; i < out.props.length && i < MAX_PROPS; i++) {
-      if (propTouchesBounds(out.props[i]!, d.workAreaPx)) {
-        ids.add(d.id);
-        break;
-      }
-    }
-  }
-  return ids;
-}
-
-/** The props for one overlay: world px to overlay-local DIP (sizes divide by the scale factor), at most MAX_PROPS. */
-export function mapProps(props: readonly RenderProp[], ctx: Pick<RenderMapContext, 'toLocalDip' | 'scaleFactor' | 'displayBoundsPx'>): RenderProp[] {
-  const sf = ctx.scaleFactor > 0 ? ctx.scaleFactor : 1;
-  const out: RenderProp[] = [];
-  for (let i = 0; i < props.length && out.length < MAX_PROPS; i++) {
-    const p = props[i]!;
-    if (ctx.displayBoundsPx && !propTouchesBounds(p, ctx.displayBoundsPx)) continue;
-    const at = ctx.toLocalDip({ x: p.x, y: p.y });
-    if (!Number.isFinite(at.x) || !Number.isFinite(at.y)) continue;
-    out.push({ id: p.id, kind: p.kind, x: at.x, y: at.y, size: finiteOr(p.size / sf, 0), dir: p.dir, alpha: clamp01(p.alpha), p: clamp01(p.p), rot: finiteOr(p.rot, 0), variant: p.variant });
-  }
-  return out;
 }
 
 /** The laser dot in this overlay's local DIP, or null when it is off, broken, or on another display. */
@@ -134,10 +91,15 @@ export const CAT_BODY_MARGINS: BodyMargins = { sideDip: BODY_MARGIN_SIDE_DIP, to
  * a larger body widens them in proportion, a smaller one never goes below the cat's (the margin also
  * holds shadows, tails, emotes and flight poses).
  */
-export function bodyMargins(module: Pick<CharacterModule, 'body'>): BodyMargins {
+export function bodyMargins(module: Pick<CharacterModule, 'body' | 'movement'>): BodyMargins {
   const w = Math.max(1, module.body.widthDip / CAT_BASE_WIDTH_DIP);
   const h = Math.max(1, module.body.heightDip / CAT_BASE_HEIGHT_DIP);
-  return { sideDip: Math.round(BODY_MARGIN_SIDE_DIP * w), topDip: Math.round(BODY_MARGIN_TOP_DIP * h), bottomDip: Math.round(BODY_MARGIN_BOTTOM_DIP * h) };
+  // A character with its own movement reports bounds of its own body size: a smaller one gets the
+  // difference back as margin, so the presence rect never shrinks below the cat's around the anchor.
+  const own = module.movement !== undefined;
+  const lessWide = own ? Math.max(0, (CAT_BASE_WIDTH_DIP - module.body.widthDip) / 2) : 0;
+  const lessTall = own ? Math.max(0, CAT_BASE_HEIGHT_DIP - module.body.heightDip) : 0;
+  return { sideDip: Math.round(BODY_MARGIN_SIDE_DIP * w + lessWide), topDip: Math.round(BODY_MARGIN_TOP_DIP * h + lessTall), bottomDip: Math.round(BODY_MARGIN_BOTTOM_DIP * h) };
 }
 
 /**
@@ -153,12 +115,39 @@ export function presenceRectPx(out: SimOutput, appearance: Pick<Appearance, 'siz
   return { x: b.x - side, y: b.y - top, width: b.width + side * 2, height: b.height + top + bottom };
 }
 
+const OFF_GROUND: ReadonlySet<SimOutput['support']['kind']> = new Set(['flight', 'hang', 'portal', 'stuck']);
+
+/** What a trail blot or a portal may cover, physical px (a square of twice its size, a little spare). */
+export function effectRectPx(e: BodyEffectMark, k: number): Rect {
+  const r = (Number.isFinite(e.size) ? Math.max(1, e.size) : 1) * k * 1.4;
+  return { x: e.x - r, y: e.y - r, width: 2 * r, height: 2 * r };
+}
+
+/** The per-character render hints; nothing at all for a sim that sends none (the cat). */
+function movementHints(out: SimOutput, ctx: Pick<RenderMapContext, 'toLocalDip'>): Pick<CatRenderState, 'bodyScale' | 'bodyAlpha' | 'stance' | 'hop' | 'effects'> {
+  const effects = out.effects
+    ?.slice(0, MAX_BODY_EFFECTS)
+    .map((e) => {
+      const at = ctx.toLocalDip({ x: e.x, y: e.y });
+      return { kind: e.kind, x: finiteOr(at.x, 0), y: finiteOr(at.y, 0), size: finiteOr(e.size, 1), alpha: clamp01(e.alpha) };
+    });
+  return {
+    ...(out.bodyScale !== undefined && Number.isFinite(out.bodyScale) && out.bodyScale > 0 ? { bodyScale: Math.min(3, out.bodyScale) } : {}),
+    ...(out.bodyAlpha !== undefined && Number.isFinite(out.bodyAlpha) ? { bodyAlpha: clamp01(out.bodyAlpha) } : {}),
+    ...(out.stance !== undefined ? { stance: out.stance } : {}),
+    ...(out.hop ? { hop: { phase: clamp01(out.hop.phase), height: finiteOr(out.hop.height, 0), rate: finiteOr(out.hop.rate, 0) } } : {}),
+    ...(effects && effects.length > 0 ? { effects } : {}),
+  };
+}
+
 /** Ids of displays whose overlay must draw the cat this tick. */
 export function displaysShowingCat(out: SimOutput, displays: readonly DisplayGeometry[], appearance: Pick<Appearance, 'size' | 'emotes'>, hidden: boolean, margins?: BodyMargins): Set<string> {
   const ids = new Set<string>();
   if (hidden || !out.visible) return ids;
   for (const d of displays) {
     if (rectIntersection(presenceRectPx(out, appearance, d.scaleFactor, margins), d.workAreaPx)) ids.add(d.id);
+    // A trail or a portal left on another display is drawn there too.
+    else if (out.effects?.some((e) => rectIntersection(effectRectPx(e, appearance.size * d.scaleFactor), d.workAreaPx))) ids.add(d.id);
   }
   return ids;
 }
@@ -193,7 +182,8 @@ export function mapRenderState(out: SimOutput, appearance: ResolvedAppearance, c
     visible: out.visible && !ctx.hidden,
     skin: ctx.skin !== undefined && ctx.skin.length > 0 ? ctx.skin : appearance.skin,
     style: appearance.style,
-    shadow: appearance.shadow,
+    // A body in flight, gripping, in a portal or stuck to the screen's border has no ground to shade.
+    shadow: appearance.shadow && !(out.support !== undefined && OFF_GROUND.has(out.support.kind)),
     animSpeed: appearance.animationSpeed,
     reaction: out.reaction ? { kind: out.reaction.kind, at: out.reaction.at } : null,
     ...(ctx.movementSpeed !== undefined && Number.isFinite(ctx.movementSpeed) && ctx.movementSpeed > 0 ? { movementSpeed: ctx.movementSpeed } : {}),
@@ -205,19 +195,19 @@ export function mapRenderState(out: SimOutput, appearance: ResolvedAppearance, c
       ? { sound: { kind: out.sound.kind, at: out.sound.at, ...(ctx.soundVolume !== undefined && Number.isFinite(ctx.soundVolume) ? { volume: clamp01(ctx.soundVolume) } : {}) } }
       : {}),
     // Living Companion: only the fields the sim/host gave, so a snapshot without them is unchanged.
-    ...(out.props !== undefined ? { props: mapProps(out.props, ctx) } : {}),
     ...(out.mood !== undefined ? { mood: out.mood } : {}),
     ...(out.sleepDepth !== undefined && Number.isFinite(out.sleepDepth) ? { sleepDepth: clamp01(out.sleepDepth) } : {}),
     ...(ctx.laser !== undefined ? { laser: mapLaser(ctx.laser, ctx) } : {}),
     ...(ctx.reducedMotion !== undefined ? { reducedMotion: ctx.reducedMotion === true } : {}),
     ...(ctx.accessory !== undefined ? { accessory: ctx.accessory } : {}),
     ...(ctx.character !== undefined && ctx.character !== 'cat' ? { character: ctx.character } : {}),
+    ...movementHints(out, ctx),
   };
 }
 
 /** Final "nothing to draw" frame for an overlay the cat just left. */
 export function hiddenRenderState(previous: CatRenderState, seq: number, simNow: number): CatRenderState {
-  // Props and the laser dot go with the cat: the overlay draws nothing and keeps no residue.
+  // The laser dot goes with the cat: the overlay draws nothing and keeps no residue.
   return {
     ...previous,
     seq,
@@ -225,7 +215,7 @@ export function hiddenRenderState(previous: CatRenderState, seq: number, simNow:
     visible: false,
     emote: null,
     snap: true,
-    ...(previous.props !== undefined ? { props: [] } : {}),
     ...(previous.laser !== undefined ? { laser: null } : {}),
+    ...(previous.effects !== undefined ? { effects: [] } : {}),
   };
 }

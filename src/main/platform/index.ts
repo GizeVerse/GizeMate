@@ -48,7 +48,7 @@ export interface PlatformServices {
    * so a toggle there would hide or show the cat every time the menu is opened.
    */
   readonly trayClickToggles: boolean;
-  /** macOS: Settings offers "Show GizeCat in the Dock" (general.showDockIcon, activation policy). */
+  /** macOS: Settings offers "Show GizeMate in the Dock" (general.showDockIcon, activation policy). */
   readonly dockPolicyConfigurable: boolean;
   /**
    * macOS: powerMonitor 'shutdown' (logout, restart, shutdown) expedites the quit sequence: no

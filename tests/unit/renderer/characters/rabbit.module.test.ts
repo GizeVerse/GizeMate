@@ -2,7 +2,6 @@
 // renderer really draws.
 import { describe, expect, it } from 'vitest';
 import { ANIM_CLIPS, type AnimClip } from '../../../../src/shared/cat';
-import { PROP_KINDS, WORLD_EVENT_IDS } from '../../../../src/shared/companion';
 import { resolveForCharacter, locomotionClip } from '../../../../src/core/behavior/character';
 import { RABBIT_MODULE as M } from '../../../../src/shared/characters/rabbit';
 import { NATIVE_CLIPS } from '../../../../src/renderer/overlay/characters/rabbit/clips';
@@ -45,15 +44,6 @@ describe('rabbit module', () => {
     expect(M.personality.means.affection).toBeGreaterThan(0.6);
   });
 
-  it('has opinions about at least six world events, loving some and avoiding others', () => {
-    const entries = Object.entries(M.behavior.eventAffinity);
-    expect(entries.length).toBeGreaterThanOrEqual(6);
-    for (const [id] of entries) expect((WORLD_EVENT_IDS as readonly string[]).includes(id)).toBe(true);
-    expect(entries.some(([, w]) => w > 1.2)).toBe(true);
-    expect(entries.some(([, w]) => w < 0.8)).toBe(true);
-    expect(M.behavior.eventAffinity.butterflyEncounter).toBeGreaterThan(M.behavior.eventAffinity.littleGhost ?? 1);
-  });
-
   it('has five or more signatures, each drawn natively, with sane cooldowns and durations', () => {
     const sigs = M.behavior.signatures;
     expect(sigs.length).toBeGreaterThanOrEqual(5);
@@ -70,19 +60,15 @@ describe('rabbit module', () => {
     expect(new Set(sigs.map((s) => s.clip)).size).toBeGreaterThanOrEqual(5);
   });
 
-  it('has a reaction for petted, held, startled, cursorNear, laser and at least eight prop kinds, each resolving to a native clip', () => {
-    for (const k of ['petted', 'held', 'startled', 'cursorNear', 'laser'] as const) expect(M.reactions[k], k).toBeDefined();
-    const props = Object.keys(M.reactions).filter((k) => (PROP_KINDS as readonly string[]).includes(k));
-    expect(props.length).toBeGreaterThanOrEqual(8);
-    for (const k of ['butterfly', 'leaf', 'box', 'yarn', 'ghost']) expect(props).toContain(k);
+  it('has a reaction for petted, held, startled, cursorNear and laser, each resolving to a native clip', () => {
+    expect(Object.keys(M.reactions).sort()).toEqual(['cursorNear', 'held', 'laser', 'petted', 'startled']);
     for (const [k, r] of Object.entries(M.reactions)) {
       expect(NATIVE.has(resolveForCharacter(M, r.clip)), `${k} -> ${r.clip}`).toBe(true);
       expect(r.clip, k).toBeDefined();
     }
-    // Distinct characters of reaction: bolting from the ghost, chasing the butterfly, nibbling the leaf, hiding in the box.
-    expect(M.reactions.ghost?.clip).toBe('startle');
-    expect(M.reactions.leaf?.clip).toBe('pawAt');
-    expect(M.reactions.box?.clip).toBe('hide');
+    // Distinct characters of reaction: freezing when startled, hopping after the light.
+    expect(M.reactions.startled?.clip).toBe('startle');
+    expect(M.reactions.laser?.clip).toBe('hop');
   });
 
   it('has a gentle voice with a cooldown of at least two seconds', () => {

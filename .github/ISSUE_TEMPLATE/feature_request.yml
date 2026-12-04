@@ -1,12 +1,12 @@
 name: Feature request
-description: Suggest something new for GizeCat or GizeVerse.
+description: Suggest something new for GizeMate or GizeVerse.
 title: "[Feature]: "
 labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        GizeCat stays a click-through, privacy-first companion. Requests that need a keyboard hook, telemetry, screen analysis or cloud processing on by default, or an overlay that can catch clicks outside the cat cannot be accepted. The full list of invariants is in CONTRIBUTING.md.
+        GizeMate stays a click-through, privacy-first companion. Requests that need a keyboard hook, telemetry, screen analysis or cloud processing on by default, or an overlay that can catch clicks outside the cat cannot be accepted. The full list of invariants is in CONTRIBUTING.md.
   - type: textarea
     id: problem
     attributes:

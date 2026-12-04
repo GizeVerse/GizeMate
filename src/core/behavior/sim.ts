@@ -1,7 +1,8 @@
 // The cat simulation: state machine, activities, stimuli, needs, memory and output.
 // Pure TypeScript; time, randomness and the environment are injected. The class is built in
 // layers (simCore -> simDrives -> simStay -> simHunt -> simReactions -> simSalience -> simUtility
-// -> simActivities -> simCompanion); this file adds the CatSim API and the per-tick output.
+// -> simActivities -> simCompanion -> simLaser -> simCharacter -> simMoves); this file adds the CatSim
+// API and the per-tick output.
 import type { AnimClip, BehaviorState } from '../../shared/cat';
 import type { BehaviorProfileSnapshot } from '../../shared/behaviorProfile';
 import type { PersistedCat, Traits } from '../../shared/catState';
@@ -19,14 +20,14 @@ import { clearMemory } from './memory';
 import { newPersistedCat, TRAIT_MAX, TRAIT_MIN } from './personality';
 import { ACTIVE_STATES, ASLEEP_STATES, CALM_STATES, PHYSICAL_STATES, STATE_CHANGE_WINDOW_MS, STATE_SPECS } from './states';
 import { baseContentment, stepStats } from './stats';
-import { SimCharacter } from './simCharacter';
+import { SimMoves } from './simMoves';
 import type { SimHooks } from './simCore';
 import { PERCEPTION_FLOOR_MS, SAVE_MIN_INTERVAL_MS, REACTION_HOLD_MS, FADE_MS, MAX_SIM_DT_MS, WALL_PAW_REACH_BL, SLOWEST_TICK_MS, SELF_TIMED, AROUSAL, CONTENTMENT_BIAS, isFinitePoint } from './simCore';
 
 export type { SimHooks, SimMode, TransitionRecord } from './simCore';
 export { MAX_COMMAND_IGNORE_CHANCE, MAX_SIM_DT_MS, PERCEPTION_FLOOR_MS, PLAY_RETREAT_COOLDOWN_MS, REACTION_MIN_GAP_MS, SLOWEST_TICK_MS, SURPRISE_COOLDOWN_MS } from './simCore';
 
-export class CatSimImpl extends SimCharacter implements CatSim {
+export class CatSimImpl extends SimMoves implements CatSim {
   // ---- CatSim API -------------------------------------------------------------
 
   get state(): BehaviorState {
@@ -90,7 +91,7 @@ export class CatSimImpl extends SimCharacter implements CatSim {
     if (this.typingRaw) this.profile.addContext('typing', dt);
     if (env.foreground?.maximized === true && !env.foreground.minimized) this.profile.addContext('foregroundMaximized', dt);
     if (this.cursorInWatchBand()) this.profile.addContext('cursorInReach', dt);
-    // Living Companion: mood, the world-event engine and, when an event invites it, the body.
+    // Living Companion: the personality recheck, the sleep depth and the mood.
     this.stepCompanion();
     // Laser Mode: the cursor as a light (never prey); a sleeping cat is woken gently, a press is the user's.
     this.stepLaser();
@@ -102,6 +103,7 @@ export class CatSimImpl extends SimCharacter implements CatSim {
         dragCursor: env.dragCursor,
         getSurface: (id) => this.safeSurface(id),
         movingWindowIds: this.movingWindows,
+        getUnderside: (id) => this.safeUnderside(id),
       });
       this.onMoverStep(step);
       if (step.snapped) snap = true;
@@ -129,10 +131,9 @@ export class CatSimImpl extends SimCharacter implements CatSim {
   }
 
   updateSettings(settings: Settings): void {
-    const prev = this.settings;
     this.settings = settings;
     this.disabled = this.withMotionPolicy(disabledBehaviorSet(settings.behavior));
-    this.onCompanionSettings(prev);
+    this.syncPersonality();
     this.syncEmotes();
     if (this.mover.setConfig(this.moverConfig())) this.snapNext = true;
     if (!this.allowedByToggles(this.act.state, this.act.variant)) {
@@ -166,7 +167,6 @@ export class CatSimImpl extends SimCharacter implements CatSim {
     this.surfaceHabit.clear();
     this.rough.clear();
     this.cat.drives.huntDrive = huntBaseline(clamp(this.settings.behavior.cursorPlay, 0, 1));
-    // A new cat has seen nothing: no stale event, mood or history of the old one runs on.
     this.onCatReplaced();
     // Route preferences follow the new personality.
     if (this.mover.setConfig(this.moverConfig())) this.snapNext = true;
@@ -193,7 +193,6 @@ export class CatSimImpl extends SimCharacter implements CatSim {
       this.restAccumMs = 0;
       this.cat.drives.huntDrive = huntBaseline(clamp(this.settings.behavior.cursorPlay, 0, 1));
     }
-    // The adopted cat's own world memory feeds the event engine; nothing of the old one's runs on.
     this.onCatReplaced();
     // Route preferences follow the (possibly) new personality.
     if (this.mover.setConfig(this.moverConfig())) this.snapNext = true;
@@ -205,8 +204,6 @@ export class CatSimImpl extends SimCharacter implements CatSim {
     this.cat.memory.counters.sessions = 1;
     this.restAccumMs = 0;
     this.rough.clear();
-    // The world forgets too: event history, counters and the journal.
-    this.forgetWorld();
     this.markDirty(true);
   }
 
@@ -231,6 +228,8 @@ export class CatSimImpl extends SimCharacter implements CatSim {
     if (this.mode === 'away') return 'none';
     const m = this.mover;
     if (m.held) return 'held';
+    // The other characters' flight, grips and portals count as being in the air.
+    if (m.hovering || m.busy) return 'air';
     if (m.onWall) return m.climbPhase === 'leap' ? 'air' : 'windowSide';
     if (m.airborne) return 'air';
     return m.attachedSurface?.surfaceKind ?? 'floor';
@@ -292,7 +291,7 @@ export class CatSimImpl extends SimCharacter implements CatSim {
       invalidSamples: [...this.invalidSamples],
       eventErrors: this.eventErrors,
       // Living Companion: ids and numbers only.
-      companion: { mood: this.mood, props: this.props.length, ...this.events.debugInfo() },
+      companion: { mood: this.mood },
       lastTransitions: this.log.slice(-16).map((r) => ({ at: Math.round(r.at), from: r.from, to: r.to, cause: r.cause })),
     };
   }
@@ -344,6 +343,8 @@ export class CatSimImpl extends SimCharacter implements CatSim {
       return phase === 'pullUp' || phase === 'dismount' ? 'walk' : 'climb';
     }
     if (this.oneShot && CALM_STATES.has(a.state)) return this.oneShot.clip;
+    const own = this.bodyClip();
+    if (own !== null) return own;
     // v1.2: a hunting pounce flies in the pounce pose (the renderer shapes it by vy).
     if (a.state === 'jumping' && this.pounceFlight && m.airborne) return 'pounce';
     const scale = m.scale;
@@ -373,8 +374,10 @@ export class CatSimImpl extends SimCharacter implements CatSim {
     const bw = m.bodyWidth;
     const bh = m.bodyHeight;
     const upright = { x0: m.x - bw / 2, y0: m.y - bh, x1: m.x + bw / 2, y1: m.y };
+    // Holding a line from below, the body hangs under the anchor.
+    if (m.hangView?.below === true) return { x: upright.x0, y: m.y, width: bw, height: bh };
     // In mid-leap it is airborne, in the upright jump pose: the hanging pose starts at the catch.
-    const wall = m.onWall && m.climbPhase !== 'leap' ? m.wall : null;
+    const wall = m.clingWall;
     if (!wall) return { x: upright.x0, y: upright.y0, width: bw, height: bh };
     const out = wall.side === 'left' ? -1 : 1;
     const outer = m.x + out * 0.95 * bh;
@@ -450,7 +453,7 @@ export class CatSimImpl extends SimCharacter implements CatSim {
       this.lastSaveAt = now;
     }
 
-    return {
+    const out: SimOutput = {
       x: m.x,
       y: m.y,
       facing: m.facing,
@@ -470,8 +473,7 @@ export class CatSimImpl extends SimCharacter implements CatSim {
       displayId: m.displayId,
       support: m.support,
       boundsPx: this.bodyBounds(),
-      // Props animate at the sim's pace: while any is on screen the tick is at least 30 Hz.
-      nextTickMs: this.props.length > 0 && this.mode !== 'away' ? Math.min(33, this.nextTickMs()) : this.nextTickMs(),
+      nextTickMs: this.nextTickMs(),
       requests,
       reaction: visible && this.reaction && now - this.reaction.at < REACTION_HOLD_MS ? { ...this.reaction } : null,
       // v1.2 render hints (ADR 0003 §6, §8, §10).
@@ -479,13 +481,12 @@ export class CatSimImpl extends SimCharacter implements CatSim {
       impact: s === 'landing' ? clamp(this.impactHint, 0, 1) : 0,
       balance: clamp(m.balance, 0, 1),
       sound: visible ? this.sound : null,
-      // Living Companion render hints (props are world px, passed through as the engine made them).
-      props: this.props,
+      // Living Companion render hints.
       mood: this.outputMood(),
       sleepDepth: clamp(this.sleepDepth, 0, 1),
-      worldEvent: this.worldEventSnapshot(),
-      journalEntry: this.takeJournalEntry(),
     };
+    this.decorate(out);
+    return out;
   }
 }
 

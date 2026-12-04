@@ -130,7 +130,7 @@ function start(test: boolean, boot: { logger: RootLogger | null }): void {
   });
   // macOS (ADR 0004 §6, review M3): a Dock click or a Finder launch while running emits 'activate',
   // not 'second-instance'. The first activation of a fresh launch is ignored (it is the launch itself).
-  // 1.4.0: with "Show GizeCat in the Dock" off (accessory policy, platform/dock.ts) there is no Dock
+  // 1.4.0: with "Show GizeMate in the Dock" off (accessory policy, platform/dock.ts) there is no Dock
   // icon to click; opening the app again from Spotlight, Finder or Launchpad is the route back, and
   // whether it emits 'activate' for an accessory app is UNVERIFIED (no Mac run). The menu-bar icon
   // stays either way.

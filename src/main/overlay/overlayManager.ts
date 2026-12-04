@@ -14,18 +14,23 @@ import type { DisplayGeometry, WorldGeometry } from '../../shared/world';
 import type { DisplayService, Logger, Unsubscribe } from '../contracts';
 import type { WindowRegistry } from '../security';
 import { crashBackoff, boundsDiffer, planOverlaySync } from './displayDiff';
-import { cursorInHitZone, decideInteractive, DEFAULT_CLICK_THROUGH, EVERYWHERE } from '../../core/interaction/clickThrough';
-import { SCREEN_EDGE_KIND } from '../../shared/surfaces';
+import { cursorInHitZone, decideInteractive, DEFAULT_CLICK_THROUGH, EVERYWHERE, needsHoverDwell } from '../../core/interaction/clickThrough';
 import type { GesturePointerEvent, GestureRecognizer } from '../../core/interaction/gestures';
 import { WIN32_OVERLAY_PROFILE, type OverlayProfile } from './overlayProfile';
 import { createOverlayShell, createOverlayWindow, overlayUrl, type OverlayShell } from './overlayWindow';
 import { appearanceFor, bodyMargins } from '../characterIdentity';
 import { getCharacter } from '../../shared/characters/registry';
-import { displaysShowingCat, displaysShowingProps, hiddenRenderState, mapRenderState } from './renderMapping';
+import { displaysShowingCat, hiddenRenderState, mapRenderState } from './renderMapping';
 import { surfaceLinesForDisplay, type SurfaceLinesSink } from './surfaceLines';
 
 const DISPLAY_DEBOUNCE_MS = 300;
 const TOPMOST_CHECK_MS = 10_000;
+/** Mouse-routing check: how often, how long obstructed before a repair, and the minimum gap between repairs. */
+export const ROUTING_CHECK_MS = 200;
+export const ROUTING_OBSTRUCTED_MS = 600;
+export const ROUTING_REPAIR_GAP_MS = 15_000;
+/** How often the content-free interaction counters are written to the log (only when they changed). */
+export const SUMMARY_EVERY_MS = 30 * 60_000;
 /** Reported hit regions are trusted while fresh or while the cat has not moved since. */
 const HIT_REGION_FRESH_MS = 300;
 const HIT_REGION_MOVE_TOLERANCE_PX = 4;
@@ -163,6 +168,13 @@ export interface OverlayManagerOptions {
    * takes the mouse (an ongoing drag keeps its captured pointer).
    */
   excludedRectsPx?: () => readonly Rect[];
+  /**
+   * The foreign top-level window under a screen point (world px), or null when that is one of our own
+   * windows, nothing, or unknown. Used to notice that another always-on-top window now sits above the
+   * overlay while the cursor rests on the character: every click would go to it, and nothing else in
+   * the pipeline would see a thing. Must be cheap. Absent: no check.
+   */
+  foreignWindowAtPx?: (p: Point) => string | null;
   /** Platform window profile (ADR 0004 §5); the Windows profile when absent. */
   profile?: OverlayProfile;
   /** DIP rect of an overlay → world px for info(); Windows' screen.dipToScreenRect when absent. */
@@ -200,6 +212,8 @@ export interface OverlayInteractionStats {
   recreates: number;
   /** Polls with the cursor on the cat denied because the renderer's region was stale or the renderer hung. */
   staleRegionDenials: number;
+  /** Times the overlay was raised because another window sat above it where the cursor rested on the character. */
+  routingRepairs: number;
 }
 
 /**
@@ -316,6 +330,10 @@ interface Entry {
   outlineLines: number;
   /** v1.2 hover dwell: main time since which the cursor rests in this overlay's hit zone (null: not). */
   hoverSince: number | null;
+  /** Mouse-routing check: since when a foreign window has been above the point, last check, last repair. */
+  obstructedSince: number | null;
+  routingCheckedAt: number;
+  repairedAt: number;
 }
 
 export function createOverlayManager(opts: OverlayManagerOptions): OverlayManager {
@@ -370,6 +388,7 @@ export function createOverlayManager(opts: OverlayManagerOptions): OverlayManage
     ignoreToggles: 0,
     recreates: 0,
     staleRegionDenials: 0,
+    routingRepairs: 0,
   };
   const profile = opts.profile ?? WIN32_OVERLAY_PROFILE;
   const shell = opts.shell ?? (profile.shellIntegration ? createOverlayShell(log.child('shell')) : NO_SHELL);
@@ -410,6 +429,9 @@ export function createOverlayManager(opts: OverlayManagerOptions): OverlayManage
     return g?.suppressed ?? 0;
   }
 
+  let summaryAt = opts.clock();
+  let summaryLast = '';
+
   function setIgnore(e: Entry, ignore: boolean): void {
     if (e.ignoreMouse === ignore || !alive(e)) return;
     e.ignoreMouse = ignore;
@@ -429,6 +451,54 @@ export function createOverlayManager(opts: OverlayManagerOptions): OverlayManage
     topmostReasserts.push(now);
     log.debug('re-asserting always-on-top', { displayId: e.displayId, reason });
     e.win.setAlwaysOnTop(true, profile.topmostLevel);
+  }
+
+  /**
+   * Checks that Windows really delivers the mouse here. `point` is the cursor while it rests on the
+   * character of an interactive overlay, else null. Another window above that point for
+   * ROUTING_OBSTRUCTED_MS gets the overlay raised again (at most once per ROUTING_REPAIR_GAP_MS), with the
+   * click-through style re-applied past the cache.
+   */
+  function checkMouseRouting(e: Entry, point: Point | null, now: number): void {
+    if (point === null || !opts.foreignWindowAtPx) {
+      e.obstructedSince = null;
+      return;
+    }
+    if (now - e.routingCheckedAt < ROUTING_CHECK_MS) return;
+    e.routingCheckedAt = now;
+    let foreign: string | null;
+    try {
+      foreign = opts.foreignWindowAtPx(point);
+    } catch {
+      return;
+    }
+    if (foreign === null) {
+      e.obstructedSince = null;
+      return;
+    }
+    e.obstructedSince ??= now;
+    if (now - e.obstructedSince < ROUTING_OBSTRUCTED_MS || now - e.repairedAt < ROUTING_REPAIR_GAP_MS || !alive(e)) return;
+    e.repairedAt = now;
+    e.obstructedSince = null;
+    stats.routingRepairs++;
+    log.warn('another window is above the overlay where the cursor rests on the character; raising the overlay', { displayId: e.displayId, repairs: stats.routingRepairs });
+    try {
+      e.win.setIgnoreMouseEvents(false);
+      e.win.setAlwaysOnTop(true, profile.topmostLevel);
+      e.win.moveTop();
+    } catch (err) {
+      log.warn('raising the overlay failed', { displayId: e.displayId, error: err });
+    }
+  }
+
+  /** Content-free press-path counters in the log now and then, so a "clicks stopped working" report has evidence. */
+  function logInteractionSummary(now: number): void {
+    if (now - summaryAt < SUMMARY_EVERY_MS) return;
+    summaryAt = now;
+    const snapshot = JSON.stringify(stats);
+    if (snapshot === summaryLast) return;
+    summaryLast = snapshot;
+    log.info('interaction counters since start', { ...stats, lostPresses: { ...stats.lostPresses } });
   }
 
   function configFor(e: Entry): OverlayConfig {
@@ -559,6 +629,9 @@ export function createOverlayManager(opts: OverlayManagerOptions): OverlayManage
       taskbarHooked: false,
       outlineLines: 0,
       hoverSince: null,
+      obstructedSince: null,
+      routingCheckedAt: Number.NEGATIVE_INFINITY,
+      repairedAt: Number.NEGATIVE_INFINITY,
     };
     entries.set(d.id, e);
     byWc.set(e.wcId, e);
@@ -597,6 +670,8 @@ export function createOverlayManager(opts: OverlayManagerOptions): OverlayManage
       e.nonRude = false;
     });
     win.on('closed', () => {
+      // A press held on a window closed from outside can never be released: end it with the window.
+      if (!e.disposing && ownsPress(e)) endPress(e, 'cancel', 'silent');
       byWc.delete(e.wcId);
       if (entries.get(e.displayId) === e) entries.delete(e.displayId);
       if (!e.disposing && !disposed) {
@@ -824,10 +899,9 @@ export function createOverlayManager(opts: OverlayManagerOptions): OverlayManage
     const movementSpeed = settingsNow.behavior.movementSpeed;
     const world = opts.display.world;
     const catShowing = displaysShowingCat(out, world.displays, appearance, hidden, character === undefined ? undefined : bodyMargins(getCharacter(character)));
-    // Props and the laser dot also show where the cat is not (an event or the cursor on another
-    // display); the cat itself being hidden or out of sight clears the dot.
+    // The laser dot also shows where the cat is not (the cursor on another display); the cat itself
+    // being hidden or out of sight clears the dot.
     const showing = new Set(catShowing);
-    displaysShowingProps(out, world.displays, hidden).forEach((id) => showing.add(id));
     const laserOn = extras?.laser !== undefined;
     const laserPoint = laserOn && extras?.laser && !hidden && out.visible ? extras.laser : null;
     const accessory = opts.getAccessory?.();
@@ -876,7 +950,7 @@ export function createOverlayManager(opts: OverlayManagerOptions): OverlayManage
           // The cat is the default when absent.
           ...(character !== undefined ? { character } : {}),
         });
-        // An overlay that shows only props or the dot still gets a visible frame: the cat's own
+        // An overlay that shows only the dot still gets a visible frame: the cat's own
         // visibility is about the cat, which is not drawn there (it lies on another display).
         if (!catShowing.has(e.displayId) && !holdsPress && !state.visible) state.visible = true;
         if (state.laser) laserSentNow = true;
@@ -1068,9 +1142,9 @@ export function createOverlayManager(opts: OverlayManagerOptions): OverlayManage
     // anywhere else it cannot change the decision, and the host's guard would read the windows for it.
     let excluded: readonly Rect[] | null = null;
     let failedClosed = false;
-    // v1.2: clinging to a screen edge, the cat takes the mouse only after the hover dwell.
-    const support = lastOutput?.support;
-    const clinging = support?.kind === 'surface' && support.surfaceKind === SCREEN_EDGE_KIND;
+    // v1.2: clinging to a screen edge (and, for the other characters, flying, hanging, stuck or in a
+    // portal) it takes the mouse only after the hover dwell: never a click meant for what is under it.
+    const clinging = needsHoverDwell(lastOutput?.support);
     for (const e of entries.values()) {
       if (!alive(e)) continue;
       if (e.pressed) {
@@ -1081,6 +1155,7 @@ export function createOverlayManager(opts: OverlayManagerOptions): OverlayManage
         }
       }
       let interactive: boolean;
+      let restingOn: Point | null = null;
       if (forced !== null) interactive = forced;
       else {
         const region = effectiveRegions(e, now);
@@ -1112,6 +1187,7 @@ export function createOverlayManager(opts: OverlayManagerOptions): OverlayManage
           hoverDwellMs: clinging ? CLING_HOVER_DWELL_MS : 0,
           ...(e.hoverSince !== null ? { hoveredMs: now - e.hoverSince } : {}),
         });
+        if (interactive && onCat && !e.pressed && cursorInHitZone(input)) restingOn = cursorPx;
         if (!interactive && onCat && e.active && !e.pressed) {
           if (failClosed) {
             failedClosed = true;
@@ -1120,6 +1196,7 @@ export function createOverlayManager(opts: OverlayManagerOptions): OverlayManage
         }
       }
       setIgnore(e, !interactive);
+      checkMouseRouting(e, restingOn, now);
     }
     if (!failedClosed && failStreak) endFailStreak(now);
   }
@@ -1185,6 +1262,7 @@ export function createOverlayManager(opts: OverlayManagerOptions): OverlayManage
         for (const e of entries.values()) {
           if (alive(e) && !e.win.isAlwaysOnTop()) reassertTopmost(e, 'periodic');
         }
+        logInteractionSummary(opts.clock());
       }, TOPMOST_CHECK_MS);
     },
     render,

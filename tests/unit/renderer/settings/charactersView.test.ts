@@ -18,7 +18,7 @@ import {
 import { S, setLocale, STRING_TABLES } from '../../../../src/renderer/settings/strings';
 
 describe('character cards', () => {
-  it('all seven characters have a name, tagline, description, personality and interactions in English and Turkish', () => {
+  it('every character has a name, tagline, description, personality and interactions in English and Turkish', () => {
     expect(allCharacterIds()).toEqual([...CHARACTER_IDS]);
     for (const locale of ['en', 'tr'] as const) {
       setLocale(locale);

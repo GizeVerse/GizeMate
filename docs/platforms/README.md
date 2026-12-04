@@ -1,8 +1,8 @@
-# GizeCat on every device (1.4.0 release candidate)
+# GizeMate on every device (1.4.0 release candidate)
 
-GizeCat 1.4.0 is a **release candidate. It is not released.** The current release is 1.3.0 for Windows x64. The project owner decides later whether 1.4.0 is published. **Android is released separately:** GizeCat 1.4.2 (Android-only, stable, [release page](https://github.com/GizeVerse/GizeMate/releases/tag/v1.4.2)) floats the cat over other apps; the owner used it on one physical Android phone and other devices are not individually verified. Windows and macOS are not updated by it.
+GizeMate 1.4.0 is a **release candidate. It is not released.** The current release is 1.3.0 for Windows x64. The project owner decides later whether 1.4.0 is published. **Android is released separately:** GizeMate 1.4.2 (Android-only, stable, [release page](https://github.com/GizeVerse/GizeMate/releases/tag/v1.4.2)) floats the cat over other apps; the owner used it on one physical Android phone and other devices are not individually verified. Windows and macOS are not updated by it.
 
-**Nothing in 1.4.0 has run on any device.** The code exists, some of it was compiled or packaged, and that is all. A build is not a test. Every statement on these pages about how GizeCat behaves on a device comes from reading the code and the platform documentation.
+**Nothing in 1.4.0 has run on any device.** The code exists, some of it was compiled or packaged, and that is all. A build is not a test. Every statement on these pages about how GizeMate behaves on a device comes from reading the code and the platform documentation.
 
 Pages:
 - [windows.md](windows.md): Windows 10/11 PCs, x64 and ARM64 (Windows on Arm).
@@ -29,8 +29,8 @@ It is the same cat everywhere. Every version runs the same behaviour simulation 
 |---|---|---|
 | Windows PCs | `Desktop-Cat-Setup-1.4.0-x64.exe` or `Desktop-Cat-Setup-1.4.0-arm64.exe` | The desktop app: a transparent, click-through overlay over your desktop |
 | Macs | `Desktop Cat.app` from `GizeCat-1.4.0-mac-x64-adhoc.zip` or `GizeCat-1.4.0-mac-arm64-adhoc.zip` (ad-hoc signed, not notarized), or from a notarized DMG or zip once the owner has built one | The same desktop app, following macOS conventions (menu bar, Dock) |
-| iPads | The GizeCat web app, added to the Home Screen from Safari, once it is hosted | The cat inside its own app window |
-| Android tablets | The GizeCat Android app once it is signed, the debug-signed trial APK for sideload trials, or the web app from Chrome once it is hosted | The cat inside its own app window; in the native app, optionally floating over other apps |
+| iPads | The GizeMate web app, added to the Home Screen from Safari, once it is hosted | The cat inside its own app window |
+| Android tablets | The GizeMate Android app once it is signed, the debug-signed trial APK for sideload trials, or the web app from Chrome once it is hosted | The cat inside its own app window; in the native app, optionally floating over other apps |
 
 ## What differs, and why
 
@@ -53,20 +53,20 @@ It is the same cat everywhere. Every version runs the same behaviour simulation 
 
 ## Living Companion (1.5.0 release candidate)
 
-GizeCat 1.5.0 is a release candidate for **Windows and Android only**; it is not published or tagged (the published releases are Windows 1.3.0 and Android 1.4.2). macOS and iPad are not part of it, and the macOS and iPad rows above stay as the 1.4.0 Preview left them. Overview: [../living-companion/README.md](../living-companion/README.md); draft notes: [../releases/1.5.0-release-candidate.md](../releases/1.5.0-release-candidate.md).
+GizeMate 1.5.0 is a release candidate for **Windows and Android only**; it is not published or tagged (the published releases are Windows 1.3.0 and Android 1.4.2). macOS and iPad are not part of it, and the macOS and iPad rows above stay as the 1.4.0 Preview left them. Overview: [../living-companion/README.md](../living-companion/README.md); draft notes: [../releases/1.5.0-release-candidate.md](../releases/1.5.0-release-candidate.md).
 
 **No 1.5.0 code has run anywhere**: no test, emulator, simulator or application launch. "Statically verified" means type-check, lint and read-only review. The status words: IMPLEMENTED (code exists), COMPILED_OR_PACKAGED (it builds or packages), statically verified, OWNER-VERIFIED (the owner ran it on real hardware), NOT RUN.
+
+World events and the Cat Journal, which 1.5.0 and 1.6.0 also had, were removed in 1.7.0.
 
 | Living Companion feature | Windows 10/11 (x64, ARM64 installers) | Android phones and tablets (native app) |
 |---|---|---|
 | Seven personalities plus Auto | IMPLEMENTED, statically verified, NOT RUN. Settings → Personality | IMPLEMENTED, statically verified, NOT RUN. Home panel → Personality |
 | Mood, sleep depth, new scratch, shake and confused clips | IMPLEMENTED, statically verified, NOT RUN | The same shared code and renderer; IMPLEMENTED, statically verified, NOT RUN. The floating overlay drew the 1.4.2 cat (OWNER-VERIFIED on one phone); the 1.5.0 drawing was not run |
-| World events (20 everyday, 6 rare, 5 to 30 minutes apart) | IMPLEMENTED, statically verified, NOT RUN. Props are drawn on the overlay and never take clicks | IMPLEMENTED, statically verified, NOT RUN. While props exist, the floating visual window widens into a short "stage" strip and shrinks back after they are gone; the touch window is unchanged |
-| Laser Mode | IMPLEMENTED, statically verified, NOT RUN. A dot at the real pointer position; the system cursor is untouched | IMPLEMENTED, statically verified, NOT RUN. Limited by Android: only touches and mouse hover that Android delivers to the cat's small touch window, and position hints from GizeCat's own app window; no global tracking. Needs Hunt and pounce on |
-| Cat Journal (newest 60, local, clearable) | IMPLEMENTED, statically verified, NOT RUN | IMPLEMENTED, statically verified, NOT RUN. While the floating cat runs, the panel shows what it last saved and cannot clear it |
+| Laser Mode | IMPLEMENTED, statically verified, NOT RUN. A dot at the real pointer position; the system cursor is untouched | IMPLEMENTED, statically verified, NOT RUN. Limited by Android: only touches and mouse hover that Android delivers to the cat's small touch window, and position hints from GizeMate's own app window; no global tracking. Needs Hunt and pounce on |
 | Reduced motion | IMPLEMENTED, statically verified, NOT RUN. Also follows the system "reduce animations" setting | IMPLEMENTED, statically verified, NOT RUN. Also honours Android's "Remove animations" |
-| Sound cues (cat, world), off by default | IMPLEMENTED, statically verified, NOT RUN | IMPLEMENTED, statically verified, NOT RUN; the device's volume and silent mode apply |
-| Settings and panel pages | Companion, Audio, Accessibility & Focus and Journal pages, plus Personality and Behaviour additions: IMPLEMENTED, statically verified, NOT RUN | The home panel's Companion, Personality, Behavior, Interactions, Audio, Accessibility and Journal sections: IMPLEMENTED, statically verified, NOT RUN |
+| Sound cues, off by default | IMPLEMENTED, statically verified, NOT RUN | IMPLEMENTED, statically verified, NOT RUN; the device's volume and silent mode apply |
+| Settings and panel pages | Companion, Audio and Accessibility & Focus pages, plus Personality additions: IMPLEMENTED, statically verified, NOT RUN | The home panel's Companion, Personality, Behavior, Interactions, Audio and Accessibility sections: IMPLEMENTED, statically verified, NOT RUN |
 | Permissions | None added | None added: still exactly four ([android-overlay.md](android-overlay.md#permissions-declared-in-the-manifest)) |
 | Tablets | Not applicable | The same code as phones; tablets and other phones are not individually verified, and the 1.4.2 phone check covered only the 1.4.2 floating cat on one phone |
 | Signing | Installers unsigned (REQUIRES_OWNER_CREDENTIALS for signing) | Trial APK signed with the Android Debug certificate; release APK and AAB unsigned until the owner signs them |
@@ -93,7 +93,7 @@ The per-feature [capability matrix](../gizeverse/capability-matrix.md) uses an o
 | macOS Intel (x64) | IMPLEMENTED | COMPILED_OR_PACKAGED: ad-hoc zip, statically inspected only | THEORETICALLY_COMPATIBLE_NOT_EXECUTED | Ad-hoc signed, not notarized. Developer ID and notarization: REQUIRES_OWNER_CREDENTIALS. No Mac App Store listing | IMPLEMENTED |
 | macOS Apple Silicon (arm64) | IMPLEMENTED | COMPILED_OR_PACKAGED: ad-hoc zip, statically inspected only | THEORETICALLY_COMPATIBLE_NOT_EXECUTED | Ad-hoc signed, not notarized. Developer ID and notarization: REQUIRES_OWNER_CREDENTIALS | IMPLEMENTED |
 | macOS universal | IMPLEMENTED (configuration) | THEORETICALLY_COMPATIBLE_NOT_EXECUTED (it can only be built on a Mac) | THEORETICALLY_COMPATIBLE_NOT_EXECUTED | REQUIRES_OWNER_CREDENTIALS | IMPLEMENTED |
-| iPadOS web app (Safari, Home Screen) | IMPLEMENTED | COMPILED_OR_PACKAGED (static web bundle) | THEORETICALLY_COMPATIBLE_NOT_EXECUTED | Public HTTPS hosting: REQUIRES_OWNER_CREDENTIALS (expected address `https://gizeverse.github.io/GizeCat/`, not deployed). App Store app: NOT_IMPLEMENTED | BLOCKED_BY_PLATFORM |
+| iPadOS web app (Safari, Home Screen) | IMPLEMENTED | COMPILED_OR_PACKAGED (static web bundle) | THEORETICALLY_COMPATIBLE_NOT_EXECUTED | Public HTTPS hosting: REQUIRES_OWNER_CREDENTIALS (expected address `https://gizeverse.github.io/GizeMate/`, not deployed). App Store app: NOT_IMPLEMENTED | BLOCKED_BY_PLATFORM |
 | Android tablet app | IMPLEMENTED | COMPILED_OR_PACKAGED (trial APK; release APK and AAB unsigned) | THEORETICALLY_COMPATIBLE_NOT_EXECUTED | REQUIRES_OWNER_CREDENTIALS (release key, Google Play, developer verification). The signing pipeline is IMPLEMENTED and has never run | Floating cat over other apps (native app, opt-in, 1.4.1): IMPLEMENTED, COMPILED_OR_PACKAGED, runtime: owner-reported working on one physical phone with 1.4.2 (stable), otherwise THEORETICALLY_COMPATIBLE_NOT_EXECUTED ([guide](android-overlay.md)). Exact click-through: BLOCKED_BY_PLATFORM |
 | Android tablet web app (Chrome) | IMPLEMENTED | COMPILED_OR_PACKAGED (same web bundle) | THEORETICALLY_COMPATIBLE_NOT_EXECUTED | Public HTTPS hosting: REQUIRES_OWNER_CREDENTIALS (same expected address, not deployed) | BLOCKED_BY_PLATFORM |
 
@@ -117,7 +117,7 @@ These statuses describe the candidate build. **1.4.0 is not published**, so a fi
 | `GizeCat-1.4.0-mac-<x64, arm64, universal>-adhoc-macrunner.dmg` and `.zip` | Macs, testing | The manual `macos-packages.yml` workflow on a Mac runner, job `adhoc`, no secrets | THEORETICALLY_COMPATIBLE_NOT_EXECUTED. Never started. Not notarized. |
 | `GizeCat-1.4.0-mac-<x64, arm64, universal>.dmg` and `.zip` | Macs | The same workflow, job `developer-id`, with the owner's Apple credentials | REQUIRES_OWNER_CREDENTIALS. Never started. |
 | `GizeCat-web-1.4.0.zip` | Self-hosting the web app for iPads, Android tablets and desktop browsers | `npm run package:web` | COMPILED_OR_PACKAGED |
-| The web app at a public HTTPS address | iPads, Android tablets | The manual `pages.yml` workflow (GitHub Pages) or any static host | REQUIRES_OWNER_CREDENTIALS. Expected address `https://gizeverse.github.io/GizeCat/`, **not deployed**. |
+| The web app at a public HTTPS address | iPads, Android tablets | The manual `pages.yml` workflow (GitHub Pages) or any static host | REQUIRES_OWNER_CREDENTIALS. Expected address `https://gizeverse.github.io/GizeMate/`, **not deployed**. |
 | `GizeCat-1.4.0-android-unsigned.apk` | Android tablets | `npm run android:apk` | COMPILED_OR_PACKAGED. It cannot be installed until it is signed. |
 | `GizeCat-1.4.0-android-unsigned.aab` | Google Play | `npm run android:aab` | COMPILED_OR_PACKAGED. Uploading needs a signed AAB: REQUIRES_OWNER_CREDENTIALS. |
 | `GizeCat-1.4.0-android.apk` and `.aab` (signed) | Android tablets, Google Play | `npm run android:release` with the owner's key, or the manual `android-release.yml` workflow ([signing](android-signing.md)) | REQUIRES_OWNER_CREDENTIALS. No key exists yet. |

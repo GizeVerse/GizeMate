@@ -1,10 +1,10 @@
 # The floating cat on Android (1.4.1, interaction update 1.4.2, Living Companion 1.5.0)
 
-GizeCat on an Android tablet can float over the launcher and other apps, like the desktop cat. This page is the design, the permissions, the limits and the install steps. Status words: [README.md](README.md#status-vocabulary-for-140).
+GizeMate on an Android tablet can float over the launcher and other apps, like the cat on a desktop. This page is the design, the permissions, the limits and the install steps. Status words: [README.md](README.md#status-vocabulary-for-140).
 
-**1.5.0 at a glance (release candidate: nothing is published or tagged, and nothing in 1.5.0 has been run by anyone).** Android versionName `1.5.0`, versionCode `10500` (`android/version.properties`). The Living Companion on Android (world-event props, the stage window, Laser Mode on the sources Android allows, the sectioned home panel, the Cat Journal, personality profiles, sound categories, reduced motion) is IMPLEMENTED and statically verified only (type-check, lint, read-only review); it is NOT RUN on a device, an emulator or a simulator, and not OWNER-VERIFIED. Everything marked 1.4.1 or 1.4.2 below keeps its own status. The permission set did not change: exactly four.
+**1.5.0 at a glance (release candidate: nothing is published or tagged, and nothing in 1.5.0 has been run by anyone).** Android versionName `1.5.0`, versionCode `10500` (`android/version.properties`). The Living Companion on Android (the stage window, Laser Mode on the sources Android allows, the sectioned home panel, personality profiles, sound switches, reduced motion; the world events and Cat Journal of 1.5.0 were removed in 1.7.0) is IMPLEMENTED and statically verified only (type-check, lint, read-only review); it is NOT RUN on a device, an emulator or a simulator, and not OWNER-VERIFIED. Everything marked 1.4.1 or 1.4.2 below keeps its own status. The permission set did not change: exactly four.
 
-**What has and has not run.** The owner installed GizeCat 1.4.2 (the [stable release](https://github.com/GizeVerse/GizeMate/releases/tag/v1.4.2)) on **one physical Android phone** and reports that the floating cat worked: overlay above other apps, dragging and throwing, screen-edge movement and climbing, touch interaction, using apps underneath, rotation and landscape, the control panel, and switching apps with the cat staying as it was. That is an owner report about one phone; the maintainers ran no test, emulator or simulator, and **tablets and other manufacturers' phones are not individually verified** (vendor battery managers and overlay rules may differ). The status rows below that say "never run" or THEORETICALLY_COMPATIBLE_NOT_EXECUTED describe what was executed by the build tooling; read them together with this report. The slight opacity reduction on Android 12+ was accepted by the owner as a minor platform limit.
+**What has and has not run.** The owner installed GizeMate 1.4.2 (the [stable release](https://github.com/GizeVerse/GizeMate/releases/tag/v1.4.2)) on **one physical Android phone** and reports that the floating cat worked: overlay above other apps, dragging and throwing, screen-edge movement and climbing, touch interaction, using apps underneath, rotation and landscape, the control panel, and switching apps with the cat staying as it was. That is an owner report about one phone; the maintainers ran no test, emulator or simulator, and **tablets and other manufacturers' phones are not individually verified** (vendor battery managers and overlay rules may differ). The status rows below that say "never run" or THEORETICALLY_COMPATIBLE_NOT_EXECUTED describe what was executed by the build tooling; read them together with this report. The slight opacity reduction on Android 12+ was accepted by the owner as a minor platform limit.
 
 | Item | Status |
 |---|---|
@@ -16,9 +16,9 @@ GizeCat on an Android tablet can float over the launcher and other apps, like th
 | Walking along the screen's left and right edges and corners (1.4.2) | IMPLEMENTED; never run. The top edge is reached by the climb; no ceiling pose |
 | Interaction hunting from legitimate sources only (1.4.2) | IMPLEMENTED; never run. See [Interaction hunting](#interaction-hunting-142) |
 | The cat walking on other apps' windows | BLOCKED_BY_PLATFORM (other apps are not visible to an app) |
-| 1.5.0: world-event props in a wider, not-touchable stage window (`src/web/stageWindow.ts`, `OverlayWindow.kt`) | IMPLEMENTED; statically verified; NOT RUN. The 1.4.2 touch window it sits beside was OWNER-VERIFIED on one phone; the stage was not |
+| 1.5.0: a wider, not-touchable stage window for the laser dot (`src/web/stageWindow.ts`, `OverlayWindow.kt`) | IMPLEMENTED; statically verified; NOT RUN. The 1.4.2 touch window it sits beside was OWNER-VERIFIED on one phone; the stage was not |
 | 1.5.0: Laser Mode on Android's legitimate pointer sources only | IMPLEMENTED; statically verified; NOT RUN. See [Laser mode](#laser-mode-150) |
-| 1.5.0: the sectioned home panel, journal, personality profiles, audio and accessibility switches | IMPLEMENTED; statically verified; NOT RUN |
+| 1.5.0: the sectioned home panel, personality profiles, audio and accessibility switches | IMPLEMENTED; statically verified; NOT RUN |
 | A production-signed build, Google Play listing | REQUIRES_OWNER_CREDENTIALS |
 
 ## What it does
@@ -47,9 +47,9 @@ Source: `android/app/src/main/java/io/github/gizeverse/gizecat/` (`FloatingCatSe
 
 Nothing asks for anything when the app opens. Tapping **Float over apps** without the permission opens an explanation (the app screen, not a system dialog):
 
-> **Let your cat walk over other apps.** GizeCat needs Android's "Display over other apps" permission to draw the cat on top of your launcher and other apps. Without it the cat can only live inside this app, which keeps working normally.
-> GizeCat uses it only to draw the cat. It does not read what is on your screen, does not record anything and never touches the network. The cat takes touches only where it is drawn, and a small area around it.
-> Android will open its own settings page. Turn on GizeCat there, then come back. You can turn it off again at any time.
+> **Let your cat walk over other apps.** GizeMate needs Android's "Display over other apps" permission to draw the cat on top of your launcher and other apps. Without it the cat can only live inside this app, which keeps working normally.
+> GizeMate uses it only to draw the cat. It does not read what is on your screen, does not record anything and never touches the network. The cat takes touches only where it is drawn, and a small area around it.
+> Android will open its own settings page. Turn on GizeMate there, then come back. You can turn it off again at any time.
 
 with **Open Android settings** and **Not now**.
 
@@ -73,7 +73,7 @@ Still **not** requested: internet (the OS forbids the app any network access), s
 
 Do not assume Google Play accepts the overlay. Policy and forms change; read them before submitting. What is known when this was written (not verified against the current Play Console, so UNVERIFIED):
 
-- `SYSTEM_ALERT_WINDOW` is allowed only where it is essential to the app's core functionality, and the draw-over-apps use must be justified. The justification for GizeCat: **the floating cat is the product** (a desktop pet that lives over other apps); the app remains useful without it.
+- `SYSTEM_ALERT_WINDOW` is allowed only where it is essential to the app's core functionality, and the draw-over-apps use must be justified. The justification for GizeMate: **the floating cat is the product** (a desktop pet that lives over other apps); the app remains useful without it.
 - A foreground service of type `specialUse` needs a declaration in the Play Console: what the service does, why no standard type fits, and a subtype. The manifest carries the subtype text: *"Keeps the user's floating desktop-pet cat window displayed over other apps while it is running. Started and stopped only by the user."* Play may ask for a short video of the feature.
 - Both items need a human in the Play Console; none was filed. The draft store texts are in [docs/store/google-play/](../store/google-play/permissions.md).
 - The owner decides whether to publish a build with the overlay on Google Play, or only as a sideloaded preview and on GitHub.
@@ -86,7 +86,7 @@ Do not assume Google Play accepts the overlay. Policy and forms change; read the
 - Notifications are private (hidden on the lock screen) and silent.
 - Known limitation: the native notification text (title, body and the Pause, Hide and Stop buttons) follows the device language, not the in-app language setting.
 - Ordinary cat data (the cat, settings) stays in the app's private storage, as before.
-- 1.5.0: the cat's world memory (a bounded event history, counters and the Cat Journal of at most 60 entries) is part of that same stored cat, local, clearable from the panel and never in a profile file. Mood is not stored. The laser dot and the stage use no new data and no permission. Details: [PRIVACY.md](../PRIVACY.md#living-companion-150-release-candidate).
+- Mood is not stored. The laser dot and the stage use no new data and no permission. An event history or journal stored by 1.5.0 or 1.6.0 is dropped at the next save. Details: [PRIVACY.md](../PRIVACY.md#living-companion).
 
 ## Touch and pass-through
 
@@ -96,7 +96,7 @@ What is and is not possible, stated plainly:
 - **Exact remaining limit:** inside that touch window every touch belongs to the cat. Android offers an app window **no input region** (no way to say "touchable only where pixels are opaque"), so a button of another app under those few dp cannot be pressed. This is a platform limit, not a bug to be fixed with a workaround; no AccessibilityService and no unsafe bypass of Android's untrusted-touch protections is used.
 - **Android 12 and later obscured-touch rule:** touches that pass **through** another app's overlay window to a third app are blocked unless the overlay is at most 80 % opaque (`InputManager.getMaximumObscuringOpacityForTouch()`). The cat's window is only about 172 × 196 dp, never a full-screen touch-passing window, and **while the cat takes touches nobody relies on pass-through**. It also sets `filterTouchesWhenObscured`, so when another app's overlay is on top of the cat, the cat is not touched through it.
 - **Android 12+ and the visual window:** touches pass through a non-touchable overlay window only at opacity 0.8 or less, so the visual window is drawn at 0.8 on Android 12 and later, always (not only while paused). The cat looks about 20 % dimmer than in the app. That is the price of not having a dead zone. While paused or with interactions off, the touch window is removed and nothing takes a touch. This pass-through is written to Android's documented rule and **has never been tried on a device**. **Hidden,** the window is removed entirely and obstructs nothing.
-- **1.5.0 stage window:** while world-event props or the laser dot exist, the visual window can be a wide strip (up to 4096 x 900 dp). It is `FLAG_NOT_TOUCHABLE` like the 1.4.2 visual window, so it takes no touch and adds no dead zone; the touch window (cat footprint plus 12 dp) is not enlarged. The pass-through of a wider not-touchable window at 0.8 alpha is written to the same Android rule and, like the 1.4.2 one, is about the platform; for 1.5.0 it is NOT RUN on a device. The limit above is unchanged: inside the touch window every touch belongs to the cat.
+- **1.5.0 stage window:** while the laser dot exists, the visual window can be a wide strip (up to 4096 x 900 dp). It is `FLAG_NOT_TOUCHABLE` like the 1.4.2 visual window, so it takes no touch and adds no dead zone; the touch window (cat footprint plus 12 dp) is not enlarged. The pass-through of a wider not-touchable window at 0.8 alpha is written to the same Android rule and, like the 1.4.2 one, is about the platform; for 1.5.0 it is NOT RUN on a device. The limit above is unchanged: inside the touch window every touch belongs to the cat.
 - **Apps that block overlays:** some screens (Android's permission dialogs, some banking and security apps, any window with `FLAG_SECURE` or `setHideOverlayWindows`) hide or refuse overlays or block touches while an overlay is above them. The cat then disappears or the screen asks you to close it. Hide the cat from the notification when that happens.
 - **System bars, keyboard, lock screen:** the overlay is below the status bar and navigation bar, can sit under the on-screen keyboard's layer and never shows on the secure lock screen. The cat's floor is the top of the navigation bar.
 
@@ -106,7 +106,7 @@ On Windows the cat can follow the global cursor. Android's event model does not 
 
 1. **Touches received by the cat's own touch window** (the finger on or next to the cat).
 2. **A mouse or trackpad pointer over the cat's touch window** (hover and leave, which Android delivers to the window under the pointer).
-3. **Touches inside GizeCat's own app window** while it is open (the app forwards a position-only hint; it contains no view or content data).
+3. **Touches inside GizeMate's own app window** while it is open (the app forwards a position-only hint; it contains no view or content data).
 
 A hint is used only while fresh (about 1.8 s) and is never kept as a standing pointer. No AccessibilityService, screen capture, hidden input hook, notification listener, root or privileged API is used, and no permission was added. The cat's play-with-cursor setting (`cursorPlay`) governs how it reacts, exactly as on the desktop.
 
@@ -118,18 +118,18 @@ The Android app opens on a control panel (`src/web/androidPanel.ts`): a GizeVers
 
 Written from the code (`src/web/androidPanel.ts`, `stageWindow.ts`, `overlaySurface.ts`, `main.ts`, `OverlayWindow.kt`); nothing was run.
 
-**The panel's sections** (`src/web/androidPanel.ts`), top to bottom: Companion (the 1.4.2 controls above: status, Start/Stop, Pause and Hide, the permission steps, plus live chips for mood, activity, personality and the current world event), Appearance (name, coat, size), Personality (seven profiles and Auto), Behavior (activity, speed, rest and sleep, edges, hunting, and the world events: a master switch, the rare pool, the pace, a pause for this session and one switch per event), Interactions (petting, carrying, throwing, play with touch and Laser mode), Audio (sound is off by default; separate switches for the cat's sounds and the world's sounds), Accessibility (reduced motion; Android's "Remove animations" reaches the WebView as the reduced-motion preference and is honoured too) and Journal (newest first, a switch for keeping it, and a Clear that asks to confirm). While the floating cat runs, its own WebView owns the cat: the panel then shows the journal as last saved, offers no live mood or activity, cannot clear the journal and never writes the cat. The panel refreshes its live status every 2 s only while it is open and visible.
+**The panel's sections** (`src/web/androidPanel.ts`), top to bottom: Companion (the 1.4.2 controls above: status, Start/Stop, Pause and Hide, the permission steps, plus live chips for mood, activity and personality), Appearance (name, coat, size), Personality (seven profiles and Auto), Behavior (activity, speed, rest and sleep, edges, hunting), Interactions (petting, carrying, throwing, play with touch and Laser mode), Audio (sound is off by default; a switch for the companion's sounds) and Accessibility (reduced motion; Android's "Remove animations" reaches the WebView as the reduced-motion preference and is honoured too). While the floating cat runs, its own WebView owns the cat: the panel then offers no live mood or activity and never writes the cat. The panel refreshes its live status every 2 s only while it is open and visible.
 
-**Stage window.** World-event props sit on the floor away from the cat, so while props (or the laser dot) exist the VISUAL window widens into one wide, short strip holding the cat, the props and the dot (`src/web/stageWindow.ts`), clipped to the physical screen, and it shrinks back 1.5 s after the last one is gone (`STAGE_HOLD_MS`). It only grows while props exist, so the window is not re-placed on every step of a prop. It is still `FLAG_NOT_TOUCHABLE` (it never takes a touch, whatever its size) and at 0.8 alpha on Android 12+; the touch window is exactly the 1.4.2 rectangle (cat footprint plus 12 dp) and does not grow, so the stage cannot capture touches meant for the app underneath. The `win` message keeps its keys; native accepts a visual window up to 4096 x 900 dp (`MAX_STAGE_W_DP`, `MAX_STAGE_H_DP`) and a touch window up to 600 dp (and never larger than the visual window), and ignores anything else. Props are at most 24 at a time. Nothing is drawn or held while the cat is hidden, paused with no props, or the screen is off. Not verified on a device: how the strip behaves on foldables, in split screen or on a vendor's overlay rules, and whether the 0.8 alpha pass-through works for a wider window.
+**Stage window.** The laser dot can sit away from the cat, so while it exists the VISUAL window widens into one wide, short strip holding the cat and the dot (`src/web/stageWindow.ts`), clipped to the physical screen, and it shrinks back 1.5 s after the dot is gone (`STAGE_HOLD_MS`). It only grows while the dot exists, so the window is not re-placed on every move of the dot. It is still `FLAG_NOT_TOUCHABLE` (it never takes a touch, whatever its size) and at 0.8 alpha on Android 12+; the touch window is exactly the 1.4.2 rectangle (cat footprint plus 12 dp) and does not grow, so the stage cannot capture touches meant for the app underneath. The `win` message keeps its keys; native accepts a visual window up to 4096 x 900 dp (`MAX_STAGE_W_DP`, `MAX_STAGE_H_DP`) and a touch window up to 600 dp (and never larger than the visual window), and ignores anything else. Nothing is drawn or held while the cat is hidden or the screen is off. Not verified on a device: how the strip behaves on foldables, in split screen or on a vendor's overlay rules, and whether the 0.8 alpha pass-through works for a wider window.
 
 ### Laser mode (1.5.0)
 
-It is a session switch (off at every app start, never stored in the settings or in a profile). The red dot is a light: the cat reaches toward it and never catches it. What Android lets GizeCat see:
+It is a session switch (off at every app start, never stored in the settings or in a profile). The red dot is a light: the cat reaches toward it and never catches it. What Android lets GizeMate see:
 
 - In the app's own cat page the dot follows your finger or mouse anywhere on that page.
-- Over other apps Android shows GizeCat only a touch or mouse pointer on the cat's own touch window and a touch inside GizeCat's own app window (a position-only hint). The dot follows just those, for about 1.8 s after the last one (`HINT_TTL_MS`), and then goes away.
+- Over other apps Android shows GizeMate only a touch or mouse pointer on the cat's own touch window and a touch inside GizeMate's own app window (a position-only hint). The dot follows just those, for about 1.8 s after the last one (`HINT_TTL_MS`), and then goes away.
 - It cannot follow your finger over other apps. Nothing tracks the pointer globally, and no permission, accessibility service or hidden input hook was added: the manifest still has exactly four permissions.
-- Because the two WebViews are separate, the panel hands the switch to the floating page through a small record of two booleans (laser, events paused) in the app's private storage plus native's existing "settings changed" message. The app clears the record every time it starts. It holds no position and no cat.
+- Because the two WebViews are separate, the panel hands the switch to the floating page through a small record of one boolean (laser) in the app's private storage plus native's existing "settings changed" message. The app clears the record every time it starts. It holds no position and no cat.
 
 Compare Windows, where the dot is drawn at the real pointer position (the system cursor is untouched): the Android dot is intentionally much more limited.
 
@@ -165,16 +165,16 @@ Traced through the code, **not reproduced on a device**:
 - While **paused**, **hidden** or with the **screen off**, the engine runs its slow tick (a hidden cat ticks about four times a second, a suspended one slower), and the renderer is not drawing.
 - The notification is low-importance and silent. There is no wake lock, no alarm, no job and no boot receiver.
 - Not measured: battery drain was never measured on a device (UNVERIFIED).
-- 1.5.0: while props or the laser dot exist, the page keeps drawing at least at a calm 30 frames per second even if the cat sleeps, and the stage window is larger than the 1.4.2 one for that time. World events come 5 to 30 minutes apart at the default pace (never closer than 2 minutes), so the extra work is short and occasional; with world events off, or the cat paused, hidden or the screen off, nothing extra runs. The sound categories add no cost while sound is off (the default). No wake lock, alarm, job or boot receiver was added. The cost of the stage and of props on a real phone is NOT MEASURED.
+- 1.5.0: while the laser dot exists, the page keeps drawing at least at a calm 30 frames per second even if the cat sleeps, and the stage window is larger than the 1.4.2 one for that time. The sound switches add no cost while sound is off (the default). No wake lock, alarm, job or boot receiver was added. The cost of the stage on a real phone is NOT MEASURED.
 
 ## Version (1.5.0 release candidate) and what 1.4.1 updates
 
 **1.5.0 (release candidate, not published, not tagged).** `package.json` is 1.5.0 and the Android app is versionName `1.5.0`, versionCode `10500`. The build tooling names the Android outputs under `release/1.5.0/android/` (`GizeCat-1.5.0-android-unsigned.apk`, `GizeCat-1.5.0-android-unsigned.aab` and the trial APK `GizeCat-1.5.0-android-trial-debugsigned.apk`, signed with the Android debug certificate; the names come from `scripts/android-gradle.mjs`, which names the files without `-unsigned` only if a release key was configured), with checksums in `release/1.5.0/SHA256SUMS.txt` once the maintainer records them. The release APK and AAB are unsigned and cannot be installed or uploaded until the owner signs them; the trial APK is debug-signed, is a sideload preview, and must never be distributed as a production release. No verified publisher, Play approval or malware-free result is claimed. The 1.4.1 section below is kept as the historical description of that release.
 
-**GizeCat 1.4.1 is an Android-focused update. Windows and macOS are not updated:** the Windows installers stay the 1.4.0 Preview files (`Desktop-Cat-Setup-1.4.0-x64.exe` and `-arm64.exe`), macOS and iPadOS are not part of this release, and `package.json`, the desktop version, the hosted web app and the browser build stay 1.4.0. The Android app has its own version in `android/version.properties`: versionName `1.4.1`, versionCode `10402`. (The earlier trial APKs were 10400 for 1.4.0 and 10401 for the unpublished 1.4.0-overlay.1 build.) The bundled web app's About line shows 1.4.1 inside the Android app only.
+**GizeMate 1.4.1 is an Android-focused update. Windows and macOS are not updated:** the Windows installers stay the 1.4.0 Preview files (`Desktop-Cat-Setup-1.4.0-x64.exe` and `-arm64.exe`), macOS and iPadOS are not part of this release, and `package.json`, the desktop version, the hosted web app and the browser build stay 1.4.0. The Android app has its own version in `android/version.properties`: versionName `1.4.1`, versionCode `10402`. (The earlier trial APKs were 10400 for 1.4.0 and 10401 for the unpublished 1.4.0-overlay.1 build.) The bundled web app's About line shows 1.4.1 inside the Android app only.
 
 The one published file is `GizeCat-1.4.1-android-trial-debugsigned.apk`, a **sideload preview signed with the Android debug key**:
-- application id `io.github.gizeverse.gizecat.trial` (unchanged), label "GizeCat (trial)", versionName `1.4.1-trial`, versionCode 10402, not debuggable;
+- application id `io.github.gizeverse.gizecat.trial` (unchanged), label ending in "(trial)", versionName `1.4.1-trial`, versionCode 10402, not debuggable;
 - signing certificate SHA-256 `162fffa6298efb7c668a7b4f41ae87720c90caa383b460449737e53dadcd53a1`, the same as the published 1.4.0 trial APK, so it installs **over** it and keeps the cat and the settings;
 - **never a production release, and not a Google Play build.** The unsigned release APK and AAB are not published and cannot be installed (Android refuses an unsigned APK, Google Play an unsigned AAB) until the owner signs them with the upload key ([android-signing.md](android-signing.md)).
 
@@ -185,7 +185,7 @@ The release page lists the APK's size and SHA-256 in `SHA256SUMS.txt`; check it 
 1. On the tablet, download `GizeCat-1.4.1-android-trial-debugsigned.apk` from the release page, in Chrome or the Files app.
 2. Optional, on a computer: `Get-FileHash .\GizeCat-1.4.1-android-trial-debugsigned.apk -Algorithm SHA256` and compare it with `SHA256SUMS.txt`.
 3. Open the APK. Android asks you to allow installs from that app (Chrome or Files): turn on **Allow from this source**, go back, tap **Install**. Google Play Protect may warn about an app from outside Play; that is expected.
-4. Open **GizeCat (trial)**.
+4. Open the app whose label ends in **(trial)**.
 
 With a computer and USB debugging: `adb install -r GizeCat-1.4.1-android-trial-debugsigned.apk`.
 
@@ -198,14 +198,14 @@ With a computer and USB debugging: `adb install -r GizeCat-1.4.1-android-trial-d
 
 ## Grant and revoke the overlay permission
 
-- **Grant:** in the app tap **Float over apps**, read the explanation, tap **Open Android settings**, switch **Allow display over other apps** on for GizeCat, then go back. The cat starts by itself when you return with the permission on. Android's page can also be reached by hand: Settings, Apps, GizeCat (trial), **Display over other apps** (or Settings, Apps, Special app access, **Display over other apps**; the names vary by maker).
-- **Android 13 and later** also asks once whether GizeCat may show notifications. Allow it to get Pause, Hide and Stop in the notification; declining changes nothing else, the same buttons are in the app.
+- **Grant:** in the app tap **Float over apps**, read the explanation, tap **Open Android settings**, switch **Allow display over other apps** on for GizeMate, then go back. The cat starts by itself when you return with the permission on. Android's page can also be reached by hand: Settings, Apps, the app whose label ends in "(trial)", **Display over other apps** (or Settings, Apps, Special app access, **Display over other apps**; the names vary by maker).
+- **Android 13 and later** also asks once whether GizeMate may show notifications. Allow it to get Pause, Hide and Stop in the notification; declining changes nothing else, the same buttons are in the app.
 - **Revoke:** switch the same setting off. The floating cat stops at once with a plain message, and the app keeps working with the cat inside it. Nothing asks again until you tap **Float over apps** again.
 - **Stop the cat without revoking:** **Stop floating cat** in the app or **Stop** in the notification.
 
 ## The foreground service notification
 
-While the cat floats, Android requires a notification (it is the foreground service's, low-importance, silent and hidden on the lock screen). It has **Pause** or **Resume**, **Hide** or **Show**, and **Stop**; tapping it opens GizeCat's settings. With notifications turned off for the app, the service still runs and the controls are in the app, and Android's list of running apps can stop it.
+While the cat floats, Android requires a notification (it is the foreground service's, low-importance, silent and hidden on the lock screen). It has **Pause** or **Resume**, **Hide** or **Show**, and **Stop**; tapping it opens GizeMate's settings. With notifications turned off for the app, the service still runs and the controls are in the app, and Android's list of running apps can stop it.
 
 ## Characters (unreleased 1.6.0, GizeMate)
 
@@ -213,7 +213,7 @@ The unreleased work lets the floating window show any of seven characters (one a
 
 ## Limits and unverified behaviour
 
-- **1.5.0 limits:** none of the Living Companion has run on any device. The laser cannot follow a finger over other apps (see [Laser mode](#laser-mode-150)). The stage widens only the not-touchable drawing window; tablets, foldables and other phones are not individually verified. Props are drawn above other apps and can cover content for a moment without taking touches. While the floating cat runs the panel cannot clear the journal or show live mood. Sound still needs the page to be allowed to start audio and is off by default.
+- **1.5.0 limits:** none of the Living Companion has run on any device. The laser cannot follow a finger over other apps (see [Laser mode](#laser-mode-150)). The stage widens only the not-touchable drawing window; tablets, foldables and other phones are not individually verified. The laser dot is drawn above other apps without taking touches. While the floating cat runs the panel cannot show live mood. Sound still needs the page to be allowed to start audio and is off by default.
 - **Never run (1.4.1 text, still true for the original design).** Not on a device, an emulator or a simulator. Whether the overlay window appears, the WebView renders transparently in it, the touch forwarding feels right, the window follows the cat smoothly and the controls work is unknown (UNVERIFIED). Likely first problems: a WebView that does not stay transparent on some devices, a window position that lags the cat, vendor battery managers ending the service, and screens that block overlays.
 - **Latency:** the window follows the cat once per frame through two process hops (page, native); on slow devices the cat may visibly lag its own movement. Not measured.
 - **Some secondary animation is reduced.** The renderer derives the tail's inertia and the held cat's swing from how far the cat moved inside its canvas since the last frame. In the floating window the cat stays at the same place inside the window (the window moves instead), so those two effects are absent there: the tail does not trail behind a walking cat, and a cat being carried does not swing. The behaviour, poses, walk cycle and every state are the shared ones. Restoring the two effects would mean passing the real motion to the renderer through the shared render snapshot (the desktop code path); that was left out of this preview on purpose, to leave Windows untouched.

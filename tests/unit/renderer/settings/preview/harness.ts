@@ -98,7 +98,6 @@ const PAGES = [
   'interaction',
   'audio',
   'accessibility',
-  'journal',
   'privacy',
   'ai',
   'diagnostics',
@@ -192,7 +191,7 @@ function act(action: SettingsAction): { ok: boolean; message?: string } {
       s.general.firstRunCompleted = true;
       break;
     case 'exportDiagnostics':
-      return { ok: true, message: 'Saved to C:\\Users\\preview\\Desktop\\desktop-cat-diagnostics.zip' };
+      return { ok: true, message: 'Saved to C:\\Users\\preview\\Desktop\\gizemate-diagnostics.zip' };
     case 'showSurfaceOutlines':
     case 'hideSurfaceOutlines':
       st.surfaceOutlines = action === 'showSurfaceOutlines';
@@ -200,13 +199,6 @@ function act(action: SettingsAction): { ok: boolean; message?: string } {
     case 'startLaserMode':
     case 'stopLaserMode':
       if (view.companion) view.companion.laserActive = action === 'startLaserMode';
-      break;
-    case 'pauseEvents':
-    case 'resumeEvents':
-      if (view.companion) view.companion.eventsPaused = action === 'pauseEvents';
-      break;
-    case 'clearJournal':
-      journal.length = 0;
       break;
     case 'resetPersonality':
     case 'clearHistory':
@@ -219,19 +211,12 @@ function act(action: SettingsAction): { ok: boolean; message?: string } {
   return { ok: true };
 }
 
-/** Living Companion preview data: three journal lines (oldest first, as main returns them) and a live status. */
-const journal: Array<{ id: string; at: number; outcome: string }> = [
-  { id: 'butterflyEncounter', at: NOW - 3 * 24 * 3_600_000, outcome: 'watched' },
-  { id: 'boxAppears', at: NOW - 26 * 3_600_000, outcome: 'entered' },
-  { id: 'miniTsunami', at: NOW - 2 * 3_600_000, outcome: 'hopped' },
-];
-
+/** Living Companion preview data: a live status. */
 function previewCompanion(): NonNullable<SettingsViewState['companion']> {
-  return { mood: 'relaxed', activity: 'resting', personality: 'curious', personalityIsAuto: true, event: null, nextEventInMs: 14 * 60_000, eventsPaused: false, laserActive: false };
+  return { mood: 'relaxed', activity: 'resting', personality: 'curious', personalityIsAuto: true, laserActive: false };
 }
 
 function installIpc(): void {
-  ipcMain.handle(IPC.settingsGetJournal, () => [...journal]);
   ipcMain.handle(IPC.settingsGetState, () => view);
   ipcMain.handle(IPC.settingsUpdate, (_e, patch) => {
     updates.push(patch);

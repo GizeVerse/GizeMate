@@ -55,7 +55,7 @@ describe('the page and the manifest under any path', () => {
 
   it('tells a relative URL from one that would break under a subpath', () => {
     for (const ok of ['./', 'index.html', 'icons/a.png', 'gizecat']) expect(csp.isRelativeUrl(ok), ok).toBe(true);
-    for (const bad of ['/', '/GizeCat/', 'https://example.test/', '//cdn.test/x', '\\x', 42, undefined]) expect(csp.isRelativeUrl(bad), String(bad)).toBe(false);
+    for (const bad of ['/', '/GizeMate/', 'https://example.test/', '//cdn.test/x', '\\x', 42, undefined]) expect(csp.isRelativeUrl(bad), String(bad)).toBe(false);
   });
 
   it('declares a relative start_url and scope, relative icons, a stable id, and the 192 and 512 icons in both purposes', () => {
@@ -67,7 +67,7 @@ describe('the page and the manifest under any path', () => {
   it('refuses a manifest that is absolute, has no id, or lacks an icon', () => {
     const good = JSON.parse(MANIFEST) as Record<string, unknown>;
     const problems = (over: Record<string, unknown>) => csp.manifestProblems(JSON.stringify({ ...good, ...over }));
-    expect(problems({ start_url: '/GizeCat/' }).join()).toContain('start_url');
+    expect(problems({ start_url: '/GizeMate/' }).join()).toContain('start_url');
     expect(problems({ scope: 'https://example.test/' }).join()).toContain('scope');
     expect(problems({ id: undefined }).join()).toContain('id');
     expect(problems({ icons: [] }).join()).toContain('icon');

@@ -47,7 +47,8 @@ export function characterCard(id: CharacterId, locale: Locale): CharacterCard {
     kind: m.kind,
     kindLabel: m.kind === 'animal' ? C.kindAnimal : C.kindFantasy,
     locomotionLabel: C.locomotion[m.locomotion],
-    abilities: CAPABILITY_IDS.filter((c) => m.capabilities[c]).map((c) => C.abilities[c]),
+    // A rocket flyer says how it flies; a hover flyer floats.
+    abilities: CAPABILITY_IDS.filter((c) => m.capabilities[c]).map((c) => (c === 'flies' && m.movement?.flight?.kind === 'rocket' ? C.abilities.rocketFlight : C.abilities[c])),
   };
 }
 

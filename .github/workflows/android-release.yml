@@ -1,6 +1,6 @@
 name: android-release
 
-# NEVER STARTED (written 2026-11-08 for GizeCat 1.4.0). GitHub Actions has never run this workflow,
+# NEVER STARTED (written 2026-11-08 for GizeMate 1.4.0). GitHub Actions has never run this workflow,
 # and nothing below has been observed to pass or fail on a hosted runner. A person must check its
 # first real run step by step, and inspect every file it produces, before any of them is shared.
 #
@@ -16,9 +16,9 @@ name: android-release
 # (the key itself: docs/platforms/android-signing.md).
 #
 # Two paths (input `signing`):
-# - unsigned (default, no secrets): GizeCat-<version>-android-unsigned.apk and .aab. An unsigned APK
+# - unsigned (default, no secrets): GizeMate-<version>-android-unsigned.apk and .aab. An unsigned APK
 #   cannot be installed and an unsigned AAB cannot be uploaded to Google Play.
-# - release-signed: GizeCat-<version>-android.apk and .aab, signed with the owner's upload key. The
+# - release-signed: GizeMate-<version>-android.apk and .aab, signed with the owner's upload key. The
 #   job runs in the GitHub Environment `android-signing`. Before the first run the owner creates
 #   that environment with a required reviewer and these secrets (a job that names a missing
 #   environment makes GitHub create it WITHOUT protection rules, so set it up first; the guard step
@@ -99,16 +99,16 @@ jobs:
           set -euo pipefail
           dir="release/$VERSION/android"
           ls -la "$dir"
-          for name in "GizeCat-$VERSION-android-unsigned.apk" "GizeCat-$VERSION-android-unsigned.aab" SHA256SUMS-android.txt; do
+          for name in "GizeMate-$VERSION-android-unsigned.apk" "GizeMate-$VERSION-android-unsigned.aab" SHA256SUMS-android.txt; do
             [ -s "$dir/$name" ] || { echo "::error::missing $dir/$name"; exit 1; }
           done
           cat "$dir/SHA256SUMS-android.txt"
       - uses: actions/upload-artifact@v4
         with:
-          name: GizeCat-${{ steps.meta.outputs.version }}-android-unsigned
+          name: GizeMate-${{ steps.meta.outputs.version }}-android-unsigned
           path: |
-            release/${{ steps.meta.outputs.version }}/android/GizeCat-*-android-unsigned.apk
-            release/${{ steps.meta.outputs.version }}/android/GizeCat-*-android-unsigned.aab
+            release/${{ steps.meta.outputs.version }}/android/GizeMate-*-android-unsigned.apk
+            release/${{ steps.meta.outputs.version }}/android/GizeMate-*-android-unsigned.aab
             release/${{ steps.meta.outputs.version }}/android/SHA256SUMS-android.txt
           if-no-files-found: error
           retention-days: 14
@@ -185,19 +185,19 @@ jobs:
           set -euo pipefail
           dir="release/$VERSION/android"
           ls -la "$dir"
-          for name in "GizeCat-$VERSION-android.apk" "GizeCat-$VERSION-android.aab" SHA256SUMS-android.txt; do
+          for name in "GizeMate-$VERSION-android.apk" "GizeMate-$VERSION-android.aab" SHA256SUMS-android.txt; do
             [ -s "$dir/$name" ] || { echo "::error::missing $dir/$name"; exit 1; }
           done
-          apk_report="$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$dir/GizeCat-$VERSION-android.apk")"
+          apk_report="$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$dir/GizeMate-$VERSION-android.apk")"
           echo "$apk_report"
           if grep -q 'CN=Android Debug' <<<"$apk_report"; then echo "::error::the APK is signed with the Android debug certificate"; exit 1; fi
           apk_sha="$(sed -n 's/^Signer #1 certificate SHA-256 digest: *//p' <<<"$apk_report" | tr -d ' :' | tr 'A-F' 'a-f')"
           [ -n "$apk_sha" ] || { echo "::error::apksigner printed no signer certificate digest"; exit 1; }
           if [ "$(grep -c '^Signer #[0-9]* certificate SHA-256 digest' <<<"$apk_report")" != 1 ]; then echo "::error::the APK has more than one signer"; exit 1; fi
-          aab_report="$(jarsigner -verify "$dir/GizeCat-$VERSION-android.aab")"
+          aab_report="$(jarsigner -verify "$dir/GizeMate-$VERSION-android.aab")"
           echo "$aab_report"
           grep -q '^jar verified\.' <<<"$aab_report" || { echo "::error::jarsigner did not verify the AAB"; exit 1; }
-          aab_cert="$(keytool -printcert -jarfile "$dir/GizeCat-$VERSION-android.aab")"
+          aab_cert="$(keytool -printcert -jarfile "$dir/GizeMate-$VERSION-android.aab")"
           echo "$aab_cert"
           if grep -q 'CN=Android Debug' <<<"$aab_cert"; then echo "::error::the AAB is signed with the Android debug certificate"; exit 1; fi
           aab_sha="$(sed -n 's/^[[:space:]]*SHA256: *//p' <<<"$aab_cert" | head -n 1 | tr -d ' :' | tr 'A-F' 'a-f')"
@@ -210,10 +210,10 @@ jobs:
           cat "$dir/SHA256SUMS-android.txt"
       - uses: actions/upload-artifact@v4
         with:
-          name: GizeCat-${{ steps.meta.outputs.version }}-android-signed
+          name: GizeMate-${{ steps.meta.outputs.version }}-android-signed
           path: |
-            release/${{ steps.meta.outputs.version }}/android/GizeCat-*-android.apk
-            release/${{ steps.meta.outputs.version }}/android/GizeCat-*-android.aab
+            release/${{ steps.meta.outputs.version }}/android/GizeMate-*-android.apk
+            release/${{ steps.meta.outputs.version }}/android/GizeMate-*-android.aab
             release/${{ steps.meta.outputs.version }}/android/SHA256SUMS-android.txt
           if-no-files-found: error
           retention-days: 14
@@ -230,7 +230,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: GizeCat-*-android-*
+          pattern: GizeMate-*-android-*
           path: to-attach
           merge-multiple: true
       - name: Attach the files, only if the release is a draft

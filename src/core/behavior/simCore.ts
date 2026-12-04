@@ -4,7 +4,6 @@
 // models they use live in drives.ts, utility.ts, rhythm.ts, stay.ts, hunt.ts, reactions.ts,
 // salience.ts and watchdog.ts. Pure TypeScript; time, randomness and the environment are injected.
 import type { AnimClip, BehaviorState, CatReaction, CatReactionKind, CatSoundCue, SoundCue } from '../../shared/cat';
-import { WORLD_SOUND_CUES } from '../../shared/cat';
 import type {
   ArrivalRoute,
   BailOutKind,
@@ -34,7 +33,7 @@ import type { BehaviorId, Settings } from '../../shared/settings';
 import { disabledBehaviorSet } from '../../shared/settings';
 import type { CatSimOptions, SimEnv, SimRequest } from '../../shared/sim';
 import type { DecisionTarget, TargetAvailability } from '../../shared/surfaceDiagnostics';
-import type { LedgeSurface, Surface as EnvSurface, WallSurface } from '../../shared/surfaces';
+import type { LedgeSurface, Surface as EnvSurface, Underside, WallSurface } from '../../shared/surfaces';
 import type { LeaveOption, MoverConfig, MoverStep, Pace, RoutePreference, SlipKind, SupportLoss } from '../movement';
 import { MOVEMENT, Mover } from '../movement';
 import type { Activity, ActivityInit, FollowUp } from './activity';
@@ -1021,21 +1020,18 @@ export abstract class SimCore {
   }
 
   /**
-   * Queues a one-off sound for this tick's output (only while sounds are on, and its category is: the
-   * cat's own cues need sound.cat, the world's need sound.world; at most one per SOUND_MIN_GAP_MS). A
-   * sleeping cat makes no sound, but the world's thunder still rumbles.
+   * Queues a one-off sound for this tick's output (only while sounds and the companion's own sounds
+   * are on; at most one per SOUND_MIN_GAP_MS). A sleeping cat makes no sound but its purr.
    */
   protected playSound(kind: SoundCue, voice = false): void {
     const s = this.settings.sound;
-    // `voice`: the cue is the active character's own voice (a reaction or signature sound, already the final cue). 'chime' and
-    // 'squeak' are world cues only when the WORLD makes them; as a character's voice they follow the companion switch.
-    const world = !voice && WORLD_SOUND_CUES.has(kind);
-    if (!s.enabled || (world ? !s.world : !s.cat) || this.mode !== 'normal' || this.now - this.lastSoundAt < Math.max(SOUND_MIN_GAP_MS, this.character.sound.cooldownMs)) return;
-    if (!world && kind !== 'purr' && ASLEEP_STATES.has(this.act.state)) return;
+    if (!s.enabled || !s.cat || this.mode !== 'normal' || this.now - this.lastSoundAt < Math.max(SOUND_MIN_GAP_MS, this.character.sound.cooldownMs)) return;
+    if (kind !== 'purr' && ASLEEP_STATES.has(this.act.state)) return;
     this.lastSoundAt = this.now;
-    // GizeMate: the cat's three voice cues are the character's own (identity for the cat).
+    // GizeMate: the cat's three voice cues are the character's own (identity for the cat). `voice`: the
+    // cue is already the active character's own (a reaction or signature sound).
     const cues = this.character.sound.cues;
-    const out: SoundCue = world || voice ? kind : kind === 'meow' ? cues.voice : kind === 'purr' ? cues.happy : kind === 'hiss' ? cues.startled : kind;
+    const out: SoundCue = voice ? kind : kind === 'meow' ? cues.voice : kind === 'purr' ? cues.happy : kind === 'hiss' ? cues.startled : kind;
     this.sound = { kind: out, at: this.now, volume: Number.isFinite(s.volume) ? clamp(s.volume, 0, 1) : 0.4 };
   }
 
@@ -1067,8 +1063,8 @@ export abstract class SimCore {
     const free = cause === 'physical' || cause === 'lifecycle';
     // While held, airborne or away the cat cannot act on anything else; the request simply waits.
     if (!free && ((PHYSICAL_STATES.has(from) && from !== 'landing') || from === 'away')) return 'blocked';
-    // Clinging to a wall it finishes the climb first: only direct interaction and commands get through.
-    if ((cause === 'autonomous' || cause === 'stimulus') && this.mover.onWall) return 'blocked';
+    // Clinging to a wall (or mid-manoeuvre) it finishes first: only direct interaction and commands get through.
+    if ((cause === 'autonomous' || cause === 'stimulus') && (this.mover.onWall || this.mover.busy)) return 'blocked';
     if (!free && (!this.allowedInMode(to) || !this.allowedByToggles(to, init.variant ?? null))) return 'invalid';
     if (from === to) return this.refresh(to, cause, init);
     // Physical changes are immediate consequences of the body: never routed through other states.
@@ -1252,8 +1248,8 @@ export abstract class SimCore {
         break;
     }
     if (!this.budgetAvailable()) return;
-    // On a wall the cat finishes the climb before deciding anything new.
-    if (this.mover.onWall) return;
+    // On a wall the cat finishes the climb before deciding anything new (the others their manoeuvre too).
+    if (this.mover.onWall || this.mover.busy) return;
     // v1.2 (ADR 0003 §6.6): the retry after a missed take-off.
     const retry = this.slipRetry;
     if (retry && this.now >= retry.at) {
@@ -1683,6 +1679,18 @@ export abstract class SimCore {
   protected memoryAllows(kind: string): boolean {
     const k = this.character.memory.kinds;
     return k === 'all' || k.includes(kind);
+  }
+
+  /** Live geometry of a gripped window underside, or null (gone, private, or the host offers none). */
+  protected safeUnderside(id: string): Underside | null {
+    const env = this.env;
+    if (!env || typeof env.getUnderside !== 'function') return null;
+    try {
+      const u = env.getUnderside(id);
+      return u && typeof u === 'object' && u.excluded !== true && !this.excludedWindows.has(u.ownerId) ? u : null;
+    } catch {
+      return null;
+    }
   }
 
   /** GizeMate: the signature actions eligible right now (the character layer overrides this; the default offers none). */

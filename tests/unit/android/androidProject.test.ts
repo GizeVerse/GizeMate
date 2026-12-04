@@ -220,7 +220,7 @@ describe('Android back and lifecycle', () => {
     // WebView.getUrl() is null before the first commit, so it is not parsed unguarded.
     expect(onBack).toContain('val path = wv.url?.let { Uri.parse(it).path }');
     expect(onBack).toMatch(/if \(path != null && path != "\$\{ASSET_PATH\}index\.html"\) \{\s*if \(wv\.canGoBack\(\)\) wv\.goBack\(\) else wv\.loadUrl\(START_URL\)\s*return\s*\}/);
-    // Only inside that branch: after the page's own "Back to GizeCat" link the cat page has history.
+    // Only inside that branch: after the page's own "Back to GizeMate" link the cat page has history.
     expect(onBack.match(/canGoBack\(\)/g)).toHaveLength(1);
     const branch = onBack.indexOf('wv.canGoBack()');
     expect(branch).toBeGreaterThan(onBack.indexOf('if (wv == null || backQuery != 0) {'));
@@ -272,7 +272,7 @@ describe('Android floating cat (1.4.1)', () => {
     expect(overlayWindow).toContain('touchParams = newParams(0,');
     expect(overlayWindow).toContain('removeViewImmediate(touchRoot)');
     // The window's size comes from the page and is bounded: the visual window up to a wide, short stage
-    // (Living Companion props and laser dot; it never takes a touch), the touch window to its own tight cap.
+    // (the laser dot; it never takes a touch), the touch window to its own tight cap.
     expect(overlayWindow).toContain('MAX_STAGE_W_DP = 4096.0');
     expect(overlayWindow).toContain('MAX_STAGE_H_DP = 900.0');
     expect(overlayWindow).toContain('MAX_TOUCH_DP = 600.0');
@@ -448,7 +448,7 @@ describe('Android Gradle build', () => {
     const props = read('android', 'version.properties')
       .split(/\r?\n/)
       .filter((l) => l.trim() && !l.trim().startsWith('#'));
-    expect(props).toEqual(['versionName=1.6.0', 'versionCode=10600']);
+    expect(props).toEqual(['versionName=1.7.0', 'versionCode=10700']);
     // Above the earlier trial APKs (10400 for 1.4.0, 10401 for 1.4.0-overlay.1, 10402 for 1.4.1, 10403 for 1.4.2), so it installs over them.
     expect(Number(props[1]?.split('=')[1])).toBeGreaterThan(10403);
     const buildWebApp = read('scripts', 'build-web-app.mjs');

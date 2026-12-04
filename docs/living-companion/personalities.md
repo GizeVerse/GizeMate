@@ -18,19 +18,19 @@ You choose the personality. The cat never changes your choice.
 
 ## The seven profiles in plain words
 
-The words are the ones the settings pages show (`src/shared/personalityText.ts`); a unit test is meant to keep them in step with the numbers below (written, NOT RUN).
+The words are the ones the settings pages show (`src/shared/personalityText.ts`); a unit test keeps them in step with the numbers below.
 
 | Profile | In one sentence | What you may notice |
 |---|---|---|
-| Curious | Wants to know what everything is, and goes to look. | Notices world events quickly, walks over to look, goes close to anything new, explores more than it rests. |
-| Playful | Turns almost anything into a game. | Stays longest with toys and games, chases a little longer than most, rests less than average. |
+| Curious | Wants to know what everything is, and goes to look. | The most curious about what changes around it, often goes over to have a look, explores more than it rests. |
+| Playful | Turns almost anything into a game. | Stays longest with its games, chases a little longer than most, rests less than average. |
 | Energetic | Always on the move. | Moves a lot and rests very little, chases for the longest of all, bold with new things. |
-| Lazy | Happiest curled up somewhere comfortable. | Rests most of the time, often lets small things such as a falling leaf go by, keeps chases short, plays little. |
-| Shy | Careful with anything new. | Watches new things from a distance for a few seconds first, startles easily, comes closer slowly if at all, stays further from things. |
-| Mischievous | Always up to something a little cheeky. | Tries unusual reactions, walks straight up to new things, hard to startle. |
+| Lazy | Happiest curled up somewhere comfortable. | Rests most of the time, is rarely curious about what changes around it, keeps chases short, plays little. |
+| Shy | Careful with anything new. | Startles easily and is more likely to hide after a fright. |
+| Mischievous | Always up to something a little cheeky. | Quick to start a game, bold and sure of itself, hard to startle. |
 | Calm | Relaxed and composed, whatever happens. | Few sudden movements, very hard to startle, reacts to surprises with a quiet look. |
 
-Mischievous is a temperament (a personality profile), not one of the eight moods. The Shy and Lazy lines about watching first and letting small things go are carried out by two flags the event engine reads, see the knob table below.
+Mischievous is a personality profile, not one of the eight moods.
 
 ## The tunable parameters
 
@@ -52,36 +52,26 @@ Every number lives in one table, `PERSONALITY_PROFILES`. Retuning a personality 
 
 0.5 is neutral for the 0 to 1 knobs; 1 is neutral for the two multipliers. Auto uses the neutral values (`NEUTRAL_KNOBS`).
 
-| Profile | restBias | eventInterest | approachBoldness | chaseDuration | startleScale | calmness | mischief | playAppetite | watchFromDistance | ignoreMinorEvents |
-|---|---|---|---|---|---|---|---|---|---|---|
-| auto (neutral) | 0.50 | 0.50 | 0.50 | 1.00 | 1.00 | 0.50 | 0.50 | 0.50 | false | false |
-| curious | 0.40 | 0.90 | 0.70 | 1.00 | 0.90 | 0.45 | 0.45 | 0.55 | false | false |
-| playful | 0.35 | 0.70 | 0.65 | 1.30 | 1.00 | 0.35 | 0.55 | 0.95 | false | false |
-| energetic | 0.15 | 0.75 | 0.75 | 1.60 | 1.00 | 0.20 | 0.50 | 0.75 | false | false |
-| lazy | 0.92 | 0.25 | 0.35 | 0.55 | 0.85 | 0.70 | 0.20 | 0.25 | false | true |
-| shy | 0.55 | 0.50 | 0.12 | 0.70 | 1.50 | 0.50 | 0.15 | 0.30 | true | false |
-| mischievous | 0.30 | 0.80 | 0.80 | 1.20 | 0.70 | 0.25 | 0.95 | 0.85 | false | false |
-| calm | 0.65 | 0.50 | 0.50 | 0.80 | 0.50 | 0.95 | 0.25 | 0.40 | false | false |
+| Profile | restBias | chaseDuration | startleScale | calmness | playAppetite |
+|---|---|---|---|---|---|
+| auto (neutral) | 0.50 | 1.00 | 1.00 | 0.50 | 0.50 |
+| curious | 0.40 | 1.00 | 0.90 | 0.45 | 0.55 |
+| playful | 0.35 | 1.30 | 1.00 | 0.35 | 0.95 |
+| energetic | 0.15 | 1.60 | 1.00 | 0.20 | 0.75 |
+| lazy | 0.92 | 0.55 | 0.85 | 0.70 | 0.25 |
+| shy | 0.55 | 0.70 | 1.50 | 0.50 | 0.30 |
+| mischievous | 0.30 | 1.20 | 0.70 | 0.25 | 0.85 |
+| calm | 0.65 | 0.80 | 0.50 | 0.95 | 0.40 |
 
 What each knob does, as the code reads it:
 
-- `restBias` (0 restless to 1 a sofa): becomes a resting multiplier of 0.75 to 1.25 (`restFactor` in `simCore.ts`), lowers the temperament's `energy` (span 0.5), widens the Laser Mode dead zone and lengthens Laser Mode breaks.
-- `eventInterest`: moves the temperament's `interest` (span 0.6), which sets how quickly and how readily the cat engages with a world event.
-- `approachBoldness`: moves `boldness` (span 0.7), which scales how close the cat dares to go.
-- `chaseDuration` (0.5 to 1.6): multiplies the temperament's `persistence`, which stretches chases and play and lengthens an event for a persistent cat. It also sets the Laser Mode chase budget.
-- `startleScale` (0.5 to 1.5): multiplies how strongly the cat startles, both in the event temperament and in the sim's reactions.
-- `calmness`: moves `calm` (span 0.7) and becomes a multiplier of 0.7 to 1.3 on sudden activity (`liveliness`).
-- `mischief`: moves the temperament's `mischief` (span 0.7), the weight of unusual, playful or sneaky outcomes.
-- `playAppetite`: moves `playfulness` (span 0.6) and sets how readily the cat reaches toward the laser dot.
-- `watchFromDistance` (only shy sets it): `temperamentFor` turns it into `watchFirst` on the event temperament. After a shy cat notices an event it first only watches for 6 to 12 seconds (at most 45 % of the time the event has left), then comes closer, and while it does it keeps a stand-off 1.5 times wider than other cats. Urgent beats (scares, thunder, waves) are never delayed, and a shy cat never catches anything.
-- `ignoreMinorEvents` (only lazy sets it): becomes `ignoreMinor`. When a minor event starts (a falling leaf, paper plane, magic sparkles, bubble party or falling star: gentle, low-stakes and able to be missed), a lazy cat lets it pass 60 % of the time. The props still play, the cat does not react, and the event ends as `unnoticed`, which never writes a journal line. Events you start yourself with "play one now" or from the dev menu are never ignored.
-- Both flags are `false` for Auto and for every other profile, and they add no random draws on that path, so an Auto cat behaves exactly as before. The final model: two numeric knobs steer how much of everything a cat does, and these two flags add one distinct behaviour each (watch first, let small things go). Details: [World events](events.md#personality-and-novelty).
+- `restBias` (0 restless to 1 a sofa): becomes a resting multiplier of 0.75 to 1.25 (`restFactor` in `simCore.ts`), widens the Laser Mode dead zone and lengthens Laser Mode breaks.
+- `chaseDuration` (0.5 to 1.6): sets the Laser Mode chase budget.
+- `startleScale` (0.5 to 1.5): multiplies how strongly the cat startles in the sim's reactions.
+- `calmness`: becomes a multiplier of 0.7 to 1.3 on sudden activity (`liveliness`).
+- `playAppetite`: sets how readily the cat reaches toward the laser dot.
 
-### How a knob becomes behaviour
-
-`temperamentFor` (same file) builds the nine numbers the event engine sees (`interest`, `boldness`, `persistence`, `startle`, `playfulness`, `calm`, `mischief`, `alertness`, `energy`). It starts from the traits, the live stats and drives, the mood and the time of night, then moves the result by the knob. The engine never sees the profile table, so personalities stay tunable in one place. The temperament then steers three things in the engine: how long the cat takes to notice an event, how long the event lasts for this cat, and the weights of the outcomes (see [World events](events.md#outcomes-and-the-cats-temperament)).
-
-The mood nudges the temperament only a little (for example a scared cat gets +0.25 startle and -0.25 boldness): a mood colours a reaction, it does not decide it.
+Everything else a profile changes comes from its seven target traits, which the sim reads like any cat's born traits.
 
 ### Experience drift
 
@@ -106,6 +96,6 @@ The sum per trait is clamped to plus or minus 0.08. Counters only grow slowly, s
 
 ## Where it is pinned
 
-- `tests/unit/core/behavior/personalityProfiles.test.ts` covers the table, nearest profile and drift (written, NOT RUN).
-- `tests/unit/renderer/settings/companionPages.test.ts` references the personality text (written, NOT RUN).
-- `tests/unit/shared/companionSettings.test.ts` covers the `companion` settings section (written, NOT RUN).
+- `tests/unit/core/behavior/personalityProfiles.test.ts` covers the table, nearest profile and drift.
+- `tests/unit/renderer/settings/companionPages.test.ts` checks the personality text against the numbers.
+- `tests/unit/shared/companionSettings.test.ts` covers the `companion` settings section.

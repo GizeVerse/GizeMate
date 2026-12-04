@@ -350,9 +350,16 @@ function legFill(ctx: Ctx2D, g: LegGeom, i: number, upper: string, skin: FoxSkin
   ctx.fill();
 }
 
+/**
+ * How much of a near leg is drawn in front of the chest, by its paw height (y down). A short band: a
+ * paw is either behind the chest or clearly in front of it, not a see-through leg held halfway
+ * through a fall.
+ */
+export const nearLegLift = (pawY: number): number => clamp01((-pawY - 5.5) / 1.5);
+
 function nearLegOnTop(ctx: Ctx2D, rig: Rig, i: number, skin: FoxSkin, ol: number): void {
   const g = rig.legs[i]!;
-  const lift = clamp01((-g.fy - 5) / 8);
+  const lift = nearLegLift(g.fy);
   if (lift <= 0.02) return;
   const a = ctx.globalAlpha;
   ctx.globalAlpha = a * lift;
@@ -705,23 +712,57 @@ function drawEye(ctx: Ctx2D, cx: number, cy: number, p: Pose, skin: FoxSkin, lw:
     ctx.stroke();
     return;
   }
-  const ry = 3.1 * open;
+  const wide = 1 + 0.22 * clamp01(p.eyeWide);
+  const full = 3.9 * wide;
+  const rx = 3.15 * wide;
+  const ry = full * open;
+  const px = clamp(p.pupilX, -1, 1);
+  const py = clamp(p.pupilY, -1, 1);
+  const x = cx + px * 0.8;
+  const y = cy + py * 0.6 + (full - ry) * 0.5;
   ctx.fillStyle = skin.eye;
   ctx.beginPath();
-  ctx.ellipse(cx, cy + (3.1 - ry) * 0.5, 2.6, Math.max(0.8, ry), -0.22, 0, TAU);
+  ctx.ellipse(x, y, rx, Math.max(0.8, ry), -0.2, 0, TAU);
   ctx.fill();
   if (open > 0.4) {
+    if (!pixelMode) {
+      // A warm crescent low in the eye.
+      const a = ctx.globalAlpha;
+      ctx.globalAlpha = a * 0.85;
+      ctx.fillStyle = '#c9782c';
+      ctx.beginPath();
+      ctx.ellipse(x + px * 0.3, y + ry * 0.5, rx * 0.62, ry * 0.3, -0.2, 0, TAU);
+      ctx.fill();
+      ctx.globalAlpha = a;
+    }
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    ctx.arc(cx + 0.7 + p.pupilX * 0.7, cy - 1 + p.pupilY * 0.6, pixelMode ? 1.1 : 0.9, 0, TAU);
+    ctx.arc(x + 0.9 + px * 0.5, y - ry * 0.34 + py * 0.4, pixelMode ? 1.35 : 1.25, 0, TAU);
     ctx.fill();
+    if (!pixelMode) {
+      ctx.beginPath();
+      ctx.arc(x - 1.15, y + ry * 0.28, 0.55, 0, TAU);
+      ctx.fill();
+    }
   }
   if (clamp01(p.eyeSquint) > 0.3) {
+    // A lid drawn down over the top of the eye, lowest toward the nose.
+    const drop = full * 0.75 * (p.eyeSquint - 0.3);
+    const l = cy - full + 0.6 + drop * 0.6;
+    const r = cy - full + 0.4 + drop * 1.4;
+    ctx.fillStyle = skin.coat;
+    ctx.beginPath();
+    ctx.moveTo(x - rx - 0.6, y - full - 0.6);
+    ctx.lineTo(x + rx + 0.6, y - full - 0.6);
+    ctx.lineTo(x + rx + 0.6, r);
+    ctx.lineTo(x - rx - 0.6, l);
+    ctx.closePath();
+    ctx.fill();
     ctx.strokeStyle = skin.outline;
     ctx.lineWidth = lw;
     ctx.beginPath();
-    ctx.moveTo(cx - 2.8, cy - 1.8 + p.eyeSquint * 1.2);
-    ctx.lineTo(cx + 2.8, cy - 2.6 + p.eyeSquint * 1.2);
+    ctx.moveTo(x - rx - 0.4, l);
+    ctx.lineTo(x + rx + 0.4, r);
     ctx.stroke();
   }
 }

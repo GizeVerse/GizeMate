@@ -39,7 +39,7 @@ describe('General page: the launch-at-sign-in row', () => {
   });
 
   it('macOS (1.4.0): "Open at login"; unavailable (e.g. not in Applications) hides the switch with main’s reason', () => {
-    const reason = 'Move Desktop Cat to the Applications folder, then open it from there to use Open at login.';
+    const reason = 'Move GizeMate to the Applications folder, then open it from there to use Open at login.';
     expect(launchRowView(status(report('darwin', { loginItem: { available: false, reason } })))).toEqual({ showSwitch: false, title: G.launchTitleMac, reason });
     expect(launchRowView(status(report('darwin', { loginItem: { available: true, reason: null } })))).toEqual({ showSwitch: true, title: G.launchTitleMac });
     expect(G.launchTitleMac).not.toMatch(/Windows/);
@@ -75,8 +75,8 @@ describe('General page, macOS (1.4.0): the Open at login status line and the Doc
   });
 
   it('wanted on but not opened by macOS (approval, not registered): main’s reason, a warning and the Login Items button', () => {
-    const v = launchStatusViewMac({ ...base, enabled: true, preference: 'enabled', active: false, reason: 'Waiting for your approval: turn on Desktop Cat in System Settings › General › Login Items.' });
-    expect(v).toEqual({ text: 'Waiting for your approval: turn on Desktop Cat in System Settings › General › Login Items.', tone: 'warn', openSettings: true });
+    const v = launchStatusViewMac({ ...base, enabled: true, preference: 'enabled', active: false, reason: 'Waiting for your approval: turn on GizeMate in System Settings › General › Login Items.' });
+    expect(v).toEqual({ text: 'Waiting for your approval: turn on GizeMate in System Settings › General › Login Items.', tone: 'warn', openSettings: true });
   });
 
   it('the Dock row exists on macOS only', () => {

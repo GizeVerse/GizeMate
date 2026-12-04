@@ -3,7 +3,7 @@ name: installer-check
 # Real install, uninstall and upgrade checks on a disposable GitHub-hosted Windows runner,
 # the only safe place for them: scripts/install-test.ps1 and scripts/upgrade-test.ps1 touch the
 # per-user install folder, the uninstall entry and the HKCU Run/StartupApproved values, and refuse
-# to run where Desktop Cat is already installed. Manual only; nothing is published or signed.
+# to run where GizeMate is already installed. Manual only; nothing is published or signed.
 #
 #   old_ref: the commit or tag whose installer is upgraded FROM (default: v1.2.0, 58b4cd6).
 #
@@ -86,7 +86,7 @@ jobs:
           $setup = Get-Item "release/GizeMate-Setup-$version-arm64.exe"
           $target = Join-Path $env:RUNNER_TEMP 'dcat arm64 guard'
           $p = Start-Process -FilePath $setup.FullName -ArgumentList @('/S', "/D=$target") -Wait -PassThru
-          $entry = @(Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' -ErrorAction SilentlyContinue | Where-Object { (Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue).DisplayName -eq 'Desktop Cat' })
+          $entry = @(Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' -ErrorAction SilentlyContinue | Where-Object { (Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue).DisplayName -in @('GizeMate', 'Desktop Cat') })
           $installed = Test-Path -LiteralPath (Join-Path $target 'DesktopCat.exe')
           [ordered]@{ installer = $setup.Name; exitCode = $p.ExitCode; installedExe = $installed; uninstallEntries = $entry.Count } | ConvertTo-Json
           if ($p.ExitCode -eq 0) { throw 'the ARM64 installer exited with 0 on x64 Windows' }

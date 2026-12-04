@@ -110,7 +110,7 @@ export function readLogLines(userData: string): LogLine[] {
 
 /**
  * Writes a settings.json (schema 3) before launch: the general section (merged over firstRunCompleted true,
- * startupState visible, language en) plus optional further sections, e.g. { companion: { events: {...} } }.
+ * startupState visible, language en) plus optional further sections, e.g. { companion: { reducedMotion: true } }.
  */
 export function seedSettings(userData: string, general: Record<string, unknown> = {}, extra: Record<string, unknown> = {}): void {
   const doc = { schemaVersion: 3, general: { firstRunCompleted: true, startupState: 'visible', language: 'en', ...general }, ...extra };

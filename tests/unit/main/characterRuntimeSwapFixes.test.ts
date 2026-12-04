@@ -11,7 +11,7 @@ import type { CatSim } from '../../../src/shared/sim';
 import { memoryLogger } from './helpers';
 
 const cat = (id: string): PersistedCat => PersistedCatSchema.parse({ schemaVersion: 1, catId: id.padEnd(8, '_'), bornAt: 1000, savedAt: 1 });
-const host = (): CatHost => ({ running: false, paused: false, hidden: false, laserActive: false, eventsPaused: false, timeScale: 1, start() {}, stop() {}, setPaused() {}, setHidden() {}, setLaserMode() {}, setEventsPaused() {}, setTimeScale() {}, updateSettings() {} }) as unknown as CatHost;
+const host = (): CatHost => ({ running: false, paused: false, hidden: false, laserActive: false, timeScale: 1, start() {}, stop() {}, setPaused() {}, setHidden() {}, setLaserMode() {}, setTimeScale() {}, updateSettings() {} }) as unknown as CatHost;
 
 function build(opts: { failFor?: CharacterId; saveResults?: boolean[]; foxLoad?: Partial<CatLoadResult> }) {
   const saves: boolean[] = [...(opts.saveResults ?? [])];

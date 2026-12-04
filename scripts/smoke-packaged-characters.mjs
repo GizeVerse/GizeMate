@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Per-character smoke test of the PACKAGED app (fuses on, so Playwright cannot drive it), modelled on
-// scripts/smoke-packaged.mjs. For each of the seven characters it launches the given exe ONCE with a fresh
+// scripts/smoke-packaged.mjs. For each of the eight characters it launches the given exe ONCE with a fresh
 // temporary userData directory (DESKTOP_CAT_USER_DATA), DESKTOP_CAT_LOGIN_ITEM=off (the HKCU Run entry is
 // never written), and a seeded settings.json (general.activeCharacter = the character, general.language
 // alternating 'tr'/'en', firstRunCompleted true so no welcome windows, startupState 'visible'). It waits,
@@ -22,7 +22,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-export const CHARACTER_IDS = ['cat', 'monkey', 'fox', 'rabbit', 'ghost', 'slime', 'alien'];
+export const CHARACTER_IDS = ['cat', 'monkey', 'fox', 'rabbit', 'ghost', 'slime', 'alien', 'robot'];
 export const SETTINGS_SCHEMA_VERSION = 3;
 
 /** Language per run: alternating, so both 'tr' and 'en' are exercised (tr for the 1st, 3rd, ... character). */

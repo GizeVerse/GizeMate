@@ -10,17 +10,17 @@ Laser Mode is a game you start on purpose. A small red dot follows a pointer, an
 
 | | Windows | Android |
 |---|---|---|
-| What the dot follows | The real pointer position, on whichever display it is on. The system cursor is not changed, hidden or moved. | In the app and in the browser page: your finger or mouse anywhere on that page. Over other apps: only what Android delivers to GizeCat, see below. |
-| How the pointer is read | The same cursor sample the cat already uses, handed to the overlay only while the mode is on, never stored or logged. | The page's own pointer; in the floating window only the cat's small touch window (a press or a mouse hover on the cat itself) and fresh position hints from GizeCat's own app window (they expire after 1.8 s). |
-| Global pointer tracking | Reads the cursor position through the platform call the cat already used. | None. Android does not let an app see touches elsewhere, and GizeCat does not ask for a way around that. No new permission: the manifest still declares exactly four. |
+| What the dot follows | The real pointer position, on whichever display it is on. The system cursor is not changed, hidden or moved. | In the app and in the browser page: your finger or mouse anywhere on that page. Over other apps: only what Android delivers to GizeMate, see below. |
+| How the pointer is read | The same cursor sample the cat already uses, handed to the overlay only while the mode is on, never stored or logged. | The page's own pointer; in the floating window only the cat's small touch window (a press or a mouse hover on the cat itself) and fresh position hints from GizeMate's own app window (they expire after 1.8 s). |
+| Global pointer tracking | Reads the cursor position through the platform call the cat already used. | None. Android does not let an app see touches elsewhere, and GizeMate does not ask for a way around that. No new permission: the manifest still declares exactly four. |
 | Start | Tray menu "Laser mode", cat right-click menu "Laser mode", or the "Start laser mode" button on the Companion page. | The "Laser mode" switch in the Interactions section of the home panel. |
-| Stop | Tray menu "Stop laser mode" (always offered while it is on), the cat menu, the Companion page button, or restarting GizeCat. | The same switch, or closing and reopening the app (it starts clean). |
+| Stop | Tray menu "Stop laser mode" (always offered while it is on), the cat menu, the Companion page button, or restarting GizeMate. | The same switch, or closing and reopening the app (it starts clean). |
 | Off by default | Yes, at every start. | Yes. The app screen discards any record left by an earlier session. |
 | Needs | The cat visible and not paused. The Windows pages state no other requirement; whether turning off "Hunt and pounce" also stops the cat following the dot on Windows was not checked in the code (UNVERIFIED). Reaching with a paw needs "paw at the pointer" on; hopping needs jumps on. | The panel disables the switch while "Hunt and pounce" is off, because following the light is a chase. |
 
 ## Per character (unreleased 1.6.0)
 
-Laser mode is shared. What the active character does about the dot comes from its module's `laser` reaction: the rabbit hops after it, the monkey crouches and chatters, the fox crouches and yips, the slime bounces, the ghost crouches with a note, and the alien tracks and scans it for up to six seconds. The cat keeps the behaviour described below. See [the characters](../characters/README.md). Not run in the real app.
+Laser mode is shared. What the active character does about the dot comes from its module's `laser` reaction: the rabbit hops after it, the monkey crouches and chatters, the fox crouches and yips, the slime bounces, the ghost crouches with a note, the alien tracks and scans it for up to six seconds, and the robot (1.7.0) scans it. The cat keeps the behaviour described below. See [the characters](../characters/README.md). Not run in the real app.
 
 ## What you see
 
@@ -48,7 +48,6 @@ Following costs stamina. The chase budget is 45 seconds, scaled by the personali
 
 ### Everything else yields to it, and it yields to you
 
-- No world event starts or continues beside it. Starting Laser Mode ends a running event at once.
 - A sleeping cat is woken by the light only after the dot has been around for 2.5 seconds, never at once, and never when you put it to sleep yourself.
 - The cat does not follow the dot across a gap onto another display or onto a fullscreen display; on Windows no dot is drawn over a display with a fullscreen app in front unless the cat is set to ignore fullscreen apps.
 - If the dot has been missing for 0.7 seconds, the cat gives it up and sits.
@@ -62,14 +61,14 @@ Following costs stamina. The chase budget is 45 seconds, scaled by the personali
 
 ## Android details
 
-- The stage window: the cat's visual window is normally just the cat and its margins. While the dot (or event props) exist it widens into one wide, short strip holding the cat and the dot, and it shrinks back 1.5 seconds after they are gone. It never takes touches, and it is capped at 4096 x 900 dp (`stageWindow.ts`, `floatingProtocol.ts`).
+- The stage window: the cat's visual window is normally just the cat and its margins. While the dot exists it widens into one wide, short strip holding the cat and the dot, and it shrinks back 1.5 seconds after they are gone. It never takes touches, and it is capped at 4096 x 900 dp (`stageWindow.ts`, `floatingProtocol.ts`).
 - In the app screen and the browser the dot follows the page's own pointer anywhere on the page.
-- With the floating cat, Android delivers to GizeCat only a press or a mouse hover on the cat's small touch window, and a touch inside GizeCat's own app window. The dot follows just those and goes away when they stop. A finger that lifted is not treated as a pointer left standing there.
+- With the floating cat, Android delivers to GizeMate only a press or a mouse hover on the cat's small touch window, and a touch inside GizeMate's own app window. The dot follows just those and goes away when they stop. A finger that lifted is not treated as a pointer left standing there.
 - The session switch is held by the app page and handed to the floating page through a small record and native's "settings changed" message. It is not part of the settings or the profile.
 
 ## What it does not do
 
-- It does not capture the screen, read other windows or send anything anywhere. Windows reads the same cursor position the cat already reads; Android reads nothing outside GizeCat.
+- It does not capture the screen, read other windows or send anything anywhere. Windows reads the same cursor position the cat already reads; Android reads nothing outside GizeMate.
 - It does not change, hide or replace the system cursor.
 - It does not follow your finger over other apps on Android. That is a limit of the platform, stated in the panel.
 - It does not make the cat chase for ever or pounce on the dot.
@@ -79,4 +78,4 @@ Following costs stamina. The chase budget is 45 seconds, scaled by the personali
 
 ## Where it is pinned
 
-Written and NOT RUN: `tests/unit/core/behavior/laser.test.ts` (the pure stand-off and decision rules), `tests/unit/core/behavior/sim-laser.test.ts` (the sim layer), `tests/unit/main/catHost.test.ts` and `renderMapping.test.ts` (the host and the mapping), `tests/unit/main/companionMenus.test.ts` and `companionIpc.test.ts` (menus and actions), `tests/unit/renderer/props.test.ts` (the dot), `tests/unit/web/sessionFlags.test.ts`, `stageWindow.test.ts` and `overlaySurface.test.ts` (Android).
+Tests: `tests/unit/core/behavior/laser.test.ts` (the pure stand-off and decision rules), `tests/unit/core/behavior/sim-laser.test.ts` (the sim layer), `tests/unit/main/catHost.test.ts` and `renderMapping.test.ts` (the host and the mapping), `tests/unit/main/companionMenus.test.ts` and `companionIpc.test.ts` (menus and actions), `tests/unit/renderer/props.test.ts` (the dot), `tests/unit/web/sessionFlags.test.ts`, `stageWindow.test.ts` and `overlaySurface.test.ts` (Android).

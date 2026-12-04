@@ -124,6 +124,8 @@ export class SurfaceGraph {
   private ledgeList: readonly Surface[] = [];
   private wallList: readonly WallTrack[] = [];
   private wallJumps = false;
+  /** How high this body jumps, as a factor of MOVEMENT.maxJumpUpDip. */
+  private jumpUpScale = 1;
   private surfaceHops = true;
   /** Diagnostics: how many nodes the last update recomputed, and totals. */
   lastChanged = 0;
@@ -150,11 +152,13 @@ export class SurfaceGraph {
   }
 
   /** v1.2: build wall-jump edges, and jumps between windows (MoverConfig). A change rebuilds every edge at the next update. */
-  setOptions(o: { wallJumps: boolean; surfaceHops?: boolean }): void {
+  setOptions(o: { wallJumps: boolean; surfaceHops?: boolean; jumpUpScale?: number }): void {
     const hops = o.surfaceHops !== false;
-    if (o.wallJumps === this.wallJumps && hops === this.surfaceHops) return;
+    const up = o.jumpUpScale !== undefined && Number.isFinite(o.jumpUpScale) && o.jumpUpScale > 0 ? o.jumpUpScale : 1;
+    if (o.wallJumps === this.wallJumps && hops === this.surfaceHops && up === this.jumpUpScale) return;
     this.wallJumps = o.wallJumps;
     this.surfaceHops = hops;
+    this.jumpUpScale = up;
     this.world = null;
   }
 
@@ -523,7 +527,7 @@ export class SurfaceGraph {
     if (sb.phase === 'leaving' || (!this.surfaceHops && isWindowHop(sa, sb))) return null;
     const scale = world.scaleAt({ x: (sa.x0 + sa.x1) / 2, y: sa.y });
     const maxAcross = MOVEMENT.maxJumpAcrossDip * scale;
-    const maxUp = MOVEMENT.maxJumpUpDip * scale;
+    const maxUp = MOVEMENT.maxJumpUpDip * scale * this.jumpUpScale;
     const lo = Math.max(sa.x0, sb.x0 - maxAcross);
     const hi = Math.min(sa.x1, sb.x1 + maxAcross);
     if (lo > hi) return null;

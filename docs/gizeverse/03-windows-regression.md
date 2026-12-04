@@ -2,7 +2,7 @@
 
 Machine and setup:
 - Windows 11 Home 10.0.26200 x64; one 1920×1200 display at 125 %; auto-hide bottom taskbar.
-- The same machine as the v1.2.0 report. The owner's installed GizeCat/Desktop Cat 1.1.1 was running and was never touched. No installer, install-test or upgrade-test was run.
+- The same machine as the v1.2.0 report. The owner's installed 1.1.1 copy of the app was running and was never touched. No installer, install-test or upgrade-test was run.
 - Code: branch `feat/gizeverse-foundation`. Commits are named per run below.
 - Labels: REAL unless noted.
 
@@ -67,7 +67,7 @@ Table and reading: [10-performance-dependencies.md](10-performance-dependencies.
 
 ## What changed on Windows on purpose
 
-- **Display strings say GizeCat.** Text that points at Windows entries still says "Desktop Cat" ([12-branding.md](12-branding.md)).
+- **Display strings carry the product name.** Text that points at Windows entries still uses the internal technical name (`Desktop Cat`) ([12-branding.md](12-branding.md)).
 - **userData** is pinned explicitly to the same `%APPDATA%\Desktop Cat`.
 - **A packaged build started with `--no-sandbox`** now refuses to start.
 - **Settings** gains Diagnostics › Platform. The launch-at-login row is unchanged on Windows.

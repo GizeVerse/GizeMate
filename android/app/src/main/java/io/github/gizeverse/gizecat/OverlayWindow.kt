@@ -92,7 +92,7 @@ internal data class ScreenMetrics(
  *   Since Android 12 a touch passes through another app's overlay only if the overlay is at most
  *   0.8 opaque (InputManager.getMaximumObscuringOpacityForTouch), so on Android 12+ it is drawn at
  *   0.8, a slightly dimmer cat; below Android 12 it is opaque.
- *   While world-event props or the laser dot exist the page widens this window into a wide, short stage
+ *   While the laser dot exists the page widens this window into a wide, short stage
  *   (src/web/stageWindow.ts) and shrinks it back afterwards; it stays untouchable either way.
  * - the TOUCH window (an invisible view, only the cat's footprint plus a small pad) takes the cat's
  *   touches, reads them in raw screen coordinates (a window that moves under the finger would shift
@@ -126,8 +126,8 @@ internal class OverlayWindow(private val context: Context, private val callbacks
         private const val MAX_TOUCH_DP = 600.0
 
         /**
-         * The VISUAL window is the cat's window (at the largest cat size 430 x 490 dp), or while world-event props or the
-         * laser dot exist a wide, short "stage" strip that holds them too (src/web/stageWindow.ts): up to the widest
+         * The VISUAL window is the cat's window (at the largest cat size 430 x 490 dp), or while the
+         * laser dot exists a wide, short "stage" strip that holds the cat and the dot (src/web/stageWindow.ts): up to the widest
          * screens, a few body heights tall. It never takes a touch (FLAG_NOT_TOUCHABLE), so its size costs nothing in
          * input. Keep in lockstep with STAGE_MAX_W_DP / STAGE_MAX_H_DP in src/web/floatingProtocol.ts.
          */
@@ -200,13 +200,13 @@ internal class OverlayWindow(private val context: Context, private val callbacks
     /** The visual window: hardware accelerated for the WebView, never touchable, and at the opacity Android 12+ needs for touches to pass through it. */
     private val visualParams = newParams(
         WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
-        "GizeCat floating cat",
+        "GizeMate floating companion",
     ).apply {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) alpha = PASS_THROUGH_ALPHA
     }
 
     /** The touch window: an invisible view, touchable, fully opaque as a window (it has no pixels, and touches on it are consumed, never passed on). */
-    private val touchParams = newParams(0, "GizeCat floating cat (touch)")
+    private val touchParams = newParams(0, "GizeMate floating companion (touch)")
 
     private val displayListener = object : DisplayManager.DisplayListener {
         override fun onDisplayAdded(displayId: Int) = Unit
@@ -454,7 +454,7 @@ internal class OverlayWindow(private val context: Context, private val callbacks
     }
 
     /**
-     * A touch inside GizeCat's OWN app window (screen dp), offered to the cat as something to look at.
+     * A touch inside GizeMate's OWN app window (screen dp), offered to the cat as something to look at.
      * Android shows an app no touch outside its own windows, so this is the only "pointer" besides the
      * cat's own that the cat can ever get (docs/platforms/android-overlay.md, "What the cat can see").
      */

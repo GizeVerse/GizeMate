@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  OWNER TOOL. Creates GizeCat's Android upload key once, outside the repository, and prints only
+  OWNER TOOL. Creates GizeMate's Android upload key once, outside the repository, and prints only
   public facts about it. Agents never run it.
 
 .DESCRIPTION
@@ -82,7 +82,7 @@ $valid = ([regex]::Match($printed, 'Valid from:\s*([^\r\n]+)')).Groups[1].Value
 if (-not $sha256) { throw 'could not read the certificate fingerprint' }
 
 $facts = @(
-  'GizeCat Android upload key (public facts only; the password is not here and must never be)',
+  'GizeMate Android upload key (public facts only; the password is not here and must never be)',
   "created:             $(Get-Date -Format o)",
   "keystore (SECRET):   $keystore",
   "alias:               $Alias",

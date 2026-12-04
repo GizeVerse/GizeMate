@@ -2,7 +2,7 @@
 
 The harmless haunter. Back to the [characters overview](README.md).
 
-Status: *implemented* (`src/shared/characters/ghost.ts`, `src/renderer/overlay/characters/ghost/`, `src/shared/i18n/characters/ghost.ts`); *covered by unit tests* (`tests/unit/renderer/characters/ghost.module.test.ts`, `ghost.test.ts`, not run by this documentation); *preview sheets* exist; *not yet run in the real app*.
+Status: *implemented* (`src/shared/characters/ghost.ts`, `src/renderer/overlay/characters/ghost/`, `src/shared/i18n/characters/ghost.ts`); *covered by unit tests* (`tests/unit/renderer/characters/ghost.module.test.ts`, `ghost.test.ts`); *preview sheets* exist; *run in the real Windows app* with simulated pointer input ([test report](../TEST_REPORT.md), 1.7.0).
 
 ## Personality
 
@@ -11,6 +11,8 @@ From the app's copy: "Playful, curious and a bit of a prankster, but never scary
 ## How it moves
 
 It floats and bobs (locomotion `float`, gait scale 0.9); `walk`, `run`, `stalk`, `slink`, `sprint`, `climb`, `balance`, `hop` and `bounce` are all drawn as `float`. It draws `stretch`, `groom`, `scratch`, `meow`, `pawAt`, `swat`, `rollOver`, `tailChase` and `impact` natively (they used to be aliases). Nominal size 64 by 84 DIP. It can fly and pass through things (capabilities), and it fades out and back in (`vanish`, `appear`). It does not climb edges.
+
+**Its own movement (1.7.0, `movement` profile).** Free flight anywhere in the work area, with no ground needed: walks become flights at varying heights, and a thrown ghost coasts and goes on hovering. Its opacity (0.34 to 1) and size (0.72 to 1.32) change, and when irritated it puffs up to 1.45 in a harmless boo. New signature actions: `freeFlight`, `driftByCursor`, `growBig`, `shrinkSmall`. Reduced motion: slower flight, size within 12 percent. Clicking it: while it flies (and for a moment after it arrives) the pointer must rest on it for 300 ms first; once it hovers still it is clickable at once, like a sitting cat. SIMULATED in unit tests and preview renders only; not run in the real app.
 
 ## Signature behaviours
 
@@ -29,7 +31,7 @@ The module's own comment says every trick is meant to be harmless; that intent i
 
 ## What it reacts to
 
-Most keen on: the little ghost event (3.0), magic sparkles (2.0), shadow visitor (1.8), bubble parties and boxes (1.6), falling stars and leaves (1.5). Cooler about: thunderstorm (0.5), mini tsunami (0.4), mouse encounter (0.7). It dances with a visiting little ghost, floats along with a leaf or a cloud, hides in a box and peeks at a shadow or a visitor.
+It chimes when petted, lets itself be held with a sparkle, says a soft whoo when startled, peeks at a cursor that comes near and crouches at the laser dot.
 
 ## Palettes
 

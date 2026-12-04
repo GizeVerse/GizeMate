@@ -27,10 +27,15 @@ const value = (section: string, key: string): string | undefined => new RegExp(`
 describe('electron-builder.yml mac section', () => {
   const mac = ymlSection(read('electron-builder.yml'), 'mac');
 
-  it('builds dmg and zip for x64, arm64 and universal, named GizeCat-*', () => {
+  it('builds dmg and zip for x64, arm64 and universal, named and displayed as GizeMate', () => {
     expect(mac).toMatch(/- target: dmg\s+arch: \[x64, arm64, universal\]/);
     expect(mac).toMatch(/- target: zip\s+arch: \[x64, arm64, universal\]/);
-    expect(value(mac, 'artifactName')).toBe('GizeCat-${version}-mac-${arch}.${ext}');
+    expect(value(mac, 'artifactName')).toBe('GizeMate-${version}-mac-${arch}.${ext}');
+    expect(value(mac, 'CFBundleDisplayName')).toBe('GizeMate');
+    // The Linux file name and launcher entry too (the launcher would otherwise take the frozen productName).
+    const linux = ymlSection(read('electron-builder.yml'), 'linux');
+    expect(value(linux, 'artifactName')).toBe('GizeMate-${version}-linux-${arch}.${ext}');
+    expect(linux).toMatch(/desktop:\s+entry:\s+Name: GizeMate\b/);
   });
 
   it('signs with the hardened runtime and the repo’s own entitlements, and leaves notarize unset (env-driven)', () => {

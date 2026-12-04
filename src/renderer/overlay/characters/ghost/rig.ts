@@ -165,8 +165,8 @@ export class GhostRig {
     const fw = 0.45;
     const fx = p.faceX + Math.sin(spin) * 13;
     const fy = p.faceY;
-    const lx = clamp(p.lookX, -1.2, 1.2) * 2.6;
-    const ly = clamp(p.lookY, -1.2, 1.2) * 1.8;
+    const lx = clamp(p.lookX, -1.2, 1.2) * 3.8;
+    const ly = clamp(p.lookY, -1.2, 1.2) * 2.8;
     this.map(fx - EYE_DX + lx, EYE_Y + fy + ly, fw);
     this.eyeLx = this.mx;
     this.eyeLy = this.my;

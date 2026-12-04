@@ -142,8 +142,8 @@ describe('smoke-packaged-characters helpers', () => {
 
 describe('inspect-installer helpers', () => {
   it('flattens and diffs configs, classifying identity versus display changes', () => {
-    const before = { appId: 'a', productName: 'P', nsis: { shortcutName: 'P' }, mac: { extendInfo: { X: 'GizeCat' } }, linux: { synopsis: 'old' } };
-    const after = { appId: 'b', productName: 'P', nsis: { shortcutName: 'Q' }, mac: { extendInfo: { X: 'GizeMate' } }, linux: { synopsis: 'new' } };
+    const before = { appId: 'a', productName: 'P', nsis: { shortcutName: 'P' }, mac: { extendInfo: { X: 'Old' } }, linux: { synopsis: 'old' } };
+    const after = { appId: 'b', productName: 'P', nsis: { shortcutName: 'Q' }, mac: { extendInfo: { X: 'New' } }, linux: { synopsis: 'new' } };
     const d = inspect.diffConfigs(before, after);
     const byKey = Object.fromEntries(d.map((x) => [x.key, x.kind]));
     expect(byKey['appId']).toBe('identity-risk');

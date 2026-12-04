@@ -2,7 +2,7 @@
 
 The acrobat. Back to the [characters overview](README.md).
 
-Status: *implemented* (module `src/shared/characters/monkey.ts`, renderer `src/renderer/overlay/characters/monkey/`, copy `src/shared/i18n/characters/monkey.ts`); *covered by unit tests* (`tests/unit/shared/characters/monkey.test.ts`, `tests/unit/renderer/characters/monkey.test.ts`, not run by this documentation); *preview sheets* exist; *not yet run in the real app*.
+Status: *implemented* (module `src/shared/characters/monkey.ts`, renderer `src/renderer/overlay/characters/monkey/`, copy `src/shared/i18n/characters/monkey.ts`); *covered by unit tests* (`tests/unit/shared/characters/monkey.test.ts`, `tests/unit/renderer/characters/monkey.test.ts`); *preview sheets* exist; *run in the real Windows app* with simulated pointer input ([test report](../TEST_REPORT.md), 1.7.0).
 
 ## Personality
 
@@ -11,6 +11,8 @@ From the app's copy: "Playful, restless and a little mischievous. Gets bored qui
 ## How it moves
 
 A hunched knuckle-walk on all fours (locomotion `walk`, gait scale 1.05). Nominal size 72 by 86 DIP. It climbs window edges and hangs from ledges. Clips it draws natively include walk, run, stalk, slink, sprint, climb, swing, hop, pounce, scan, peek, dance, scratch, groom, pawAt and a chest-beating `meow`, plus slip, impact, landRecover, swat, hiss, grumpy, balance, edgeSit, tailChase, rollOver and confused. Only six clips resolve through its alias table: `bounce` as `hop`, `float` as `fall`, `vanish` as `hide`, `appear` as `peek`, `squish` as `land`, `beam` as `meow`.
+
+**Its own movement (1.7.0, `movement` profile).** Leaps higher and climbs window sides faster. It climbs a side of the screen and goes hand over hand along the top edge (resting well clear of the top corners), and leaps up to grip the underside of a window, rides it if the window is dragged gently, and drops if it closes. Hanging poses: two hands, one hand, head down, and a calm still grip (always the calm one under reduced motion). Two signature actions start these: `topTraverse` and `underHang`. Window undersides are listed by the surface provider only while the monkey is active; tab strips have no underside. SIMULATED in unit tests and preview renders only; not run in the real app.
 
 ## Signature behaviours
 
@@ -28,7 +30,7 @@ Nine, chosen by the shared weighted engine, each with its own cooldown (60 to 15
 
 ## What it reacts to
 
-Most keen on: butterflies (2.2), toy springs (1.8), yarn, tiny treasures (1.7), boxes (1.6), mysterious balls, bubble parties, curious birds (1.5). Cooler about spooky or stormy things: little ghost (0.55), shadow visitor (0.5), thunderstorm (0.45), mini tsunami (0.5). Reactions are written for petting (heart, trill), being held (startled), the laser (crouches, chatters, excited), yarn, boxes (peeks), butterflies (hops), a mouse (startles), a ghost or dragon (hides), rain (annoyed), treasure and sparkles (dances) and more.
+Reactions are written for petting (heart, trill), being held (startled, squeak), being startled, a cursor that comes near (reaches for it) and the laser (crouches, chatters, excited).
 
 ## Palettes
 

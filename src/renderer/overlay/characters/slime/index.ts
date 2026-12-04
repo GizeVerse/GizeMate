@@ -37,6 +37,8 @@ const N = 22;
 const PAD = 3.2;
 /** Where the grip point of the held clip sits (src/core/interaction/held.ts: HELD_SCRUFF_DIP, y). */
 const HOLD_TOP_Y = 58;
+/** Length of one of the resting games, seconds. */
+const GAME_S = 1.5;
 const REACTION_S = 0.6;
 
 // ---- clip resolution (the sim resolves too; the renderer must also cope with any raw clip) ------------------
@@ -90,6 +92,10 @@ export class SlimeRenderer implements CharacterRenderer {
   private prevVx = 0;
   private blinkLeft = 0;
   private nextBlink = 2.5;
+  private gameIn = 4;
+  private gameT = GAME_S;
+  private gameKind = 0;
+  private gameDir = 1;
   private reactAt = Number.NaN;
   private reactKind = 0;
   private reactT = REACTION_S;
@@ -336,11 +342,12 @@ export class SlimeRenderer implements CharacterRenderer {
     if (cx.hasLook) {
       const w = LOOK_WEIGHT[clip] ?? 1;
       if (w > 0) {
-        T.pupX += clamp(cx.lookX / 60, -1, 1) * 1.6 * w;
-        T.pupY += clamp(cx.lookY / 60, -1, 1) * 1.3 * w;
+        T.pupX += clamp(cx.lookX / 60, -1, 1) * 2.5 * w;
+        T.pupY += clamp(cx.lookY / 60, -1, 1) * 2 * w;
         T.faceX += clamp(cx.lookX / 90, -1, 1) * 0.18 * w;
       }
     }
+    this.idleGames(clip, sleeping || cx.hasLook, dt, rm);
     // Blinks (never while asleep, squeezed shut or hidden).
     if (this.blinkLeft > 0) {
       this.blinkLeft = Math.max(0, this.blinkLeft - dt);
@@ -369,6 +376,30 @@ export class SlimeRenderer implements CharacterRenderer {
         T.tip += 0.3 * e;
       } else T.tilt += 0.4 * e;
     }
+    if (input.stance === 'crawl') {
+      // Low and long, inching along in waves.
+      const wave = Math.sin(this.clock * 6.5) * (1 - 0.7 * rm);
+      T.s = -0.36 + 0.13 * wave;
+      T.flat = Math.max(T.flat, 0.5 - 0.2 * wave);
+      T.lift = 0;
+      T.lean = 0.1 + 0.09 * wave;
+      T.faceX = Math.max(T.faceX, 0.4);
+      T.faceH = 0.46;
+      T.puddle = Math.max(T.puddle, 0.4);
+      T.smile += 0.2;
+    } else if (input.stance === 'stick') {
+      // Splatted upright against the side it hit, creeping down it, a little surprised.
+      T.s = 0.34;
+      T.flat = 0;
+      T.lift = 0;
+      T.lean = -0.12;
+      T.ox = -14;
+      T.faceX = 0.3;
+      T.eyeScale *= 1.12;
+      T.mouthOpen = Math.max(T.mouthOpen, 0.22);
+      T.jig += 0.025;
+      T.puddle = 0;
+    }
     // Reduced motion: smaller amplitudes, no shimmer.
     if (rm > 0) {
       const k = 1 - rm;
@@ -383,6 +414,41 @@ export class SlimeRenderer implements CharacterRenderer {
       T.tilt *= 1 - 0.5 * rm;
       T.faceX *= 1 - 0.3 * rm;
       void k;
+    }
+  }
+
+  /** Little games while it rests: a glance to the side, a happy squint with a wiggle, a perked-up tip. */
+  private idleGames(clip: AnimClip, busy: boolean, dt: number, rm: number): void {
+    const eligible = !busy && (clip === 'stand' || clip === 'sit' || clip === 'loaf');
+    if (this.gameT >= GAME_S) {
+      if (!eligible) return;
+      this.gameIn -= dt;
+      if (this.gameIn > 0) return;
+      this.gameIn = 4 + this.random() * 5;
+      this.gameKind = Math.floor(this.random() * 3) % 3;
+      this.gameDir = this.random() < 0.5 ? -1 : 1;
+      this.gameT = 0;
+    }
+    this.gameT += dt;
+    if (!eligible) {
+      this.gameT = GAME_S;
+      return;
+    }
+    const u = clamp01(this.gameT / GAME_S);
+    const e = Math.sin(Math.PI * u);
+    const T = this.T;
+    const calm = 1 - 0.7 * rm;
+    if (this.gameKind === 0) {
+      T.pupX += 2.4 * e * this.gameDir;
+      T.faceX += 0.16 * e * this.gameDir * calm;
+    } else if (this.gameKind === 1) {
+      if (e > 0.55) T.happy = 1;
+      T.blush += 0.35 * e;
+      T.tilt += 0.16 * Math.sin(TAU * 2 * u) * e * calm;
+    } else {
+      T.tip += 0.28 * e * calm;
+      T.eyeScale *= 1 + 0.1 * e;
+      T.pupY += 1.6 * e;
     }
   }
 
@@ -593,7 +659,8 @@ export class SlimeRenderer implements CharacterRenderer {
     const r = (small ? 2 + 5.5 * b : 2 + 13 * b) * wob;
     const rise = clamp01(c.bubbleRise);
     const mouthDy = -6.4 * this.fit;
-    this.putFace(5 + r * 0.8 + rise * 26, mouthDy + r * 0.3 + rise * 34 - (small ? 1 : 0));
+    // A snooze bubble sits low beside the mouth, clear of the eyes.
+    this.putFace(5 + r * (small ? 1.25 : 0.8) + rise * 26, mouthDy + r * (small ? -0.45 : 0.3) + rise * 34 - (small ? 2 : 0));
     this.bx = this.px;
     this.by = this.py;
     return r;
@@ -765,11 +832,11 @@ export class SlimeRenderer implements CharacterRenderer {
     const scl = c.scl;
     const rot = (this.sr !== 0 ? Math.atan2(this.sr, this.cr) : 0) - c.tilt;
     const eg = this.eyeGap;
-    const rx = 3.1 * fit * clamp(c.eyeScale, 0.6, 1.5);
+    const rx = 3.7 * fit * clamp(c.eyeScale, 0.6, 1.5);
     const lw = Math.max(1.7 * fit, up * 1.1);
     const open = clamp(c.eyeOpen, 0, 1.2);
-    const px = clamp(c.pupX, -2, 2) * fit;
-    const py = -clamp(c.pupY, -2, 2) * 0.8 * fit;
+    const px = clamp(c.pupX, -3, 3) * fit;
+    const py = -clamp(c.pupY, -3, 3) * 0.8 * fit;
     ctx.lineWidth = lw;
     ctx.strokeStyle = pal.eye;
     for (let s = -1; s <= 1; s += 2) {
@@ -780,22 +847,39 @@ export class SlimeRenderer implements CharacterRenderer {
         ctx.beginPath();
         ctx.arc(ex, ey + 1.1 * fit * scl, rx * 1.05 * scl, Math.PI + 0.3 + rot, TAU - 0.3 + rot);
         ctx.stroke();
-      } else if (c.sleepEye > 0.5 || open < 0.14) {
+      // Nearly shut reads better as a curved lid than as a flattened dot.
+      } else if (c.sleepEye > 0.5 || open < 0.3) {
         ctx.beginPath();
         ctx.moveTo(ex - rx * scl, ey - 0.4);
         ctx.quadraticCurveTo(ex, ey + 2.6 * fit * scl, ex + rx * scl, ey - 0.4);
         ctx.stroke();
       } else {
         ctx.beginPath();
-        ctx.ellipse(ex, ey, rx * scl, Math.max(0.6, 3.7 * fit * clamp(c.eyeScale, 0.6, 1.5) * clamp(open, 0.12, 1.2)) * scl, rot, 0, TAU);
+        ctx.ellipse(ex, ey, rx * scl, Math.max(0.6, 4.5 * fit * clamp(c.eyeScale, 0.6, 1.5) * clamp(open, 0.12, 1.2)) * scl, rot, 0, TAU);
         ctx.fillStyle = pal.eye;
         ctx.fill();
         if (!pix && open > 0.4) {
           ctx.beginPath();
-          ctx.arc(ex - 0.95 * fit * scl, ey - 1.25 * fit * scl * Math.min(1, open), Math.max(0.6, 1.05 * fit * scl), 0, TAU);
+          ctx.arc(ex - 1.1 * fit * scl, ey - 1.6 * fit * scl * Math.min(1, open), Math.max(0.6, 1.35 * fit * scl), 0, TAU);
           ctx.fillStyle = '#ffffff';
           ctx.fill();
+          if (fine) {
+            ctx.beginPath();
+            ctx.arc(ex + 1.3 * fit * scl, ey + 1.7 * fit * scl * Math.min(1, open), Math.max(0.45, 0.65 * fit * scl), 0, TAU);
+            ctx.fill();
+          }
         }
+      }
+      // A frown draws the brows down toward the middle.
+      if (!pix && c.smile < -0.2 && c.sleepEye < 0.5 && open >= 0.3) {
+        const by = ey - 6.4 * fit * scl;
+        const keep = ctx.globalAlpha;
+        ctx.globalAlpha = keep * clamp01((-c.smile - 0.2) * 3);
+        ctx.beginPath();
+        ctx.moveTo(ex + s * rx * 1.15 * scl, by - 1.2 * fit);
+        ctx.lineTo(ex - s * rx * 0.8 * scl, by + 1.6 * fit);
+        ctx.stroke();
+        ctx.globalAlpha = keep;
       }
       // Cheek.
       if (!pix && c.blush > 0.12 && eg * 2 + 12 < this.halfWidthAt(this.fy - this.lift) * 2.1) {
