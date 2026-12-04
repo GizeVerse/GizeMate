@@ -2,7 +2,7 @@
 
 Labels: **REAL** = executed and observed on the machine below; **MOCKED** = executed against fakes/mock servers; **SIMULATED** = real code driven with synthetic geometry/events; **UNVERIFIED** = not executed.
 
-# v1.7.0 (not released): eight characters that move their own way, no world events, interaction fixes
+# v1.7.0 (released 2026-12-04): eight characters that move their own way, no world events, interaction fixes
 
 Code: branch `feature/gizemate-1.7`, cut from release v1.6.0 (`d52e78d`). Machine: this Windows 11 PC (10.0.26200, one 1920×1200 display at 125 %), shared with other work; heavy runs went one at a time under the machine lock. The owner's installed copy kept running and was never touched. Nothing ran on macOS, Linux, Android or ARM64. Product code and the installers are those of commit `80d9844`; later commits change tests and documentation only.
 
@@ -10,8 +10,8 @@ Code: branch `feature/gizemate-1.7`, cut from release v1.6.0 (`d52e78d`). Machin
 
 | Tier | Result |
 |---|---|
-| `node .claude/scripts/verify.mjs fast` (typecheck, lint, unit) | **PASS** on the code and tests of commit `80d9844`: unit 5546 passed, 29 skipped, 1 todo (315 of 317 files); run with `VITEST_TEST_TIMEOUT_MS=240000`. Documentation and one test diagnostic changed afterwards (no test reads those pages; lint and type-check of the test file passed), so **a verification of the very last tree was not run**: the machine lock was held by another project's run for hours |
-| Playwright desktop suite (REAL app, own temporary profile, SIMULATED pointer input) | **84 passed, 1 failed, 22 skipped** (opt-in scenarios). The failure: the window-traversal test (`surfaces.spec.ts`, "REAL traversal"): after the test window closed, the cat was not back on the floor within 5 s. Where it was is not recorded; the diagnostic added since records it. The same test passed 6 of 6 in 1.6.0. The rerun with the diagnostic was **not run** (lock), so the cause is **not established** |
+| `node .claude/scripts/verify.mjs fast` (typecheck, lint, unit) | **PASS** on the final candidate tree `9a7e480` (and on `608a32a` before it): unit 5549 passed, 26 skipped, 1 todo (315 of 317 files); run with `VITEST_TEST_TIMEOUT_MS=240000`. An earlier run on `80d9844` passed with 5546 (three packaging tests run only when built installers are present) |
+| Playwright desktop suite (REAL app, own temporary profile, SIMULATED pointer input) | **84 passed, 1 failed, 22 skipped** (opt-in scenarios). The failure: the window-traversal test (`surfaces.spec.ts`, "REAL traversal"): after the test window closed, the cat was not back on the floor within 5 s. Where it was is not recorded; the diagnostic added since records it. The same test passed 6 of 6 in 1.6.0. The rerun with the diagnostic was **not run** before the release, so the cause is **not established** |
 | Playwright web-host suite (Chromium, emulated devices) | **133 passed, 22 skipped** |
 | Character suite, all eight, repeated (`characters.spec.ts`) | 85 of 86 (the failure was a test rest condition, fixed); hit-region tests repeated afterwards: 15 of 16 (the failure: the cat's drawing cut off at the screen edge, a limitation 1.6.0 already had) |
 

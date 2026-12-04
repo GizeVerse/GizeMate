@@ -2,9 +2,9 @@
 
 GizeMate. Versions follow semantic versioning. 1.3.0 is the first public release; earlier versions were built and tested locally but not published.
 
-## 1.7.0 (unreleased)
+## 1.7.0 (GizeMate; GitHub release v1.7.0)
 
-**Not released.** Version 1.7.0 in `package.json`; Android 1.7.0, versionCode 10700 (`android/version.properties`). The application identity, install folder, data folder, executable names and Android `applicationId` are unchanged, so it is designed to update an existing install in place (no upgrade has been run). **Verified on Windows** in the real app with simulated pointer input ([test report](docs/TEST_REPORT.md), [engineering report](docs/releases/1.7.0-engineering-report.md)). **Not verified:** an install or upgrade with these installers, ARM64, Android devices, macOS and Linux; see [known limitations](docs/releases/1.7.0-known-limitations.md).
+**Released as GitHub release [v1.7.0](https://github.com/GizeVerse/GizeMate/releases/tag/v1.7.0) (2026-12-04)**: Windows x64 and ARM64 installers (**unsigned**) and a release-signed Android APK and AAB. The owner tested 1.7.0 and approved publication. Version 1.7.0 in `package.json`; Android 1.7.0, versionCode 10700 (`android/version.properties`). The application identity, install folder, data folder, executable names and Android `applicationId` are unchanged, so it is designed to update an existing install in place (the builders have not run an upgrade install). **Verified on Windows** in the real app with simulated pointer input ([test report](docs/TEST_REPORT.md), [engineering report](docs/releases/1.7.0-engineering-report.md)). **Not verified:** an install or upgrade with these installers, ARM64, Android devices, macOS and Linux; see [known limitations](docs/releases/1.7.0-known-limitations.md).
 
 ### Added
 - **Robot**, the eighth companion: walks in even lines, runs scanning patrols, flies to window tops and tab strips on rocket boosters, charges, and has its own visor face, four palettes, English and Turkish text and its own synthesized voice cue. [docs/characters/robot.md](docs/characters/robot.md).

@@ -4,7 +4,7 @@
 
 GizeMate is a desktop and Android companion from **GizeVerse**, a small, open-source home for playful digital characters that share your screen. It is free, MIT-licensed, and honest about where it has actually been tested.
 
-Pick one of eight companions: the original **cat**, a **monkey**, a **fox**, a **rabbit**, a **ghost**, a **slime**, an **alien** and a **robot** (the robot is new in the unreleased 1.7.0; the 1.6.0 downloads below have the first seven). One companion lives on your screen at a time. Each has its own look, way of moving (walk, hop, float, bounce, glide), personality, memory, voice and special behaviours, and each keeps its own memory. The interface comes in **English and Turkish** (Automatic follows your system language).
+Pick one of eight companions: the original **cat**, a **monkey**, a **fox**, a **rabbit**, a **ghost**, a **slime**, an **alien** and a **robot** (new in 1.7.0). One companion lives on your screen at a time. Each has its own look and its own way of moving (the monkey hangs from the top of the screen, the ghost flies, the slime sticks, the alien uses portals, the robot flies on rockets), personality, memory, voice and special behaviours, and each keeps its own memory. The interface comes in **English and Turkish** (Automatic follows your system language).
 
 On a desktop, everything except the companion's own body stays clickable. On Windows it climbs the sides of windows, walks along their tops and browser tab strips, rides an auto-hiding taskbar and chases your cursor. On Android it floats over your launcher and other apps. If you already have a cat from an earlier version, it is kept: name, coat, personality and memory carry over.
 
@@ -12,16 +12,15 @@ On a desktop, everything except the companion's own body stays clickable. On Win
 
 ## Get it on your device
 
-**GizeMate 1.6.0** is on the [Releases page](https://github.com/GizeVerse/GizeMate/releases/tag/v1.6.0):
+**GizeMate 1.7.0** is the current release, on the [Releases page](https://github.com/GizeVerse/GizeMate/releases/tag/v1.7.0):
 
 | Device | File | Status | Signing |
 |---|---|---|---|
-| Windows 10/11, x64 | `GizeMate-Setup-1.6.0-x64.exe` | Built and packaged; the app ran from the unpacked build on the builders' Windows 11 PC; the installer itself was never executed by the builders | **Not code-signed**: SmartScreen warns, Smart App Control may block it |
-| Windows 11 on Arm | `GizeMate-Setup-1.6.0-arm64.exe` | Built and statically inspected; **never run on ARM hardware** | **Not code-signed**, as above |
-| Android phones and tablets | `GizeMate-1.6.0-android.apk` (install directly) and `GizeMate-1.6.0-android.aab` (for Google Play) | Built and signature-verified; **not run by the builders**: real-device testing is the owner's | Signed with the project's release key; not distributed through Google Play |
+| Windows 10/11, x64 | `GizeMate-Setup-1.7.0-x64.exe` | The app ran on the builders' Windows 11 PC (real-app test suites, packaged build with all eight companions); the installer itself was never executed by the builders | **Not code-signed**: SmartScreen warns, Smart App Control may block it |
+| Windows 11 on Arm | `GizeMate-Setup-1.7.0-arm64.exe` | Built and statically inspected; **never run on ARM hardware** | **Not code-signed**, as above |
+| Android phones and tablets | `GizeMate-1.7.0-android.apk` (install directly) and `GizeMate-1.7.0-android.aab` (Google Play bundle) | Built and signature-verified; **not run on a device by the builders**; tested by the owner | Signed with the project's release key; not distributed through Google Play |
 
-Check each file against `SHA256SUMS.txt` on the release page before running it. macOS and iPad are not part of this release. What the status words mean: [docs/platforms/](docs/platforms/README.md). If something does not work: [troubleshooting](docs/platforms/troubleshooting.md). Release notes: [docs/releases/1.6.0-release-notes.md](docs/releases/1.6.0-release-notes.md); known limitations: [docs/releases/1.6.0-known-limitations.md](docs/releases/1.6.0-known-limitations.md).
-
+The owner tested 1.7.0 and approved it for publication; what the builders verified, and what they did not, is in the [release notes](docs/releases/1.7.0-release-notes.md). Check each file against `SHA256SUMS.txt` on the release page before running it. macOS and iPad are not part of this release. 1.7.0 removes the world events and the journal (your companions and settings are kept; the journal history is deleted). What the status words mean: [docs/platforms/](docs/platforms/README.md). If something does not work: [troubleshooting](docs/platforms/troubleshooting.md). Known limitations: [docs/releases/1.7.0-known-limitations.md](docs/releases/1.7.0-known-limitations.md). Earlier releases stay on the Releases page.
 
 ## Features
 
@@ -36,7 +35,7 @@ Check each file against `SHA256SUMS.txt` on the release page before running it. 
 
 ## Download and install (Windows 10/11)
 
-Download `GizeMate-Setup-1.6.0-x64.exe` (or `GizeMate-Setup-1.6.0-arm64.exe` for Windows on Arm PCs) from **[Releases](https://github.com/GizeVerse/GizeMate/releases)**, check its SHA-256 against `SHA256SUMS.txt`, and run it.
+Download `GizeMate-Setup-1.7.0-x64.exe` (or `GizeMate-Setup-1.7.0-arm64.exe` for Windows on Arm PCs) from **[Releases](https://github.com/GizeVerse/GizeMate/releases)**, check its SHA-256 against `SHA256SUMS.txt`, and run it.
 - **No admin needed.** It is a per-user install into `%LOCALAPPDATA%\Programs\DesktopCat`.
 - **SmartScreen.** The installer is **not code-signed**, so Windows may warn: choose **More info → Run anyway** (only after the hash matches).
 - **First start.** The companion appears at the bottom of your screen, and a Welcome page explains the controls. Choose a character under **Characters**.
@@ -44,18 +43,18 @@ Download `GizeMate-Setup-1.6.0-x64.exe` (or `GizeMate-Setup-1.6.0-arm64.exe` for
 - **Upgrading.** Run the new installer over the old one (quit the running companion from its tray menu first). Your cat and settings carry over: they live in the app's data folder, which every version uses (**Settings → About** shows its location), and the installer keeps the same application identity and install folder. Shortcuts from versions before 1.6.0 are replaced by "GizeMate" ones. Back up the data folder first if you want a safety copy.
 - **Uninstall** from Windows Settings → Apps → GizeMate. This removes the startup entry too, and keeps your data folder.
 
-The program file and the data folder keep internal technical names, so that upgrades never lose your companion ([why](docs/gizeverse/12-branding.md)). Full guide: [docs/releases/1.6.0-install-and-upgrade.md](docs/releases/1.6.0-install-and-upgrade.md). You can also build it yourself; see [Build, run, test](#build-run-test).
+The program file and the data folder keep internal technical names, so that upgrades never lose your companion ([why](docs/gizeverse/12-branding.md)). Full guide: [docs/releases/1.7.0-install-and-upgrade.md](docs/releases/1.7.0-install-and-upgrade.md). You can also build it yourself; see [Build, run, test](#build-run-test).
 
 ## Download and install (Android phones and tablets)
 
-**GizeMate 1.6.0** (Android 10 or later) is on the [v1.6.0 release page](https://github.com/GizeVerse/GizeMate/releases/tag/v1.6.0): `GizeMate-1.6.0-android.apk` (direct installation), `GizeMate-1.6.0-android.aab` (the Google Play bundle; not for sideloading) and `SHA256SUMS.txt`.
+**GizeMate 1.7.0** (Android 10 or later) is on the [v1.7.0 release page](https://github.com/GizeVerse/GizeMate/releases/tag/v1.7.0): `GizeMate-1.7.0-android.apk` (direct installation), `GizeMate-1.7.0-android.aab` (the Google Play bundle; not for sideloading) and `SHA256SUMS.txt`.
 
 1. Download the APK and check its SHA-256 against `SHA256SUMS.txt`.
-2. Open it on your device and allow "Install unknown apps" for the app you opened it from. It installs as **GizeMate**. It updates an earlier **release-signed** build of this app (such as the 1.5.0 build) in place and keeps your companion; the earlier debug-signed trial builds (the label ends in "(trial)") are a separate app: use **Take your companion to another device** in the app to move your cat over, then remove the trial.
+2. Open it on your device and allow "Install unknown apps" for the app you opened it from. It installs as **GizeMate**. It updates an earlier **release-signed** build of this app (such as the 1.6.0 build) in place and keeps your companion; the earlier debug-signed trial builds (the label ends in "(trial)") are a separate app: use **Take your companion to another device** in the app to move your cat over, then remove the trial.
 3. Open GizeMate and tap **Float over apps**. The app first explains the **Display over other apps** permission and opens Android's own settings page only when you tap **Open Android settings**; you turn it on yourself, and can turn it off any time. On Android 13 and later it asks once to show a small notification (Pause, Hide, Stop); declining changes nothing else.
 4. The companion now floats over other apps. It never starts by itself, not even after a reboot, and the app works without the permission.
 
-The APK is signed with the project's release key, but it is not a Google Play download, so **Google Play Protect may still ask you to confirm** an app from outside the store. Install only if you trust this source ([report](docs/platforms/android-play-protect.md)). The Android build has not been run by its builders: the owner tests on real devices, so please report what works and what does not through [GitHub Issues](https://github.com/GizeVerse/GizeMate/issues) (device model, Android version, what you saw). Details, grant and revoke steps, uninstall: [docs/platforms/android.md](docs/platforms/android.md).
+The APK is signed with the project's release key, but it is not a Google Play download, so **Google Play Protect may still ask you to confirm** an app from outside the store. Install only if you trust this source ([report](docs/platforms/android-play-protect.md)). The builders did not run the Android build on a device; the owner tests on real devices, so please report what works and what does not through [GitHub Issues](https://github.com/GizeVerse/GizeMate/issues) (device model, Android version, what you saw). Details, grant and revoke steps, uninstall: [docs/platforms/android.md](docs/platforms/android.md).
 
 
 ## Platforms
@@ -198,7 +197,7 @@ On shared machines wrap heavy commands: `node scripts/with-lock.mjs <label> -- <
 
 ## Documentation
 
-[Characters](docs/characters/README.md) · [1.7.0 known limitations (unreleased)](docs/releases/1.7.0-known-limitations.md) · [Living Companion (1.5.0 release candidate)](docs/living-companion/README.md) · [1.5.0 draft release notes](docs/releases/1.5.0-release-candidate.md) · [Android floating cat](docs/platforms/android-overlay.md) · [Android Play Protect review](docs/platforms/android-play-protect.md) · [Platforms and install guides](docs/platforms/README.md) · [Troubleshooting by device](docs/platforms/troubleshooting.md) · [Take your cat to another device](docs/platforms/profile-transfer.md) · [Release automation](docs/platforms/release-automation.md) · [GizeVerse platform (ADR 0004)](docs/adr/0004-gizeverse-platform.md) · [Capability matrix](docs/gizeverse/capability-matrix.md) · [GizeVerse reports](docs/gizeverse/README.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Roadmap](ROADMAP.md) · [Architecture decision record](docs/adr/0001-architecture.md) · [User guide](docs/USER_GUIDE.md) · [Privacy](docs/PRIVACY.md) · [Threat model](docs/THREAT_MODEL.md) · [AI setup](docs/AI_SETUP.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Test report](docs/TEST_REPORT.md) · [Release checklist](docs/RELEASE_CHECKLIST.md) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Example settings](docs/settings.example.json) · [Research notes](docs/research/)
+[Characters](docs/characters/README.md) · [1.7.0 release notes](docs/releases/1.7.0-release-notes.md) · [1.7.0 known limitations](docs/releases/1.7.0-known-limitations.md) · [Living Companion (1.5.0 release candidate)](docs/living-companion/README.md) · [1.5.0 draft release notes](docs/releases/1.5.0-release-candidate.md) · [Android floating cat](docs/platforms/android-overlay.md) · [Android Play Protect review](docs/platforms/android-play-protect.md) · [Platforms and install guides](docs/platforms/README.md) · [Troubleshooting by device](docs/platforms/troubleshooting.md) · [Take your cat to another device](docs/platforms/profile-transfer.md) · [Release automation](docs/platforms/release-automation.md) · [GizeVerse platform (ADR 0004)](docs/adr/0004-gizeverse-platform.md) · [Capability matrix](docs/gizeverse/capability-matrix.md) · [GizeVerse reports](docs/gizeverse/README.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Roadmap](ROADMAP.md) · [Architecture decision record](docs/adr/0001-architecture.md) · [User guide](docs/USER_GUIDE.md) · [Privacy](docs/PRIVACY.md) · [Threat model](docs/THREAT_MODEL.md) · [AI setup](docs/AI_SETUP.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Test report](docs/TEST_REPORT.md) · [Release checklist](docs/RELEASE_CHECKLIST.md) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Example settings](docs/settings.example.json) · [Research notes](docs/research/)
 
 ## License
 
