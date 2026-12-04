@@ -15,6 +15,8 @@ Code: branch `feature/gizemate-1.7`, cut from release v1.6.0 (`d52e78d`). Machin
 | Playwright web-host suite (Chromium, emulated devices) | **133 passed, 22 skipped** |
 | Character suite, all eight, repeated (`characters.spec.ts`) | 85 of 86 (the failure was a test rest condition, fixed); hit-region tests repeated afterwards: 15 of 16 (the failure: the cat's drawing cut off at the screen edge, a limitation 1.6.0 already had) |
 
+Before publication, a build-tooling dependency change (a `tar` 8 override and `cross-spawn` 7.1.2, to pass the CI security gate) was checked with `verify fast`, a clean-environment Windows packaging build, installer inspection, packaged smoke tests and real-app interaction tests. Details: [engineering report](releases/1.7.0-engineering-report.md). The published files predate it and are unchanged.
+
 ## Interaction reliability
 
 The reported failure (clicks and drags stopping after a long uptime) was **not reproduced and no root cause is proven**. Four weaknesses on that path were fixed (`fb34d1a`), each with a test that fails on the 1.6.0 code (MOCKED): two clocks compared in the hit-region reporter, a stale region and a delayed drag when frames stall, a window above the overlay going unnoticed, and a press never ended on an overlay closed from outside.
