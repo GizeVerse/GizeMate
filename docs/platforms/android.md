@@ -88,7 +88,7 @@ Touch and hold the GizeMate icon → **Uninstall**, or **Settings → Apps → G
 
 ## The web app in Chrome
 
-The same web app as on the iPad ([ipados.md](ipados.md)), installed from Chrome. It needs an HTTPS address. The expected address, `https://gizeverse.github.io/GizeMate/`, is **not deployed** (REQUIRES_OWNER_CREDENTIALS), and `GizeCat-web-1.4.0.zip` can be self-hosted on any static HTTPS host.
+The same web app as on the iPad ([ipados.md](ipados.md)), installed from Chrome. It needs an HTTPS address. The address, `https://gizeverse.github.io/GizeMate/`, has been **deployed since 2026-12-04** (checked in Chromium only, not on an Android tablet), and `GizeCat-web-1.4.0.zip` can be self-hosted on any static HTTPS host.
 
 1. Open the address in **Chrome** on the tablet.
 2. Chrome menu (⋮) → **Install app** (or **Add to Home screen**). When Chrome offers it, GizeMate's Settings also shows an **Install GizeMate** button.

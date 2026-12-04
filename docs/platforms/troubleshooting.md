@@ -98,7 +98,7 @@ Quit GizeMate from the menu-bar icon or Activity Monitor. Please report it, and 
 
 ### The web address does not open
 
-The expected address, `https://gizeverse.github.io/GizeMate/`, is **not deployed**. Until the owner publishes the web app, there is nothing there.
+The address, `https://gizeverse.github.io/GizeMate/`, has been deployed since 2026-12-04. If it returns an error, please report it at <https://github.com/GizeVerse/GizeMate/issues>.
 
 You can host `GizeCat-web-1.4.0.zip` yourself on any static HTTPS host. Opening `index.html` from disk does not work.
 
@@ -188,7 +188,7 @@ Android's Back button sends the app to the background from that page. Use the **
 
 ### "Install app" is missing in Chrome
 
-The web app needs an HTTPS address, and the expected one, `https://gizeverse.github.io/GizeMate/`, is **not deployed**. On a self-hosted copy, open Chrome's menu (⋮) and look for **Install app** or **Add to Home screen**.
+The web app needs an HTTPS address, and `https://gizeverse.github.io/GizeMate/` has been deployed since 2026-12-04. On a self-hosted copy, open Chrome's menu (⋮) and look for **Install app** or **Add to Home screen**.
 
 ### The cat does not show over other apps
 
