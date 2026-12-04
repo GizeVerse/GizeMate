@@ -10,7 +10,7 @@ Code: branch `feature/gizemate-1.7`, cut from release v1.6.0 (`d52e78d`). Machin
 
 | Tier | Result |
 |---|---|
-| `node .claude/scripts/verify.mjs fast` (typecheck, lint, unit) | **PASS** on the final candidate tree `9a7e480` (and on `608a32a` before it): unit 5549 passed, 26 skipped, 1 todo (315 of 317 files); run with `VITEST_TEST_TIMEOUT_MS=240000`. An earlier run on `80d9844` passed with 5546 (three packaging tests run only when built installers are present) |
+| `node .claude/scripts/verify.mjs fast` (typecheck, lint, unit) | **PASS** on the released tree `49e8a95` (merge `aad8dec`, tag `v1.7.0`): unit 5548 passed, 27 skipped, 1 todo (315 of 317 files); earlier on the owner-approved candidate `9a7e480` and on `608a32a`: 5549 passed, 26 skipped; run with `VITEST_TEST_TIMEOUT_MS=240000`. An earlier run on `80d9844` passed with 5546 (three packaging tests run only when built installers are present) |
 | Playwright desktop suite (REAL app, own temporary profile, SIMULATED pointer input) | **84 passed, 1 failed, 22 skipped** (opt-in scenarios). The failure: the window-traversal test (`surfaces.spec.ts`, "REAL traversal"): after the test window closed, the cat was not back on the floor within 5 s. Where it was is not recorded; the diagnostic added since records it. The same test passed 6 of 6 in 1.6.0. The rerun with the diagnostic was **not run** before the release, so the cause is **not established** |
 | Playwright web-host suite (Chromium, emulated devices) | **133 passed, 22 skipped** |
 | Character suite, all eight, repeated (`characters.spec.ts`) | 85 of 86 (the failure was a test rest condition, fixed); hit-region tests repeated afterwards: 15 of 16 (the failure: the cat's drawing cut off at the screen edge, a limitation 1.6.0 already had) |
