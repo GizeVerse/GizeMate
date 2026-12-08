@@ -156,8 +156,8 @@ Record G4 'No administrator rights: every process token is not elevated' $(if ($
 $log = Read-Log $data
 $log | ConvertTo-Json -Depth 6 | Out-File -Encoding utf8 (Join-Path $Evidence 'main-log-run1.json')
 $has = { param($m) [bool]($log | Where-Object { $_.m -eq $m }) }
-[void](Wait-For { (Test-Path -LiteralPath "$dataogsmain.log") -and (Test-Path -LiteralPath "$dataocal state") } 30)   # chromium writes local state a little after start
-record g5 'userData is the portable folder (logs, Chromium profile, cat state in GizeMate-Data; settings.json appears with the first setting change)' $(if ((Test-Path "$data\logs\main.log") -and (Test-Path "$data\Local State")) { 'PASS' } else { 'FAIL' }) ((Get-ChildItem $data -Name) -join ', ')
+[void](Wait-For { (Test-Path -LiteralPath "$data\logs\main.log") -and (Test-Path -LiteralPath "$data\Local State") } 30)   # Chromium writes Local State a little after start
+Record G5 'userData is the portable folder (logs, Chromium profile, cat state in GizeMate-Data; settings.json appears with the first setting change)' $(if ((Test-Path "$data\logs\main.log") -and (Test-Path "$data\Local State")) { 'PASS' } else { 'FAIL' }) ((Get-ChildItem $data -Name) -join ', ')
 $errs = @($log | Where-Object { $_.l -eq 'error' } | ForEach-Object { "$($_.s): $($_.m)" })
 Record G6 'Startup without errors in the log' $(if ($errs.Count -eq 0) { 'PASS' } else { 'FAIL' }) ($errs -join ' | ')
 $nativeMissing = & $has 'window awareness unavailable (Win32 API not loaded)'
