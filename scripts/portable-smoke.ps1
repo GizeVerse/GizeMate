@@ -171,8 +171,18 @@ $edgeProfile = Join-Path $WorkRoot 'edge-profile'
 $uiaStarted = $false
 if (Test-Path $edge) {
   $cmd = Join-Path $launchDir 'launch-edge.cmd'
-  [IO.File]::WriteAllText($cmd, "@chcp 65001 >nul`r`n" + "@start `"`" `"$edge`" --user-data-dir=`"$edgeProfile`" --no-first-run --no-default-browser-check --new-window --start-maximized about:blank`r`n", (New-Object Text.UTF8Encoding($false)))
+  [IO.File]::WriteAllText($cmd, "@chcp 65001 >nul`r`n" + "@start `"`" `"$edge`" --user-data-dir=`"$edgeProfile`" --no-first-run --no-default-browser-check --new-window --window-position=200,320 --window-size=1100,600 about:blank`r`n", (New-Object Text.UTF8Encoding($false)))
   & "$env:SystemRoot\explorer.exe" $cmd
+  # The app skips maximized windows (no room above their tabs), so the window must be a normal one,
+  # and it must be brought to the front (an Alt press lets this process move the foreground).
+  Start-Sleep -Seconds 6
+  $edgeWindow = Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | Where-Object { $_.CommandLine -and $_.CommandLine.Contains($edgeProfile) } |
+    ForEach-Object { (Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue).MainWindowHandle } | Where-Object { $_ -and $_ -ne 0 } | Select-Object -First 1
+  if ($edgeWindow) {
+    Add-Type 'using System; using System.Runtime.InteropServices; public static class GmFg { [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c); [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e); }'
+    [GmFg]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [GmFg]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
+    [void][GmFg]::ShowWindow($edgeWindow, 1); [void][GmFg]::SetForegroundWindow($edgeWindow)
+  }
   # Healthy = a helper process exists AND the newest helper event in the log is 'started' (not a failure),
   # still true 6 s later. A first-start timeout that the app recovers from by itself (cold start of a just-extracted exe) is reported, not fatal.
   $healthy = { $e = @(Read-Log $data | Where-Object { $_.m -like 'uia helper*' }); (@(Get-Ours | Where-Object { $_.Name -eq 'DesktopCatUia.exe' }).Count -ge 1) -and $e.Count -gt 0 -and $e[-1].m -eq 'uia helper started' }
