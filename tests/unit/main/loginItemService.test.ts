@@ -101,6 +101,7 @@ describe('write gate', () => {
     ['test mode', { test: true }, 'test'],
     ['DESKTOP_CAT_LOGIN_ITEM=off (smoke runs)', { env: { [LOGIN_ITEM_ENV]: 'off' } }, 'env-off'],
     ['no uninstaller next to the exe (release/win-unpacked)', { execPath: 'C:\\repo\\release\\win-unpacked\\DesktopCat.exe' }, 'no-uninstaller'],
+    ['portable edition, even with an uninstaller next to the exe', { portable: true }, 'no-uninstaller'],
     ['a command line over 260 characters', { execPath: `${DIR}\\${'x'.repeat(240)}\\DesktopCat.exe` }, 'command-too-long'],
   ];
   it.each(cases)('%s: never writes and changes nothing', (_name, over, block) => {

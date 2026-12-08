@@ -1,6 +1,7 @@
 // Composition root and lifecycle. Runs after app 'ready' with the logger and
 // settings that index.ts prepared before ready.
 import { randomBytes } from 'node:crypto';
+import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { app, BaseWindow, BrowserWindow, globalShortcut, ipcMain, Menu, powerMonitor, safeStorage, screen, session, shell, systemPreferences } from 'electron';
@@ -36,6 +37,7 @@ import { applyViewState, createViewStateMemory, startupPlan } from './ipc/startu
 import { appRootFrom, appVersion } from './lifecycle/appInfo';
 import type { CrashGuard } from './lifecycle/crashGuard';
 import { createLoginItemService, LOGIN_ITEM_NAME } from './lifecycle/loginItem';
+import { isPortable } from './lifecycle/portable';
 import { createDarwinLoginItemService, DARWIN_LOGIN_ITEMS_SETTINGS_URL, type LoginItemPort } from './lifecycle/loginItemDarwin';
 import { announceLaunchAtLogin } from './lifecycle/loginItemNotice';
 import { catContextMenuModel, type MenuContext } from './lifecycle/menuModel';
@@ -286,6 +288,18 @@ export function startApp(boot: AppBootstrap): RunningApp {
           test: boot.flags.test,
           platformSupported: platform.loginItemBackend === 'win32-run-key',
           launchedAtLogin: boot.flags.launchedAtLogin,
+          portable: isPortable({
+            packaged: app.isPackaged,
+            platform: process.platform,
+            execPath: process.execPath,
+            isFile: (p) => {
+              try {
+                return fs.statSync(p).isFile();
+              } catch {
+                return false;
+              }
+            },
+          }),
           env: process.env,
           settingsLoadStatus: boot.settingsLoadStatus,
           clock: () => performance.now(),

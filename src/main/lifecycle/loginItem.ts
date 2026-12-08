@@ -84,6 +84,11 @@ export interface LoginItemServiceOptions {
   /** Login items are implemented on this platform (ADR 0004 §7: Windows only). Default true. */
   platformSupported?: boolean;
   launchedAtLogin: boolean;
+  /**
+   * Portable edition (lifecycle/portable.ts): treated like a copy without an uninstaller, so the
+   * write gate stays closed even if `Uninstall DesktopCat.exe` happens to sit next to the exe.
+   */
+  portable?: boolean;
   env: Record<string, string | undefined>;
   settingsLoadStatus: JsonReadStatus;
   clock: () => number;
@@ -163,7 +168,7 @@ export function createLoginItemService(opts: LoginItemServiceOptions): LoginItem
     packaged: opts.packaged,
     test: opts.test,
     envOff: (opts.env[LOGIN_ITEM_ENV] ?? '').trim().toLowerCase() === 'off',
-    uninstallerPresent: exists(winPath.join(winPath.dirname(opts.execPath), uninstallerFileFor(opts.execPath))),
+    uninstallerPresent: !opts.portable && exists(winPath.join(winPath.dirname(opts.execPath), uninstallerFileFor(opts.execPath))),
     commandLineChars: commandLineFor(target).length,
     platformSupported: opts.platformSupported ?? true,
   });

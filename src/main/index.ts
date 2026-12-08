@@ -9,6 +9,7 @@ import { createLogger, type LogLevel, type RootLogger } from './diagnostics/logg
 import { appVersion } from './lifecycle/appInfo';
 import { createCrashGuard } from './lifecycle/crashGuard';
 import { hasFlag, isTestMode, LAUNCHED_AT_LOGIN_FLAG, parseTimeScale, parseUserDataOverride } from './lifecycle/launchArgs';
+import { ensureWritableDir, portableDataDialog, portableUserDataDir } from './lifecycle/portable';
 import { explicitOzone, noSandboxDialog, sandboxDecision } from './platform/boot';
 import { registerAppSchemePrivileges } from './protocol';
 import { createJsonStore } from './store/jsonStore';
@@ -101,9 +102,25 @@ function start(test: boolean, boot: { logger: RootLogger | null }): void {
   }
 
   const userDataOverride = parseUserDataOverride(process.env, process.argv);
+  // Portable edition (marker file next to the exe, packaged Windows builds only): data next to the exe.
+  const portableData = userDataOverride
+    ? null
+    : portableUserDataDir({ packaged: app.isPackaged, platform: process.platform, execPath: process.execPath, isFile: isRegularFile });
   if (userDataOverride) {
     fs.mkdirSync(userDataOverride, { recursive: true });
     app.setPath('userData', userDataOverride);
+  } else if (portableData) {
+    try {
+      ensureWritableDir(portableData, fs);
+    } catch (err) {
+      if (!test) {
+        const d = portableDataDialog(portableData, err instanceof Error ? err.message : String(err));
+        dialog.showErrorBox(d.title, d.message);
+      }
+      app.exit(1);
+      return;
+    }
+    app.setPath('userData', portableData);
   } else if (!app.commandLine.hasSwitch('user-data-dir')) {
     // ADR 0004 §9: pinned to the folder every install has used (<appData>/Desktop Cat, today's
     // default from productName), so renaming the product can never move users' data or the lock.
@@ -206,3 +223,11 @@ function start(test: boolean, boot: { logger: RootLogger | null }): void {
 }
 
 main();
+
+function isRegularFile(p: string): boolean {
+  try {
+    return fs.statSync(p).isFile();
+  } catch {
+    return false;
+  }
+}

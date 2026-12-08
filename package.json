@@ -29,6 +29,7 @@
     "package:win:arm64": "node scripts/stage-koffi-arch.mjs --arch arm64 && node scripts/build.mjs && electron-builder --win nsis --arm64 --publish never",
     "package:win": "node scripts/stage-koffi-arch.mjs --arch arm64 && node scripts/build.mjs && electron-builder --win nsis --x64 --arm64 --publish never",
     "package:dir": "node scripts/build.mjs && electron-builder --win dir --x64 --publish never",
+    "package:win:portable": "node scripts/stage-koffi-arch.mjs --arch arm64 && node scripts/build.mjs && electron-builder --win dir --x64 --arm64 --publish never && node scripts/package-portable.mjs --arch x64 && node scripts/package-portable.mjs --arch arm64",
     "package:linux": "node scripts/build.mjs && electron-builder --linux AppImage tar.gz --publish never",
     "package:mac": "node scripts/build.mjs && electron-builder --mac dmg zip --x64 --arm64 --publish never",
     "package:mac:universal": "node scripts/build.mjs && electron-builder --mac dmg zip --universal --publish never",
