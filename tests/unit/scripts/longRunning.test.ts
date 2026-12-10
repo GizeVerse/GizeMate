@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import config from '../../../vitest.config.mts';
+import { pathToFileURL } from 'node:url';
 import { slow } from '../../helpers/slowTimeout';
 
 const ROOT = path.resolve(__dirname, '../../..');
@@ -15,6 +15,9 @@ const testFiles = (dir: string): string[] =>
     const p = `${dir}/${e.name}`;
     return e.isDirectory() ? testFiles(p) : p.endsWith('.test.ts') ? [p] : [];
   });
+// The config file is loaded the way the runner loads it (a path TypeScript does not need to resolve).
+type Cfg = { test?: { testTimeout?: number; projects?: unknown[] } };
+const config = ((await import(/* @vite-ignore */ pathToFileURL(path.join(ROOT, 'vitest.config.mts')).href)) as { default: Cfg }).default;
 const projects = (config.test?.projects ?? []) as { test: { name: string; include: string[]; exclude?: string[]; testTimeout?: number } }[];
 const project = (name: string) => projects.find((p) => p.test.name === name)?.test;
 
