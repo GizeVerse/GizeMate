@@ -62,6 +62,8 @@ win:
     - "!**/*.map"
     # Windows only: the other architecture's koffi binary stays out of this installer.
     - "!node_modules/@koromix/koffi-win32-!(${arch})/**"
+    # Link-time files that native packages ship; nothing loads them at run time.
+    - "!**/*.{lib,exp,pdb}"
 # Linux (ADR 0004 §11): IMPLEMENTED_BUT_NOT_PLATFORM_VERIFIED; built in a container only.
 # deb/rpm need a homepage and a maintainer e-mail, which the owner has not chosen yet.
 linux:
