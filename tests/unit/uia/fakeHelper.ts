@@ -33,6 +33,8 @@ export interface FakeHelperState {
   oversizeBefore?: number;
   /** Ignore {"op":"quit"} and stdin EOF (simulates a helper that will not exit). */
   ignoreQuit?: boolean;
+  /** Every line the helper writes (answers and events) arrives this many ms late: a helper on a busy PC. */
+  answerDelayMs?: number;
   events?: Array<{ seq: number; event: string; hwnd: string }>;
 }
 
@@ -57,7 +59,10 @@ function log(line: string): void {
 }
 
 function send(obj: unknown): void {
-  process.stdout.write(`${typeof obj === 'string' ? obj : JSON.stringify(obj)}\n`);
+  const line = `${typeof obj === 'string' ? obj : JSON.stringify(obj)}\n`;
+  const delay = readState().answerDelayMs ?? 0;
+  if (delay > 0) setTimeout(() => process.stdout.write(line), delay);
+  else process.stdout.write(line);
 }
 
 const initial = readState();

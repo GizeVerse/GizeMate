@@ -3,6 +3,7 @@
 // cross-check, the Explorer limits and kill switch, the T6 retention and the diagnostics by kind.
 import fs from 'node:fs';
 import path from 'node:path';
+import { slow } from '../../helpers/slowTimeout';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createTabStripService, type TabStripServiceImpl, type TabStripServiceOptions } from '../../../src/main/uia';
 import { EXPLORER_SOAK_PASSED } from '../../../src/main/uia/allowList';
@@ -180,22 +181,31 @@ describe('v1.2 kind cross-check', () => {
 describe('v1.2 Explorer limits (the shell is its process)', () => {
   const explorers = (r: Rig, ids: string[]) => ids.forEach((id, i) => r.wins.set(id, { ...EXPLORER, rect: { x: 100 + i * 10, y: 290, width: 1080, height: 665 } }));
 
-  it('at most one Explorer request (read or subscription) per second for all its windows, and at most 3 Explorer windows', async () => {
+  /**
+   * 6 s of host time in 100 ms steps. After every step the test waits until the helper has answered what
+   * was asked (the reads counters), instead of sleeping and hoping: how long a real helper process takes
+   * to answer depends on the machine, and on a busy PC a fixed sleep let fake seconds pass with a read
+   * still outstanding, so fewer than 4 requests went out.
+   */
+  const explorerPacing = async (answerDelayMs: number): Promise<void> => {
     const strips = Object.fromEntries([EXPL, EXPL2, EXPL3, EXPL4].map((id) => [id, tabviewStrip({ app: 'explorer' })]));
-    const r = rig({ strips }, { options: { enableExplorerTabs: true, maxInterest: 4 } });
+    const r = rig({ strips, ...(answerDelayMs > 0 ? { answerDelayMs } : {}) }, { options: { enableExplorerTabs: true, maxInterest: 4 } });
     r.svc.start();
     explorers(r, [EXPL, EXPL2, EXPL3, EXPL4]);
     r.svc.setInterest([EXPL, EXPL2, EXPL3, EXPL4], r.clock.now());
     await eventually(() => expect(r.svc.debugInfo().readsDone).toBe(1));
     expect(r.svc.diagnostics().lastRejection).toBe('appLimit');
     expect(r.svc.debugInfo().windows).toBe(3);
-    // 6 s in 100 ms host steps, letting the helper answer between steps.
+    const answered = (): boolean => {
+      const d = r.svc.debugInfo();
+      return d.reads === d.readsDone + d.readErrors;
+    };
     const sentAt: number[] = [r.clock.now()];
     for (let i = 0; i < 60; i++) {
       const before = r.svc.debugInfo().requestsByApp.explorer;
       r.svc.setInterest([EXPL, EXPL2, EXPL3], r.clock.advance(100));
       if (r.svc.debugInfo().requestsByApp.explorer > before) sentAt.push(r.clock.now());
-      await new Promise((res) => setTimeout(res, 25));
+      await eventually(() => expect(answered()).toBe(true));
     }
     expect(sentAt.length).toBeGreaterThanOrEqual(4);
     for (let i = 1; i < sentAt.length; i++) expect(sentAt[i]! - sentAt[i - 1]!).toBeGreaterThanOrEqual(1000);
@@ -203,7 +213,11 @@ describe('v1.2 Explorer limits (the shell is its process)', () => {
     const toExplorer = [...r.h.ops('strip'), ...r.h.ops('watch')].length;
     expect(toExplorer).toBeLessThanOrEqual(sentAt.length);
     expect(stripOps(r, EXPL4)).toBe(0);
-  });
+  };
+
+  it('at most one Explorer request (read or subscription) per second for all its windows, and at most 3 Explorer windows', () => explorerPacing(0), slow(60_000));
+
+  it('the same limits hold when the helper answers 300 ms late (a busy PC)', () => explorerPacing(300), slow(120_000));
 
   it('reads Explorer last in a cycle: Edge first', async () => {
     const r = rig({ strips: { [EXPL]: tabviewStrip({ app: 'explorer' }), [EDGE]: wireStrip({ browser: 'edge' }) } }, { options: { enableExplorerTabs: true, maxInFlight: 1 } });
