@@ -724,7 +724,7 @@ describe('electron-builder.yml: one complete files list per platform, none at th
   });
 
   it('win, linux and mac each carry the complete list plus only their own platform lines', () => {
-    expect(filesOf(section('win', 'linux'))).toEqual([...COMMON, '!node_modules/@koromix/koffi-win32-!(${arch})/**']);
+    expect(filesOf(section('win', 'linux'))).toEqual([...COMMON, '!node_modules/@koromix/koffi-win32-!(${arch})/**', '!**/*.{lib,exp,pdb}']);
     expect(filesOf(section('linux', 'mac'))).toEqual(COMMON);
     expect(filesOf(section('mac', 'nsis'))).toEqual([...COMMON, '!node_modules/koffi/**', '!node_modules/@koromix/**']);
   });
