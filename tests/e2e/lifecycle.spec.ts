@@ -163,7 +163,7 @@ test.describe('lifecycle', () => {
       const startupToggle = startup.locator('xpath=..');
       await expect(startup).toBeChecked();
       // The (hidden) Advanced tab lists the same reason in its Platform section: match the visible one.
-      await expect(page.getByText('Not available in this build (development or portable).').filter({ visible: true })).toBeVisible();
+      await expect(page.getByText('Not available in this copy of GizeMate.').filter({ visible: true })).toBeVisible();
       await expect(page.getByText(`${BRAND.product} now starts with Windows`)).toBeHidden();
 
       // The section is main-owned: a renderer patch is refused, malformed actions are rejected.

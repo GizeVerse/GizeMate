@@ -1,0 +1,29 @@
+GizeMate for Windows
+
+Start
+  1. Extract the whole download first: right-click the ZIP and choose "Extract All".
+     Do not open GizeMate from inside the ZIP.
+  2. Double-click GizeMate.exe. Your companion appears on the desktop, and
+     GizeMate waits in the notification area near the clock.
+  You do not need to install anything or be an administrator.
+
+Close
+  Right-click the GizeMate icon near the clock and choose Quit.
+
+Your settings and companion
+  They are saved in the GizeMate-Data folder next to GizeMate.exe.
+  To back up, quit GizeMate and copy that folder.
+  To update, quit GizeMate and extract the newer download over this folder.
+  To remove GizeMate, quit it and delete this folder.
+  Keep the file Keep-with-GizeMate.txt where it is.
+
+Good to know
+  GizeMate installed on this computer keeps its own, separate settings.
+  This copy cannot start with Windows; the installed GizeMate can.
+  A saved cloud AI key works only for your Windows account on this computer.
+  The program is not code-signed yet, so Windows may show a warning. Only run
+  a file you downloaded from gizeverse.com. Never turn off your antivirus.
+
+Help
+  https://gizeverse.com
+  Licences: LICENSE.txt, THIRD_PARTY_NOTICES.md, LICENSES.chromium.html

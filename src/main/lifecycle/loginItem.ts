@@ -128,7 +128,7 @@ const MESSAGES: Record<UserChoiceOutcome, (on: boolean) => string> = {
   unchanged: (on) => (on ? `${PRODUCT} starts when you sign in to Windows.` : `${PRODUCT} no longer starts when you sign in.`),
   registered: () => `${PRODUCT} starts when you sign in to Windows.`,
   'opted-out': () => `${PRODUCT} no longer starts when you sign in.`,
-  'not-writable': () => 'Saved. This build cannot change Windows startup (development or portable build); the installed app does.',
+  'not-writable': () => 'Saved. This copy of GizeMate cannot change Windows startup; the installed app does.',
   'registry-unreadable': () => `Saved, but the Windows startup entry could not be read, so it was left as it is. It is checked again the next time ${PRODUCT} starts.`,
   'windows-disabled': () =>
     `Saved. Windows Startup apps keeps ${ENTRY} disabled, and ${PRODUCT} does not override that. To turn it on, open Task Manager › Startup apps and enable ${ENTRY}.`,

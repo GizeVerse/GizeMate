@@ -432,9 +432,9 @@ describe('status', () => {
 
   it('says a dev or portable build cannot manage it', () => {
     const s = loginItemStatus(base, windowsState('absent', 'absent'), { ...target, writable: false });
-    expect(s).toMatchObject({ writable: false, active: false, showNotice: false, reason: expect.stringMatching(/Not available in this build/) });
+    expect(s).toMatchObject({ writable: false, active: false, showNotice: false, reason: expect.stringMatching(/Not available in this copy/) });
     const dev = loginItemStatus(base, windowsState('stale', 'absent'), { ...target, writable: false, blockedBy: ['unpackaged', 'no-uninstaller', 'command-too-long'] });
-    expect(dev.reason).toMatch(/development or portable.*another copy/);
+    expect(dev.reason).toMatch(/Not available in this copy.*another copy/);
   });
 
   it('an installed copy blocked only by the path length or the environment switch says exactly that', () => {

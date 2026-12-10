@@ -8,16 +8,15 @@
 //   --out     default release/<version>/portable
 //   --allow-dirty  package a tree with uncommitted changes (marked "-dirty"; never for release)
 //
-// Output (in --out):
-//   GizeMate-<v>-win-<arch>-portable/               staging folder = the ZIP's single root folder
-//     DesktopCat.exe, resources/, ...                the unpacked build, unchanged
-//     GizeMate-Portable.txt                          marker: portable mode on (src/main/lifecycle/portable.ts)
-//     README-PORTABLE.txt                            build/portable/README-PORTABLE.txt
-//     LICENSE.txt, THIRD_PARTY_NOTICES.md            from the repository
-//     BUILD-INFO.txt                                 version, source commit and toolchain
-//     MANIFEST.sha256                                SHA-256 of every other file in the folder
-//   GizeMate-<v>-win-<arch>-portable.zip            fixed order and commit time: same files, same ZIP
-//   SHA256SUMS-portable.txt                          "<sha256>  <zip name>" for every portable ZIP in --out
+// Output (in --out), following the GizeVerse distribution standard:
+//   GizeMate-<v>-windows-<arch>/       staging folder; its CONTENTS are the ZIP root
+//     GizeMate.exe, resources/, ...      the unpacked build, with the program file renamed
+//     Keep-with-GizeMate.txt             keeps data next to the program (src/main/lifecycle/portable.ts)
+//     Read Me.txt                        build/portable/Read Me.txt
+//     LICENSE.txt, THIRD_PARTY_NOTICES.md
+//   GizeMate-<v>-windows-<arch>.zip    fixed order and commit time: same files, same ZIP
+//   GizeMate-<v>-windows-<arch>.build-info.txt, .manifest.sha256   engineering records, not shipped
+//   SHA256SUMS-windows-zip.txt         "<sha256>  <zip name>" for every such ZIP in --out
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -45,7 +44,7 @@ if (dirty && !argv.includes('--allow-dirty')) fail('the working tree has uncommi
 const tag = git('tag', '--points-at', 'HEAD').split('\n')[0] ?? '';
 const commitTime = new Date(git('show', '-s', '--format=%cI', 'HEAD'));
 const electron = JSON.parse(fs.readFileSync(path.join(root, 'node_modules', 'electron', 'package.json'), 'utf8')).version;
-const name = `GizeMate-${version}-win-${arch}-portable${dirty ? '-dirty' : ''}`;
+const name = `GizeMate-${version}-windows-${arch}${dirty ? '-dirty' : ''}`;
 
 function fail(msg) {
   console.error(`package-portable: ${msg}`);
@@ -75,30 +74,36 @@ fs.mkdirSync(out, { recursive: true });
 const stage = path.join(out, name);
 fs.rmSync(stage, { recursive: true, force: true });
 fs.cpSync(dir, stage, { recursive: true });
+fs.renameSync(path.join(stage, 'DesktopCat.exe'), path.join(stage, 'GizeMate.exe'));
 fs.writeFileSync(
-  path.join(stage, 'GizeMate-Portable.txt'),
+  path.join(stage, 'Keep-with-GizeMate.txt'),
   [
-    'GizeMate portable edition marker.',
+    'Please keep this file next to GizeMate.exe.',
     '',
-    'While this file sits next to DesktopCat.exe, GizeMate runs as the portable edition:',
-    '  - all of its data is stored in the GizeMate-Data folder next to this file,',
-    '  - it never registers itself to start with Windows,',
-    '  - it runs independently of an installed GizeMate (separate data, separate instance).',
-    '',
-    'Removing this file turns the copy into a normal GizeMate that uses %APPDATA%\\Desktop Cat,',
-    'the same data as an installed GizeMate. Keep it.',
+    'It makes GizeMate save everything in the GizeMate-Data folder here, separate from',
+    'any GizeMate that is installed on this computer.',
     '',
   ].join('\r\n'),
 );
-fs.copyFileSync(path.join(root, 'build', 'portable', 'README-PORTABLE.txt'), path.join(stage, 'README-PORTABLE.txt'));
+fs.copyFileSync(path.join(root, 'build', 'portable', 'Read Me.txt'), path.join(stage, 'Read Me.txt'));
 fs.copyFileSync(path.join(root, 'LICENSE'), path.join(stage, 'LICENSE.txt'));
 fs.copyFileSync(path.join(root, 'THIRD_PARTY_NOTICES.md'), path.join(stage, 'THIRD_PARTY_NOTICES.md'));
 
-// 3. Build information, a manifest of every file (forward slashes, sorted), then the ZIP.
+// 3. The ZIP (files at its root), then the engineering records beside it.
+const relative = (f) => path.relative(stage, f).split(path.sep).join('/');
+const files = walk(stage).sort((a, b) => (relative(a) < relative(b) ? -1 : 1));
+const zip = path.join(out, `${name}.zip`);
+fs.rmSync(zip, { force: true });
+writeDeterministicZip(
+  zip,
+  files.map((f) => ({ name: relative(f), read: () => fs.readFileSync(f) })),
+  commitTime,
+);
+fs.writeFileSync(path.join(out, `${name}.manifest.sha256`), `${files.map((f) => `${sha256(f)}  ${relative(f)}`).join('\n')}\n`);
 fs.writeFileSync(
-  path.join(stage, 'BUILD-INFO.txt'),
+  path.join(out, `${name}.build-info.txt`),
   [
-    'Product: GizeMate (Windows portable edition)',
+    'Product: GizeMate (Windows ZIP)',
     `Version: ${version}`,
     `Architecture: ${arch}`,
     `Source commit: ${commit}${dirty ? ' (with uncommitted changes)' : ''}`,
@@ -108,24 +113,12 @@ fs.writeFileSync(
     '',
   ].join('\r\n'),
 );
-const relative = (f) => path.relative(stage, f).split(path.sep).join('/');
-const files = walk(stage).sort((a, b) => (relative(a) < relative(b) ? -1 : 1));
-const manifest = files.map((f) => `${sha256(f)}  ${relative(f)}`);
-fs.writeFileSync(path.join(stage, 'MANIFEST.sha256'), `${manifest.join('\n')}\n`);
 
-const zip = path.join(out, `${name}.zip`);
-fs.rmSync(zip, { force: true });
-writeDeterministicZip(
-  zip,
-  walk(stage).map((f) => ({ name: `${name}/${relative(f)}`, read: () => fs.readFileSync(f) })),
-  commitTime,
-);
-
-// 4. Checksums over every portable ZIP in the output folder.
-const zips = fs.readdirSync(out).filter((f) => /-portable(-dirty)?\.zip$/i.test(f)).sort();
+// 4. Checksums over every such ZIP in the output folder.
+const zips = fs.readdirSync(out).filter((f) => /^GizeMate-.*-windows-.*\.zip$/i.test(f)).sort();
 const sums = zips.map((z) => `${sha256(path.join(out, z))}  ${z}`);
-fs.writeFileSync(path.join(out, 'SHA256SUMS-portable.txt'), `${sums.join('\n')}\n`);
-console.log(`portable ${arch}: ${zip} (${fs.statSync(zip).size} bytes, ${files.length + 1} files)`);
+fs.writeFileSync(path.join(out, 'SHA256SUMS-windows-zip.txt'), `${sums.join('\n')}\n`);
+console.log(`windows zip ${arch}: ${zip} (${fs.statSync(zip).size} bytes, ${files.length} files)`);
 console.log(`sha256:  ${sha256(zip)}`);
 
 function walk(d) {

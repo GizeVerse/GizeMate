@@ -11,7 +11,7 @@
 // An explicit DESKTOP_CAT_USER_DATA / --user-data-dir= override still wins (tests, power users).
 import path from 'node:path';
 
-export const PORTABLE_MARKER_FILE = 'GizeMate-Portable.txt';
+export const PORTABLE_MARKER_FILE = 'Keep-with-GizeMate.txt';
 export const PORTABLE_DATA_FOLDER = 'GizeMate-Data';
 
 export interface PortableProbe {
@@ -54,10 +54,10 @@ export function ensureWritableDir(dir: string, fsLike: ProbeFs): void {
 /** Shown (then the app exits) when the portable data folder cannot be written: never a silent fallback to %APPDATA%. */
 export function portableDataDialog(dir: string, error: string): { title: string; message: string } {
   return {
-    title: 'GizeMate Portable cannot save its data',
+    title: 'GizeMate cannot save its data',
     // Electron titles an error box shown before the app is ready just "Error", so the message names the app.
     message:
-      `GizeMate Portable cannot save its data.\n\nIt keeps its data next to the app, in:\n${dir}\n\n` +
+      `GizeMate cannot save its data.\n\nIt keeps its data next to the app, in:\n${dir}\n\n` +
       `That folder could not be written (${error}).\n\n` +
       'Move the extracted GizeMate folder to a place you can write to (for example Documents or a USB drive, ' +
       'not Program Files and not inside the ZIP viewer) and start it again.',

@@ -16,7 +16,7 @@ function report(id: PlatformId, over: Partial<Record<(typeof CAPABILITY_IDS)[num
 }
 
 const status = (platform: PlatformReport | undefined): Pick<AppStatus, 'platform'> => ({ platform });
-const DEV_BUILD = { available: false, reason: 'Not available in this build (development or portable). The installed app manages Start with Windows.' };
+const DEV_BUILD = { available: false, reason: 'Not available in this copy of GizeMate. The installed app manages Start with Windows.' };
 
 describe('General page: the launch-at-sign-in row', () => {
   it('on Windows keeps the switch, also in a development build whose login item is unavailable', () => {

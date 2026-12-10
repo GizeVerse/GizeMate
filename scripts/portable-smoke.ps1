@@ -1,9 +1,9 @@
-# REAL Windows smoke test of a GizeMate portable ZIP (scripts/package-portable.mjs), x64 only on an
+# REAL Windows smoke test of the GizeMate Windows ZIP (scripts/package-portable.mjs), x64 only on an
 # x64 PC (an ARM64 ZIP cannot run on x64 Windows).
 #
-#   powershell -NoProfile -File scripts\portable-smoke.ps1 -Zip <zip> -Sums <SHA256SUMS-portable.txt> -WorkRoot <dir> -SnapshotScript <snapshot-system.ps1>
+#   powershell -NoProfile -File scripts\portable-smoke.ps1 -Zip <zip> -Sums <SHA256SUMS-windows-zip.txt> -WorkRoot <dir> -SnapshotScript <snapshot-system.ps1>
 #
-# Launches as a NON-elevated user (runas /trustlevel:0x20000) from "<WorkRoot>\GizeMate Portable Test (spaces)".
+# Launches as a NON-elevated user (runas /trustlevel:0x20000) from "<WorkRoot>\GizeMate Zip Test (spaces)".
 # Only processes whose executable lies inside that folder are ever stopped. An installed GizeMate that is
 # running is left alone (its PIDs are recorded and must still be alive at the end).
 param(
@@ -79,9 +79,9 @@ public static class GmWin {
 '@
 
 $unicodeName = -join [char[]](0x131, 0x11F, 0x15F, 0x130, 0xFC, 0xE9, 0x6D4B)   # Turkish, Latin and CJK letters
-$testRoot = Join-Path $WorkRoot "GizeMate Portable Test (spaces $unicodeName)"
-function Get-Ours { @(Get-CimInstance Win32_Process -Filter "Name='DesktopCat.exe' OR Name='DesktopCatUia.exe'" | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($testRoot, 'OrdinalIgnoreCase') }) }
-function Get-OurMain { @(Get-Ours | Where-Object { $_.Name -eq 'DesktopCat.exe' -and $_.CommandLine -notmatch '--type=' }) }
+$testRoot = Join-Path $WorkRoot "GizeMate Zip Test (spaces $unicodeName)"
+function Get-Ours { @(Get-CimInstance Win32_Process -Filter "Name='GizeMate.exe' OR Name='DesktopCatUia.exe'" | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($testRoot, 'OrdinalIgnoreCase') }) }
+function Get-OurMain { @(Get-Ours | Where-Object { $_.Name -eq 'GizeMate.exe' -and $_.CommandLine -notmatch '--type=' }) }
 function Stop-Ours { Get-Ours | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue } }
 $launchDir = Join-Path $WorkRoot 'launchers'
 New-Item -ItemType Directory -Force $launchDir | Out-Null
@@ -120,7 +120,7 @@ $fpBefore = @(Get-InstalledFingerprint)
 # G1 integrity
 $want = ((Get-Content $Sums | Where-Object { $_ -match [regex]::Escape((Split-Path $Zip -Leaf)) }) -split '\s+')[0]
 $got = (Get-FileHash -Algorithm SHA256 $Zip).Hash.ToLowerInvariant()
-Record G1 'ZIP SHA-256 matches SHA256SUMS-portable.txt' $(if ($want -eq $got) { 'PASS' } else { 'FAIL' }) $got
+Record G1 'ZIP SHA-256 matches SHA256SUMS-windows-zip.txt' $(if ($want -eq $got) { 'PASS' } else { 'FAIL' }) $got
 
 # G2 extract (path with spaces) + manifest
 Stop-Ours
@@ -128,15 +128,15 @@ if (Test-Path $testRoot) { Remove-Item -Recurse -Force $testRoot }
 $runDir = Join-Path $testRoot 'run'
 New-Item -ItemType Directory -Force $runDir | Out-Null
 Add-Type -AssemblyName System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::ExtractToDirectory($Zip, $runDir)
-$app = (Get-ChildItem $runDir -Directory | Select-Object -First 1).FullName
-$exe = Join-Path $app 'DesktopCat.exe'
+$app = $runDir   # the program file sits at the root of the download
+$exe = Join-Path $app 'GizeMate.exe'
 $bad = 0
-foreach ($line in Get-Content (Join-Path $app 'MANIFEST.sha256')) {
+foreach ($line in Get-Content ($Zip -replace '\.zip$', '.manifest.sha256')) {
   $h, $rel = $line -split '  ', 2
   $f = Join-Path $app ($rel -replace '/', '\')
   if (-not (Test-Path -LiteralPath $f) -or (Get-FileHash -LiteralPath $f).Hash.ToLowerInvariant() -ne $h) { $bad++ }
 }
-Record G2 'Extracts into a path with spaces; every file matches MANIFEST.sha256' $(if ((Test-Path $exe) -and $bad -eq 0) { 'PASS' } else { 'FAIL' }) "$app; mismatches=$bad"
+Record G2 'Extracts into a path with spaces; every file matches the build manifest' $(if ((Test-Path $exe) -and $bad -eq 0) { 'PASS' } else { 'FAIL' }) "$app; mismatches=$bad"
 
 $t0 = (Get-Date).AddSeconds(-1).ToString('o')
 & $SnapshotScript -Out (Join-Path $Evidence 'snapshot-before.json') | Out-Null
@@ -244,16 +244,16 @@ Record G22 'No listening TCP port or UDP endpoint; no TCP connection (AI feature
 # (never the owner's %APPDATA%), started while the portable copy runs. Both must stay up with separate data.
 $standIn = Join-Path $WorkRoot 'installed stand-in'
 Copy-Item -Recurse $app $standIn
-Remove-Item -Force (Join-Path $standIn 'GizeMate-Portable.txt')
+Remove-Item -Force (Join-Path $standIn 'Keep-with-GizeMate.txt')
 Remove-Item -Recurse -Force (Join-Path $standIn 'GizeMate-Data') -ErrorAction SilentlyContinue
 $standData = Join-Path $WorkRoot 'installed stand-in data'
 $cmd = Join-Path $launchDir 'launch-standin.cmd'
-[IO.File]::WriteAllText($cmd, "@chcp 65001 >nul`r`n" + "@start `"`" `"$standIn\DesktopCat.exe`" --user-data-dir=`"$standData`"`r`n", (New-Object Text.UTF8Encoding($false)))
+[IO.File]::WriteAllText($cmd, "@chcp 65001 >nul`r`n" + "@start `"`" `"$standIn\GizeMate.exe`" --user-data-dir=`"$standData`"`r`n", (New-Object Text.UTF8Encoding($false)))
 $portableMainBefore = @(Get-OurMain)[0].ProcessId
 & "$env:SystemRoot\explorer.exe" $cmd
 $standUp = Wait-For { [bool](Read-Log $standData | Where-Object { $_.m -eq 'started' }) } 40
 Start-Sleep -Seconds 5
-$standProcs = @(Get-CimInstance Win32_Process -Filter "Name='DesktopCat.exe' OR Name='DesktopCatUia.exe'" | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($standIn, 'OrdinalIgnoreCase') })
+$standProcs = @(Get-CimInstance Win32_Process -Filter "Name='GizeMate.exe' OR Name='DesktopCatUia.exe'" | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($standIn, 'OrdinalIgnoreCase') })
 $stillPortable = @(Get-OurMain).Count -eq 1 -and @(Get-OurMain)[0].ProcessId -eq $portableMainBefore
 Record G23 'Coexistence (SIMULATED installed edition): both copies run at once with separate data and locks' $(if ($standUp -and $standProcs.Count -gt 0 -and $stillPortable -and -not (Test-Path (Join-Path $standIn 'GizeMate-Data'))) { 'PASS' } else { 'FAIL' }) "standInUp=$standUp standInProcesses=$($standProcs.Count) portableStillRunning=$stillPortable"
 $standProcs | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
@@ -295,14 +295,14 @@ Remove-Item -Recurse -Force (Join-Path $ro 'GizeMate-Data')
 $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
 & icacls $ro /deny "*${sid}:(OI)(CI)(WD,AD,WA,WEA)" | Out-Null
 $appDataBefore = @(Get-ChildItem $env:APPDATA -Directory -Name)
-Start-Limited (Join-Path $ro 'DesktopCat.exe')
+Start-Limited (Join-Path $ro 'GizeMate.exe')
 $dlg = $false
-if (Wait-For { [GmWin]::DialogOf([int[]]@(Get-CimInstance Win32_Process -Filter "Name='DesktopCat.exe'" | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($ro, 'OrdinalIgnoreCase') } | ForEach-Object { [int]$_.ProcessId })) -ne [IntPtr]::Zero } 30) {
+if (Wait-For { [GmWin]::DialogOf([int[]]@(Get-CimInstance Win32_Process -Filter "Name='GizeMate.exe'" | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($ro, 'OrdinalIgnoreCase') } | ForEach-Object { [int]$_.ProcessId })) -ne [IntPtr]::Zero } 30) {
   $dlg = $true
-  [void][GmWin]::PostMessageW([GmWin]::DialogOf([int[]]@(Get-CimInstance Win32_Process -Filter "Name='DesktopCat.exe'" | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($ro, 'OrdinalIgnoreCase') } | ForEach-Object { [int]$_.ProcessId })), 0x10, [IntPtr]::Zero, [IntPtr]::Zero)
+  [void][GmWin]::PostMessageW([GmWin]::DialogOf([int[]]@(Get-CimInstance Win32_Process -Filter "Name='GizeMate.exe'" | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($ro, 'OrdinalIgnoreCase') } | ForEach-Object { [int]$_.ProcessId })), 0x10, [IntPtr]::Zero, [IntPtr]::Zero)
 }
-$roGone = Wait-For { -not (Get-CimInstance Win32_Process -Filter "Name='DesktopCat.exe'" | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($ro, 'OrdinalIgnoreCase') }) } 20
-Get-CimInstance Win32_Process -Filter "Name='DesktopCat.exe'" | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($ro, 'OrdinalIgnoreCase') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+$roGone = Wait-For { -not (Get-CimInstance Win32_Process -Filter "Name='GizeMate.exe'" | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($ro, 'OrdinalIgnoreCase') }) } 20
+Get-CimInstance Win32_Process -Filter "Name='GizeMate.exe'" | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($ro, 'OrdinalIgnoreCase') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
 & icacls $ro /remove:d "*$sid" | Out-Null
 $newAppData = @(Compare-Object $appDataBefore @(Get-ChildItem $env:APPDATA -Directory -Name) | Where-Object SideIndicator -eq '=>' | ForEach-Object InputObject)
 Record G17 'Read-only location: explicit error dialog, app exits, nothing created in %APPDATA%' $(if ($dlg -and $roGone -and $newAppData.Count -eq 0) { 'PASS' } else { 'FAIL' }) "dialog=$dlg exited=$roGone newAppDataDirs=$($newAppData -join ',')"

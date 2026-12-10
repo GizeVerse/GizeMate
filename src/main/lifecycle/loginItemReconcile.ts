@@ -500,8 +500,8 @@ export function loginItemStatus(stored: LoginItemSettings, state: WindowsLoginSt
     r =
       gateReason(f.blockedBy ?? []) ??
       (state.readable && run !== null && !ours
-        ? { code: 'devOtherCopy', english: `Not available in this build (development or portable). Windows starts another copy of ${PRODUCT} (the installed app) at sign-in.` }
-        : { code: 'devPortable', english: 'Not available in this build (development or portable). The installed app manages Start with Windows.' });
+        ? { code: 'devOtherCopy', english: `Not available in this copy of GizeMate. Windows starts another copy of ${PRODUCT} (the installed app) at sign-in.` }
+        : { code: 'devPortable', english: 'Not available in this copy of GizeMate. The installed app manages Start with Windows.' });
   } else if (!state.readable) r = { code: 'unreadable', english: `${PRODUCT} could not read its Windows startup entry.` };
   else if (enabled && run !== null && state.approved === 'disabled')
     r = pendingUserOn(li, state)

@@ -207,7 +207,7 @@ export const S_TR_A: Part = {
       off: `Kapalı. ${PRODUCT} yalnızca siz açtığınızda başlar.`,
       removedOutside: `Kapalı. Windows’ta artık ${PRODUCT} için bir başlangıç girdisi yok (uygulama dışından veya bir kaldırma işlemiyle silinmiş), bu yüzden kapalı kalır. Yeniden eklemek için buradan açın.`,
       windowsDisabled: `Windows Başlangıç uygulamalarında devre dışı. ${PRODUCT} bunu asla geçersiz kılmaz. Yeniden açmak için Görev Yöneticisi › Başlangıç uygulamaları bölümünü açıp ${INSTALLED} girdisini etkinleştirin.`,
-      notAvailable: 'Bu sürümde kullanılamıyor (geliştirme veya taşınabilir sürüm). Windows ile başlatmayı yüklü uygulama yönetir.',
+      notAvailable: 'Bu kopyada kullanılamıyor. Windows ile başlatmayı yüklü uygulama yönetir.',
       pending: `Açık. Başlangıç girdisi yerine gelince Windows ${PRODUCT} uygulamasını başlatacak.`,
       unsupported: 'Bu platformda kullanılamıyor.',
     },

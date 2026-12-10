@@ -33,7 +33,7 @@ describe('General page: Start with Windows status line', () => {
       const reason = 'Not available: the install folder path is too long for a Windows startup entry (at most 260 characters).';
       expect(launchStatusView(status({ writable: false, active, reason }))).toEqual({ text: reason, tone: 'info' });
     }
-    expect(L.notAvailable).toMatch(/Not available in this build/);
+    expect(L.notAvailable).toMatch(/Not available in this copy/);
   });
 
   it('disabled in Windows Startup apps: explains how to re-enable in Task Manager, never offers to override', () => {
