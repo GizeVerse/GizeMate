@@ -5,11 +5,11 @@ A second Windows download next to the NSIS installers (`GizeMate-Setup-<v>-x64.e
 ## What it is
 
 The portable edition is a ZIP of the electron-builder unpacked build (`release/win-unpacked` or `release/win-arm64-unpacked`) plus three additions:
-- a marker file, `GizeMate-Portable.txt`;
-- `README-PORTABLE.txt`;
+- a marker file, `Keep-with-GizeMate.txt`;
+- `Read Me.txt`;
 - `MANIFEST.sha256`.
 
-You extract it and run `DesktopCat.exe`. There is no installer and you don't need administrator rights.
+You extract it and run `GizeMate.exe`. There is no installer and you don't need administrator rights.
 
 | | NSIS install | Portable ZIP |
 |---|---|---|
@@ -29,7 +29,7 @@ You extract it and run `DesktopCat.exe`. There is no installer and you don't nee
 
 When it is on:
 - `src/main/index.ts` sets userData to `<exe folder>\GizeMate-Data` before the single-instance lock is taken.
-- If that folder can't be created or written (Program Files, read-only media, inside a ZIP viewer), the app shows a dialog, "GizeMate Portable cannot save its data", and exits with code 1. It never falls back silently to `%APPDATA%`.
+- If that folder can't be created or written (Program Files, read-only media, inside a ZIP viewer), the app shows a dialog, "GizeMate cannot save its data", and exits with code 1. It never falls back silently to `%APPDATA%`.
 - An explicit `DESKTOP_CAT_USER_DATA` or `--user-data-dir=` still takes precedence (tests, power users).
 - `src/main/lifecycle/loginItem.ts` receives `portable: true`, which keeps the startup write gate closed even if an `Uninstall DesktopCat.exe` happens to sit next to the exe.
 
@@ -96,6 +96,6 @@ The snapshot scripts are in the shared GizeVerse validation folder.
 
 - **ARM64 ZIP:** it is built and checked statically (PE machine, koffi arm64, asar, fuses) but **never run**, because no Windows on ARM hardware was available. Running it on x64 Windows fails to start (there's no NSIS ARM64 guard in a ZIP).
 - **"Start with Windows" is unavailable** by design. Use the installer for it.
-- **Unsigned:** `DesktopCat.exe` and `DesktopCatUia.exe` aren't code-signed. SmartScreen and antivirus reputation warnings can appear for a downloaded ZIP, exactly as for the unsigned installer. Portable versus installer doesn't change that; only signing and reputation do.
+- **Unsigned:** `GizeMate.exe` and `DesktopCatUia.exe` aren't code-signed. SmartScreen and antivirus reputation warnings can appear for a downloaded ZIP, exactly as for the unsigned installer. Portable versus installer doesn't change that; only signing and reputation do.
 - **`resources\elevate.exe`** is electron-builder's elevation helper, present in every unpacked build. The app never invokes it, and it's kept so the payload stays identical to what `check-win-payload.mjs` expects.
 - **Two companions on screen:** a portable and an installed copy running at once show two companions. That's intended: they are independent.
